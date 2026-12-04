@@ -1012,6 +1012,93 @@ export class InventoryService {
     }
   }
 
+  /**
+   * Hydrates local Stock Yard vehicles, movement audit logs, and custom models
+   * from the Firestore `tests` database so remote records appear automatically.
+   */
+  public static async syncFromFirestore(): Promise<boolean> {
+    if (typeof window === "undefined") return false;
+    let changed = false;
+
+    try {
+      const [vehSnap, movSnap, modelSnap] = await Promise.all([
+        getDocs(collection(db, "vehicles")),
+        getDocs(collection(db, "stockMovements")),
+        getDocs(collection(db, "pricingModels")),
+      ]);
+
+      if (!vehSnap.empty) {
+        const localVehicles = this.getVehicles();
+        const vehMap = new Map<string, VehicleRecord>();
+        localVehicles.forEach((v) => vehMap.set(v.vehicleId, v));
+
+        vehSnap.docs.forEach((d) => {
+          const remote = d.data() as VehicleRecord & { isActive?: boolean };
+          if (!remote.vehicleId || remote.isActive === false) return;
+          const existing = vehMap.get(remote.vehicleId);
+          const remoteTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+          const localTime = existing?.updatedAt ? Date.parse(existing.updatedAt) : 0;
+          if (!existing || remoteTime > localTime) {
+            vehMap.set(remote.vehicleId, remote);
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          this.save(STORAGE_KEYS.VEHICLES, Array.from(vehMap.values()));
+        }
+      }
+
+      if (!movSnap.empty) {
+        const localMovements = this.getMovements();
+        const movMap = new Map<string, StockMovement>();
+        localMovements.forEach((m) => movMap.set(m.movementId, m));
+        let movChanged = false;
+
+        movSnap.docs.forEach((d) => {
+          const remote = d.data() as StockMovement & { isActive?: boolean };
+          if (!remote.movementId || remote.isActive === false) return;
+          if (!movMap.has(remote.movementId)) {
+            movMap.set(remote.movementId, remote);
+            movChanged = true;
+          }
+        });
+
+        if (movChanged) {
+          this.save(STORAGE_KEYS.MOVEMENTS, Array.from(movMap.values()));
+          changed = true;
+        }
+      }
+
+      if (!modelSnap.empty) {
+        const localModels = this.getModels();
+        const modelMap = new Map<string, VehicleModel>();
+        const keyFor = (m: VehicleModel) => (m.modelName || m.modelId).trim().toLowerCase();
+        localModels.forEach((m) => modelMap.set(keyFor(m), m));
+        let modelChanged = false;
+
+        modelSnap.docs.forEach((d) => {
+          const remote = d.data() as VehicleModel & { isActive?: boolean };
+          if (!remote.modelName || !remote.modelId || remote.isActive === false) return;
+          const k = keyFor(remote);
+          if (!modelMap.has(k)) {
+            modelMap.set(k, remote);
+            modelChanged = true;
+          }
+        });
+
+        if (modelChanged) {
+          this.setModels(Array.from(modelMap.values()), true);
+          changed = true;
+        }
+      }
+    } catch (err) {
+      console.error("[Firestore syncFromFirestore] Failed to load from tests DB:", err);
+    }
+
+    return changed;
+  }
+
   public static updateVehicleStatus(
     vehicleId: string,
     newStatus: VehicleStatus,
@@ -1046,10 +1133,26 @@ export class InventoryService {
     this.save(STORAGE_KEYS.MOVEMENTS, movements);
   }
 
+  public static setModels(models: VehicleModel[], notify: boolean = false): void {
+    this.save(STORAGE_KEYS.MODELS, models);
+    if (notify && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("mmc-models-updated"));
+    }
+  }
+
   public static addVehicleModel(model: VehicleModel): void {
     const models = this.getModels();
-    models.push(model);
-    this.save(STORAGE_KEYS.MODELS, models);
+    const existsIdx = models.findIndex(
+      (m) =>
+        m.modelId === model.modelId ||
+        m.modelName.trim().toLowerCase() === model.modelName.trim().toLowerCase()
+    );
+    if (existsIdx >= 0) {
+      models[existsIdx] = model;
+    } else {
+      models.push(model);
+    }
+    this.setModels(models, true);
   }
 
   /**

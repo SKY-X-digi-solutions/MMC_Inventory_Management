@@ -88,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: "inward-upload",
-      label: "Bulk Inward Invoices",
+      label: "Inward Dashboard (Bulk & Single)",
       icon: UploadCloud,
       badge: null,
     },

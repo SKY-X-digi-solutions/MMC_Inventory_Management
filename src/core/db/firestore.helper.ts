@@ -33,12 +33,30 @@ export interface BatchWriteOperation {
  * Shared Firestore helper enforcing canonical record metadata and safe scope isolation.
  */
 export class FirestoreHelper {
+  private static stripUndefinedDeep(value: unknown): unknown {
+    if (Array.isArray(value)) {
+      return value
+        .filter((item) => item !== undefined)
+        .map((item) => this.stripUndefinedDeep(item));
+    }
+    if (
+      value &&
+      typeof value === "object" &&
+      Object.getPrototypeOf(value) === Object.prototype
+    ) {
+      const clean: Record<string, unknown> = {};
+      Object.entries(value as Record<string, unknown>).forEach(([k, v]) => {
+        if (v !== undefined) {
+          clean[k] = this.stripUndefinedDeep(v);
+        }
+      });
+      return clean;
+    }
+    return value;
+  }
+
   private static stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-    const clean: Record<string, unknown> = {};
-    Object.entries(obj).forEach(([k, v]) => {
-      if (v !== undefined) clean[k] = v;
-    });
-    return clean;
+    return this.stripUndefinedDeep(obj) as Record<string, unknown>;
   }
 
   public static buildMeta(scopeId: string, createdBy: string, id?: string): CanonicalRecord {

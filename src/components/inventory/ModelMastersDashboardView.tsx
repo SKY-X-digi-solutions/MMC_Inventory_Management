@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import { VehicleModel, ColorVariant, VehicleRecord } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { ModelCatalogRepo } from "@/features/inward/modelCatalog.repo";
+import { AuthService } from "@/services/auth.service";
 import {
   ArrowLeft,
   Plus,
@@ -135,6 +137,10 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
   useEffect(() => {
     setVehicles(InventoryService.getVehicles());
+    ModelCatalogRepo.listMergedModels().then(setModels);
+    const onModelsUpdated = () => setModels(InventoryService.getModels());
+    window.addEventListener("mmc-models-updated", onModelsUpdated);
+    return () => window.removeEventListener("mmc-models-updated", onModelsUpdated);
   }, []);
 
   // Auto-select model when navigating from Stock Yard or external links
@@ -245,7 +251,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
     setColorName("");
   };
 
-  const handleSaveModel = () => {
+  const handleSaveModel = async () => {
     if (!modelName.trim() || !modelCode.trim()) {
       toast.error("Model Name and Model Code are required.");
       return;
@@ -269,10 +275,15 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
       ],
     };
 
-    InventoryService.addVehicleModel(newModel);
+    const createdBy = AuthService.getCurrentUser()?.name || "Inventory Staff";
+    const remoteRes = await ModelCatalogRepo.saveModel(newModel, createdBy);
     setModels(InventoryService.getModels());
     setIsAdding(false);
-    toast.success(`Vehicle Model ${newModel.modelName} created in master registry!`);
+    if (remoteRes.ok) {
+      toast.success(`Vehicle Model ${newModel.modelName} saved to Firebase (tests/pricingModels) & catalog!`);
+    } else {
+      toast.success(`Vehicle Model ${newModel.modelName} created locally (Firebase sync: ${remoteRes.error}).`);
+    }
     onRefresh?.();
   };
 

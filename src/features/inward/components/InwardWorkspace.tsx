@@ -1,7 +1,14 @@
 "use client";
 
 import React from "react";
-import { FileSpreadsheet, Layers, Sparkles, UploadCloud, Bike } from "lucide-react";
+import {
+  Bike,
+  FileSpreadsheet,
+  Layers,
+  LayoutDashboard,
+  Sparkles,
+  UploadCloud,
+} from "lucide-react";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
@@ -10,6 +17,7 @@ import { FileUploadZone } from "@/shared/ui/FileUploadZone";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
 import { useInward } from "../useInward";
 import { BulkStagingPreview } from "./BulkStagingPreview";
+import { InwardCombinedDashboard } from "./InwardCombinedDashboard";
 import { SingleInwardForm } from "./SingleInwardForm";
 import { SupplierPlantSelect } from "./SupplierPlantSelect";
 
@@ -36,10 +44,13 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     setInvoiceDate,
     invoiceDocumentUrl,
     setInvoiceDocumentUrl,
+    inwardRecords,
+    isLoadingRecords,
     session,
     clearSession,
     isProcessing,
     activeVoucher,
+    setActiveVoucher,
     clearActiveVoucher,
     handleFileSelected,
     handleLoadSample,
@@ -53,36 +64,63 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight min-w-0">
-          Vehicle Inward &amp; Purchase Entry
-        </h1>
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight min-w-0">
+            Vehicle Inward Dashboard (Bulk &amp; Single-Unit)
+          </h1>
+          <p className="text-xs text-slate-500">
+            Unified register &amp; analytics for Bulk Yamaha Invoices (.xlsx/.csv) and Single-Unit Receiving
+          </p>
+        </div>
 
-        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl border border-slate-200 [&>button]:whitespace-nowrap [&>button]:shrink-0">
+        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl border border-slate-200 gap-1 shrink-0 [&>button]:whitespace-nowrap [&>button]:shrink-0">
+          <button
+            type="button"
+            onClick={() => setMode("dashboard")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-all ${
+              mode === "dashboard"
+                ? "bg-white text-blue-700 font-semibold shadow-2xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+            <span>Inward Dashboard</span>
+          </button>
           <button
             type="button"
             onClick={() => setMode("bulk")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-all ${
-              mode === "bulk" ? "bg-white text-blue-700 font-semibold shadow-2xs" : "text-slate-600 hover:text-slate-900"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-all ${
+              mode === "bulk"
+                ? "bg-white text-blue-700 font-semibold shadow-2xs"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <UploadCloud className="w-3.5 h-3.5" />
+            <UploadCloud className="w-3.5 h-3.5 shrink-0" />
             <span>Bulk Inward (.xlsx / .csv)</span>
           </button>
           <button
             type="button"
             onClick={() => setMode("single")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium cursor-pointer transition-all ${
-              mode === "single" ? "bg-white text-blue-700 font-semibold shadow-2xs" : "text-slate-600 hover:text-slate-900"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-all ${
+              mode === "single"
+                ? "bg-white text-blue-700 font-semibold shadow-2xs"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Bike className="w-3.5 h-3.5" />
+            <Bike className="w-3.5 h-3.5 shrink-0" />
             <span>Single-Unit Entry</span>
           </button>
         </div>
       </div>
 
-      {mode === "bulk" ? (
+      {mode === "dashboard" ? (
+        <InwardCombinedDashboard
+          records={inwardRecords}
+          isLoading={isLoadingRecords}
+          onViewVoucher={(v) => setActiveVoucher(v)}
+        />
+      ) : mode === "bulk" ? (
         <>
           <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3.5">
             <div className="flex items-center gap-2 pb-2 border-b border-slate-100 text-sm font-semibold text-slate-800">
@@ -94,8 +132,12 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
               <CustomDropdown
                 label="Receiving Branch"
                 value={branchId}
+                searchable={false}
                 onChange={setBranchId}
-                options={DEALERSHIP_BRANCHES.map((b) => ({ value: b.branchId, label: `${b.branchName} (${b.branchCode})` }))}
+                options={DEALERSHIP_BRANCHES.map((b) => ({
+                  value: b.branchId,
+                  label: `${b.branchName} (${b.branchCode})`,
+                }))}
               />
               <SupplierPlantSelect value={plantId} onChange={setPlantId} autoDetected={plantAutoDetected} />
               <div>
@@ -172,4 +214,3 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     </div>
   );
 };
-

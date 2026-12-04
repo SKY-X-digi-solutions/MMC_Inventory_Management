@@ -4,9 +4,12 @@ import React, { useState } from "react";
 import { Plus, Trash2, FileSpreadsheet } from "lucide-react";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { SupplierPlantSelect, VehicleModelTaxFields } from "@/features/inward";
+import {
+  SupplierPlantSelect,
+  VehicleModelTaxFields,
+  useVehicleModelSelection,
+} from "@/features/inward";
 import { formatInr, roundInr } from "@/shared/utils/currency";
-import { DEFAULT_VEHICLE_MODELS } from "@/services/modelCatalog.service";
 import { CreateSingleVoucherInput } from "../purchaseVouchers.schema";
 
 interface SingleVoucherFormProps {
@@ -32,21 +35,37 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
   const [invoiceDate, setInvoiceDate] = useState(today);
   const [invoiceDocumentUrl, setInvoiceDocumentUrl] = useState("");
 
-  const [selectedModelId, setSelectedModelId] = useState(DEFAULT_VEHICLE_MODELS[0].modelId);
-  const activeModel = DEFAULT_VEHICLE_MODELS.find((m) => m.modelId === selectedModelId) || DEFAULT_VEHICLE_MODELS[0];
-  const [specCode, setSpecCode] = useState("STD");
-  const [colorId, setColorId] = useState(activeModel.colors[0]?.colorId || "");
-  const activeColor = activeModel.colors.find((c) => c.colorId === colorId) || activeModel.colors[0];
+  const {
+    models,
+    selectedModelId,
+    specCode,
+    setSpecCode,
+    colorId,
+    setColorId,
+    grossAmount: unitGross,
+    setGrossAmount: setUnitGross,
+    gstPercent,
+    setGstPercent,
+    cessAmount,
+    setCessAmount,
+    customDraft,
+    setCustomDraft,
+    isSavingCustomModel,
+    handleModelChange,
+    handleSaveCustomModel,
+    handleCancelCustomModel,
+    resolveModelForSubmit,
+  } = useVehicleModelSelection();
 
-  const [unitGross, setUnitGross] = useState(activeModel.purchaseRate || 65590);
-  const [gstPercent, setGstPercent] = useState(18);
-  const [cessAmount, setCessAmount] = useState(0);
   const [units, setUnits] = useState([{ chassisNumber: "", engineNumber: "", keyNumber: "", batteryNumber: "" }]);
 
   const unitNet = roundInr(unitGross + (unitGross * gstPercent) / 100 + cessAmount);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const resolved = await resolveModelForSubmit();
+    if (!resolved) return;
+
     await onSubmit({
       branchId,
       plantId,
@@ -54,11 +73,11 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
       supplierInvoiceNo,
       invoiceDate,
       invoiceDocumentUrl: invoiceDocumentUrl.trim() || undefined,
-      modelCode: activeModel.modelCode,
+      modelCode: resolved.model.modelCode,
       specCode,
-      modelName: activeModel.modelName,
-      colorCode: activeColor?.colorId || "STD",
-      colorName: activeColor?.colorName || "Standard",
+      modelName: resolved.model.modelName,
+      colorCode: resolved.color?.colorId || "STD",
+      colorName: resolved.color?.colorName || "Standard",
       unitGross,
       gstPercent,
       cessAmount,
@@ -84,6 +103,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         <CustomDropdown
           label="Destination Branch"
           value={branchId}
+          searchable={false}
           onChange={setBranchId}
           options={DEALERSHIP_BRANCHES.map((b) => ({ value: b.branchId, label: `${b.branchName} (${b.branchCode})` }))}
         />
@@ -117,12 +137,9 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
       </div>
 
       <VehicleModelTaxFields
+        models={models}
         selectedModelId={selectedModelId}
-        onModelChange={(id, defColor, defGross) => {
-          setSelectedModelId(id);
-          setColorId(defColor);
-          setUnitGross(defGross);
-        }}
+        onModelChange={handleModelChange}
         specCode={specCode}
         onSpecCodeChange={setSpecCode}
         colorId={colorId}
@@ -133,6 +150,11 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         onGstPercentChange={setGstPercent}
         cessAmount={cessAmount}
         onCessChange={setCessAmount}
+        customDraft={customDraft}
+        onCustomDraftChange={setCustomDraft}
+        onSaveCustomModel={handleSaveCustomModel}
+        onCancelCustomModel={handleCancelCustomModel}
+        isSavingCustomModel={isSavingCustomModel}
       />
 
       <div className="space-y-2.5">

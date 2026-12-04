@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { DEALERSHIP_BRANCHES, getSupplierPlantById } from "@/core/config";
 import { roundInr } from "@/shared/utils/currency";
 import { AuthService } from "@/services/auth.service";
 import { buildCommittedInwardPayload } from "../purchase-vouchers/purchaseVouchers.service";
 import { SprintVoucherRecord } from "../purchase-vouchers/purchaseVouchers.schema";
+import { PurchaseVouchersRepo } from "../purchase-vouchers/purchaseVouchers.repo";
 import { InwardRepo } from "./inward.repo";
 import { InwardStagingSession, SingleInwardInput } from "./inward.schema";
 import { InwardService } from "./inward.service";
+
+export type InwardWorkspaceMode = "dashboard" | "bulk" | "single";
 
 export function useInward(selectedBranch: string, onRefresh: () => void) {
   const defaultBranch =
@@ -17,7 +20,7 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
       ? selectedBranch
       : DEALERSHIP_BRANCHES[0].branchId;
 
-  const [mode, setMode] = useState<"bulk" | "single">("bulk");
+  const [mode, setMode] = useState<InwardWorkspaceMode>("dashboard");
   const [branchId, setBranchId] = useState(defaultBranch);
   const [plantId, setPlantId] = useState("");
   const [plantAutoDetected, setPlantAutoDetected] = useState(false);
@@ -25,9 +28,26 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split("T")[0]);
   const [invoiceDocumentUrl, setInvoiceDocumentUrl] = useState("");
 
+  const [inwardRecords, setInwardRecords] = useState<SprintVoucherRecord[]>([]);
+  const [isLoadingRecords, setIsLoadingRecords] = useState(true);
+
   const [session, setSession] = useState<InwardStagingSession | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeVoucher, setActiveVoucher] = useState<SprintVoucherRecord | null>(null);
+
+  const loadInwardRecords = useCallback(async () => {
+    setIsLoadingRecords(true);
+    try {
+      const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
+      setInwardRecords(list);
+    } finally {
+      setIsLoadingRecords(false);
+    }
+  }, [selectedBranch]);
+
+  useEffect(() => {
+    loadInwardRecords();
+  }, [loadInwardRecords]);
 
   const handleFileSelected = async (file: File) => {
     setIsProcessing(true);
@@ -95,6 +115,7 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
 
       let firstVoucher: SprintVoucherRecord | null = null;
       let totalAdded = 0;
+      let allSyncedRemote = true;
 
       for (const [invNo, units] of byInvoice.entries()) {
         const bundle = buildCommittedInwardPayload({
@@ -110,7 +131,8 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
           createdBy: currentUser?.name || "Inventory Staff",
         });
 
-        await InwardRepo.commitInwardBundle(bundle);
+        const synced = await InwardRepo.commitInwardBundle(bundle);
+        if (!synced) allSyncedRemote = false;
         if (!firstVoucher) firstVoucher = bundle.voucher;
         totalAdded += units.length;
       }
@@ -119,10 +141,17 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
       setSession(null);
       setPlantId("");
       setPlantAutoDetected(false);
+      await loadInwardRecords();
       onRefresh();
-      toast.success(
-        `Committed ${totalAdded} motorcycles to stock & generated ${byInvoice.size} Purchase Voucher(s)!`
-      );
+      if (allSyncedRemote) {
+        toast.success(
+          `Committed ${totalAdded} motorcycles & generated ${byInvoice.size} Purchase Voucher(s) in Firebase (tests DB)!`
+        );
+      } else {
+        toast.error(
+          `Saved ${totalAdded} unit(s) locally, but Firebase tests DB sync failed — check browser console.`
+        );
+      }
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to commit inward batch");
     } finally {
@@ -186,10 +215,19 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
         createdBy: currentUser?.name || "Inventory Staff",
       });
 
-      await InwardRepo.commitInwardBundle(bundle);
+      const syncedRemote = await InwardRepo.commitInwardBundle(bundle);
       setActiveVoucher(bundle.voucher);
+      await loadInwardRecords();
       onRefresh();
-      toast.success(`Single unit ${ch} added to live stock & voucher ${bundle.voucher.voucherNumber} created.`);
+      if (syncedRemote) {
+        toast.success(
+          `Single unit ${ch} saved to live stock & voucher ${bundle.voucher.voucherNumber} synced to Firebase (tests DB).`
+        );
+      } else {
+        toast.error(
+          `Saved ${ch} locally, but Firebase tests DB write failed — check browser console.`
+        );
+      }
       return true;
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to save single inward entry");
@@ -216,6 +254,9 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
     setInvoiceDate,
     invoiceDocumentUrl,
     setInvoiceDocumentUrl,
+    inwardRecords,
+    isLoadingRecords,
+    reloadInwardRecords: loadInwardRecords,
     session,
     clearSession: () => {
       setSession(null);
@@ -224,6 +265,7 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
     },
     isProcessing,
     activeVoucher,
+    setActiveVoucher,
     clearActiveVoucher: () => setActiveVoucher(null),
     handleFileSelected,
     handleLoadSample,
@@ -231,4 +273,3 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
     commitSingleInward,
   };
 }
-

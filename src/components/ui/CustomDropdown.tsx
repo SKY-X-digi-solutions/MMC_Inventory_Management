@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 
 export interface CustomDropdownOption {
   value: string;
@@ -13,9 +13,13 @@ interface CustomDropdownProps {
   label?: string;
   required?: boolean;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, searchQuery?: string) => void;
   options: (string | CustomDropdownOption)[];
   placeholder?: string;
+  searchPlaceholder?: string;
+  searchable?: boolean;
+  pinnedValues?: string[];
+  error?: string;
   className?: string;
 }
 
@@ -26,20 +30,28 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   onChange,
   options,
   placeholder = "Select...",
+  searchPlaceholder = "Filter options...",
+  searchable = true,
+  pinnedValues = [],
+  error,
   className = "",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        setSearchQuery("");
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         setIsOpen(false);
+        setSearchQuery("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -50,6 +62,15 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (isOpen && searchable) {
+      const id = window.setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 20);
+      return () => window.clearTimeout(id);
+    }
+  }, [isOpen, searchable]);
+
   const normalizedOptions: CustomDropdownOption[] = useMemo(() => {
     return options.map((opt) => {
       if (typeof opt === "string") {
@@ -59,12 +80,51 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
     });
   }, [options]);
 
+  const pinnedSet = useMemo(() => new Set(pinnedValues), [pinnedValues]);
+
+  const { matchedOptions, pinnedOptions } = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const regular: CustomDropdownOption[] = [];
+    const pinned: CustomDropdownOption[] = [];
+
+    normalizedOptions.forEach((opt) => {
+      if (pinnedSet.has(opt.value)) {
+        pinned.push(opt);
+        return;
+      }
+      if (
+        !q ||
+        opt.label.toLowerCase().includes(q) ||
+        (opt.subLabel && opt.subLabel.toLowerCase().includes(q)) ||
+        opt.value.toLowerCase().includes(q)
+      ) {
+        regular.push(opt);
+      }
+    });
+
+    return { matchedOptions: regular, pinnedOptions: pinned };
+  }, [normalizedOptions, searchQuery, pinnedSet]);
+
   const selectedOption =
     normalizedOptions.find((opt) => opt.value === value) ||
     normalizedOptions.find((opt) => opt.label === value);
 
   const hasSelection = Boolean(selectedOption || value);
   const displayLabel = selectedOption ? selectedOption.label : value || placeholder;
+
+  const handleToggle = () => {
+    setIsOpen((prev) => {
+      if (prev) setSearchQuery("");
+      return !prev;
+    });
+  };
+
+  const handleSelectOption = (opt: CustomDropdownOption) => {
+    const querySnapshot = searchQuery.trim();
+    onChange(opt.value, querySnapshot);
+    setIsOpen(false);
+    setSearchQuery("");
+  };
 
   return (
     <div ref={containerRef} className={`relative w-full ${className}`}>
@@ -74,14 +134,16 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         </label>
       )}
 
-      {/* Main Trigger Box: Compact, Sleek & Non-Jumping */}
+      {/* Main Trigger Box */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full h-10 px-3 bg-white rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none ${
-          isOpen
-            ? "border-2 border-slate-900 ring-2 ring-slate-900/10"
-            : "border border-slate-300 hover:border-slate-400"
+        onClick={handleToggle}
+        className={`w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
+          error
+            ? "bg-rose-50/30 border border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+            : isOpen
+            ? "bg-white border border-blue-500 ring-2 ring-blue-500/20"
+            : "bg-white border border-slate-300 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
         }`}
       >
         <span
@@ -94,52 +156,132 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         <ChevronDown
           size={14}
           className={`text-slate-500 transition-transform duration-200 shrink-0 ${
-            isOpen ? "rotate-180 text-slate-900" : ""
+            isOpen ? "rotate-180 text-blue-600" : ""
           }`}
         />
       </button>
 
-      {/* Floating Popover List */}
+      {error && (
+        <p className="mt-1 text-[10.5px] font-semibold text-rose-600 leading-tight">
+          {error}
+        </p>
+      )}
+
+      {/* Floating Popover List with Live Field Filtration */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 z-50 w-full sm:w-max sm:min-w-full sm:max-w-[320px] max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-200 p-1 space-y-0.5 max-h-48 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
-          {normalizedOptions.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-slate-400 font-medium text-center">
-              No options available
-            </div>
-          ) : (
-            normalizedOptions.map((opt, idx) => {
-              const isSelected = selectedOption?.value === opt.value;
-              return (
-                <button
-                  key={`${opt.value}-${idx}`}
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setIsOpen(false);
+        <div
+          className={`absolute left-0 top-full mt-1 z-50 ${
+            searchable ? "min-w-[220px] w-full sm:w-max" : "min-w-full w-max"
+          } max-w-[min(320px,calc(100vw-2rem))] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100`}
+        >
+          {searchable && (
+            <div className="p-1.5 border-b border-slate-100 bg-slate-50/70">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (matchedOptions.length === 1) {
+                        handleSelectOption(matchedOptions[0]);
+                      }
+                    }
                   }}
-                  className={`w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer text-left ${
-                    isSelected
-                      ? "bg-blue-50 text-blue-700 font-semibold"
-                      : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <div className="flex items-center gap-2 truncate pr-2">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        isSelected ? "bg-blue-600" : "bg-slate-300"
-                      }`}
-                    />
-                    <span className="truncate">{opt.label}</span>
-                    {opt.subLabel && (
-                      <span className="text-xs text-slate-400 font-normal truncate">
-                        ({opt.subLabel})
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })
+                  placeholder={searchPlaceholder}
+                  className="w-full h-8 pl-8 pr-7 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      searchInputRef.current?.focus();
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    title="Clear filter"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
           )}
+
+          <div className="p-1 space-y-0.5 max-h-56 overflow-y-auto">
+            {matchedOptions.length === 0 ? (
+              <div className="px-3 py-2 text-xs text-slate-400 font-medium text-center">
+                No matching options found
+              </div>
+            ) : (
+              matchedOptions.map((opt, idx) => {
+                const isSelected = selectedOption?.value === opt.value;
+                return (
+                  <button
+                    key={`${opt.value}-${idx}`}
+                    type="button"
+                    onClick={() => handleSelectOption(opt)}
+                    className={`w-full flex items-center px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-left ${
+                      isSelected
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate pr-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          isSelected ? "bg-blue-600" : "bg-slate-300"
+                        }`}
+                      />
+                      <span className="truncate">{opt.label}</span>
+                      {opt.subLabel && (
+                        <span className="text-[10px] text-slate-400 font-normal truncate">
+                          ({opt.subLabel})
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+
+            {pinnedOptions.length > 0 && (
+              <div className="pt-1 mt-1 border-t border-slate-100 space-y-0.5">
+                {pinnedOptions.map((opt, idx) => {
+                  const isSelected = selectedOption?.value === opt.value;
+                  return (
+                    <button
+                      key={`pinned-${opt.value}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectOption(opt)}
+                      className={`w-full flex items-center px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-left ${
+                        isSelected
+                          ? "bg-blue-50 text-blue-700"
+                          : "text-blue-700 hover:bg-blue-50/70"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 truncate pr-2">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            isSelected ? "bg-blue-600" : "bg-blue-400"
+                          }`}
+                        />
+                        <span className="truncate">{opt.label}</span>
+                        {opt.subLabel && (
+                          <span className="text-[10px] text-blue-400 font-normal truncate">
+                            ({opt.subLabel})
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

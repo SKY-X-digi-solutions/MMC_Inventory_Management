@@ -77,6 +77,19 @@ export default function InventoryDashboardPage() {
     }
   }, [refreshData, isCheckingAuth]);
 
+  useEffect(() => {
+    if (isCheckingAuth) return;
+    let active = true;
+    InventoryService.syncFromFirestore().then((updated) => {
+      if (active && updated) {
+        refreshData();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isCheckingAuth, refreshData]);
+
   // Count in-transit items for badge
   const inTransitCount = transfers.filter((t) => t.status === "IN_TRANSIT").length;
 
@@ -219,7 +232,7 @@ export default function InventoryDashboardPage() {
             activeTab === "stock-yard"
               ? "Stock Yard (Current Stock)"
               : activeTab === "inward-upload"
-              ? "Bulk Inward Invoices"
+              ? "Inward Dashboard (Bulk & Single)"
               : activeTab === "purchase-voucher"
               ? "Purchase Vouchers"
               : activeTab === "transfers"

@@ -152,7 +152,8 @@ export class PurchaseVouchersRepo {
     try {
       await FirestoreHelper.commitBatch(ops);
       return true;
-    } catch {
+    } catch (err) {
+      console.error("[Firestore commitInwardBundle] Batch write failed:", err);
       return false;
     }
   }

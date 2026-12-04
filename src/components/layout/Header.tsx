@@ -1,13 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
+import React, { useState, useEffect } from "react";
 import { 
-  Building2, 
   LogOut, 
   User as UserIcon, 
-  ChevronDown, 
-  Check, 
   ShieldCheck, 
   Mail, 
   MapPin, 
@@ -15,12 +11,11 @@ import {
   KeyRound,
   Menu,
 } from "lucide-react";
-import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService, AuthUser } from "@/services/auth.service";
 
 interface HeaderProps {
-  selectedBranch: string;
-  onBranchChange: (branchId: string) => void;
+  selectedBranch?: string;
+  onBranchChange?: (branchId: string) => void;
   activeTabTitle?: string;
   activeSubPath?: string | null;
   onNavigateHub?: () => void;
@@ -31,8 +26,6 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  selectedBranch,
-  onBranchChange,
   activeTabTitle = "Stock Yard & Live Inventory",
   activeSubPath = null,
   onNavigateHub,
@@ -42,37 +35,17 @@ export const Header: React.FC<HeaderProps> = ({
   mobileMenuButtonRef,
 }) => {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-  const [isBranchOpen, setIsBranchOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const branchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCurrentUser(AuthService.getCurrentUser());
   }, []);
-
-  // Close branch dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (branchRef.current && !branchRef.current.contains(e.target as Node)) {
-        setIsBranchOpen(false);
-      }
-    };
-    if (isBranchOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isBranchOpen]);
 
   const handleLogout = () => {
     if (confirm("Are you sure you want to log out of the inventory system?")) {
       AuthService.logout();
     }
   };
-
-  const currentBranchName = 
-    selectedBranch === "ALL" 
-      ? "All Locations" 
-      : DEALERSHIP_BRANCHES.find((b) => b.branchId === selectedBranch)?.branchName || selectedBranch;
 
   return (
     <>
@@ -125,86 +98,8 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Right: Locations Button nearby Profile & Logout */}
+        {/* Right: Profile & Logout */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          {/* Showroom Location Switcher Button */}
-          <div className="relative" ref={branchRef}>
-            <button
-              type="button"
-              onClick={() => setIsBranchOpen((prev) => !prev)}
-              className={`flex items-center gap-2 h-9 px-2.5 sm:px-3 rounded-xl border text-sm font-medium transition-all cursor-pointer shadow-2xs ${
-                selectedBranch !== "ALL"
-                  ? "bg-blue-50 text-blue-700 border-blue-300 hover:bg-blue-100/80 hover:border-blue-400"
-                  : isBranchOpen
-                  ? "bg-slate-100 border-slate-300 text-slate-900"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
-              }`}
-              title={`Switch showroom: currently ${currentBranchName}`}
-            >
-              <div className="flex items-center justify-center h-5 w-5 rounded-lg bg-blue-100 text-blue-700 shrink-0">
-                <Building2 className="h-3.5 w-3.5" />
-              </div>
-              <span className="truncate max-w-[84px] min-[375px]:max-w-[116px] sm:max-w-xs">{currentBranchName}</span>
-              <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${isBranchOpen ? "rotate-180 text-blue-600" : ""}`} />
-            </button>
-
-            {/* Showroom Floating Popover (opens right-aligned) */}
-            {isBranchOpen && (
-              <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white p-1.5 shadow-xl border border-slate-200 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                  <p className="text-xs font-semibold tracking-wide text-slate-500">
-                    Dealership Showrooms
-                  </p>
-                  <p className="text-xs text-slate-500 font-normal">
-                    Filter stock yard & units by location
-                  </p>
-                </div>
-
-                <div className="space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onBranchChange("ALL");
-                      setIsBranchOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer text-left ${
-                      selectedBranch === "ALL"
-                        ? "bg-blue-50 text-blue-700 font-semibold"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <span>All Locations (Combined)</span>
-                    {selectedBranch === "ALL" && <Check className="h-3.5 w-3.5 text-blue-600" />}
-                  </button>
-
-                  {DEALERSHIP_BRANCHES.map((b) => {
-                    const isSelected = selectedBranch === b.branchId;
-                    return (
-                      <button
-                        key={b.branchId}
-                        type="button"
-                        onClick={() => {
-                          onBranchChange(b.branchId);
-                          setIsBranchOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer text-left ${
-                          isSelected
-                            ? "bg-blue-50 text-blue-700 font-semibold"
-                            : "text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        <span>{b.branchName}</span>
-                        {isSelected && <Check className="h-3.5 w-3.5 text-blue-600" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="h-5 w-px bg-slate-200 hidden sm:block mx-0.5" />
-
           {/* Profile Button - Icon Only with Hover Tooltip */}
           <div className="relative group">
             <button

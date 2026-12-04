@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Eye, FileSpreadsheet, Plus, Search } from "lucide-react";
+import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr } from "@/shared/utils/currency";
 import { usePurchaseVouchers } from "../usePurchaseVouchers";
 import { OfficialVoucherPrint } from "./OfficialVoucherPrint";
@@ -28,6 +29,20 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
     setIsCreating,
     createSingleVoucher,
   } = usePurchaseVouchers(selectedBranch, onRefresh);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedBranch]);
+
+  const totalItems = vouchers.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, totalItems);
+  const paginatedVouchers = vouchers.slice(startIndex, endIndex);
 
   if (selectedVoucher) {
     return (
@@ -108,9 +123,9 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
                   <td colSpan={8} className="py-8 text-center text-slate-400">No purchase vouchers found.</td>
                 </tr>
               ) : (
-                vouchers.map((v, idx) => (
+                paginatedVouchers.map((v, idx) => (
                   <tr key={v.purchaseId} className="hover:bg-slate-50">
-                    <td className="py-3 px-3.5 text-center tabular-nums text-slate-400 font-medium text-xs">{idx + 1}</td>
+                    <td className="py-3 px-3.5 text-center tabular-nums text-slate-400 font-medium text-xs">{startIndex + idx + 1}</td>
                     <td className="py-3 px-4 tabular-nums font-semibold text-blue-700">{v.voucherNumber}</td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-900">{v.supplierName}</div>
@@ -138,6 +153,17 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
             </tbody>
           </table>
         </div>
+
+        <PaginationBar
+          currentPage={safePage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+        />
       </div>
     </div>
   );

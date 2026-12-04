@@ -8,6 +8,8 @@ interface SupplierPlantSelectProps {
   value: string;
   onChange: (plantId: string) => void;
   autoDetected?: boolean;
+  required?: boolean;
+  error?: string;
 }
 
 /**
@@ -18,6 +20,8 @@ export const SupplierPlantSelect: React.FC<SupplierPlantSelectProps> = ({
   value,
   onChange,
   autoDetected = false,
+  required = false,
+  error,
 }) => {
   if (!APP_CONFIG.features.enableSupplierPlantSelector) {
     return null;
@@ -27,7 +31,10 @@ export const SupplierPlantSelect: React.FC<SupplierPlantSelectProps> = ({
     <div className="relative">
       <CustomDropdown
         label="Dispatch Point"
+        required={required}
         value={value}
+        searchable={false}
+        error={error}
         onChange={onChange}
         options={SUPPLIER_PLANTS.map((p) => ({
           value: p.id,
