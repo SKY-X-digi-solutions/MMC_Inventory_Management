@@ -1,0 +1,259 @@
+"use client";
+
+import React, { useState } from "react";
+import { Plus, Trash2, FileSpreadsheet } from "lucide-react";
+import { DEALERSHIP_BRANCHES } from "@/core/config";
+import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { SupplierPlantSelect, VehicleModelTaxFields } from "@/features/inward";
+import { formatInr, roundInr } from "@/shared/utils/currency";
+import { DEFAULT_VEHICLE_MODELS } from "@/services/modelCatalog.service";
+import { CreateSingleVoucherInput } from "../purchaseVouchers.schema";
+
+interface SingleVoucherFormProps {
+  defaultBranchId: string;
+  isSaving: boolean;
+  onSubmit: (input: CreateSingleVoucherInput) => Promise<boolean>;
+  onCancel?: () => void;
+}
+
+export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
+  defaultBranchId,
+  isSaving,
+  onSubmit,
+  onCancel,
+}) => {
+  const today = new Date().toISOString().split("T")[0];
+  const [branchId, setBranchId] = useState(
+    defaultBranchId && defaultBranchId !== "ALL" ? defaultBranchId : DEALERSHIP_BRANCHES[0].branchId
+  );
+  const [plantId, setPlantId] = useState("");
+  const [voucherNumber, setVoucherNumber] = useState(`PV-${Date.now().toString().slice(-6)}`);
+  const [supplierInvoiceNo, setSupplierInvoiceNo] = useState(`E${Date.now().toString().slice(-9)}`);
+  const [invoiceDate, setInvoiceDate] = useState(today);
+  const [invoiceDocumentUrl, setInvoiceDocumentUrl] = useState("");
+
+  const [selectedModelId, setSelectedModelId] = useState(DEFAULT_VEHICLE_MODELS[0].modelId);
+  const activeModel = DEFAULT_VEHICLE_MODELS.find((m) => m.modelId === selectedModelId) || DEFAULT_VEHICLE_MODELS[0];
+  const [specCode, setSpecCode] = useState("STD");
+  const [colorId, setColorId] = useState(activeModel.colors[0]?.colorId || "");
+  const activeColor = activeModel.colors.find((c) => c.colorId === colorId) || activeModel.colors[0];
+
+  const [unitGross, setUnitGross] = useState(activeModel.purchaseRate || 65590);
+  const [gstPercent, setGstPercent] = useState(18);
+  const [cessAmount, setCessAmount] = useState(0);
+  const [units, setUnits] = useState([{ chassisNumber: "", engineNumber: "", keyNumber: "", batteryNumber: "" }]);
+
+  const unitNet = roundInr(unitGross + (unitGross * gstPercent) / 100 + cessAmount);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onSubmit({
+      branchId,
+      plantId,
+      voucherNumber,
+      supplierInvoiceNo,
+      invoiceDate,
+      invoiceDocumentUrl: invoiceDocumentUrl.trim() || undefined,
+      modelCode: activeModel.modelCode,
+      specCode,
+      modelName: activeModel.modelName,
+      colorCode: activeColor?.colorId || "STD",
+      colorName: activeColor?.colorName || "Standard",
+      unitGross,
+      gstPercent,
+      cessAmount,
+      units,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="bg-white p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-5">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="flex items-center gap-2">
+          <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+          <h3 className="text-sm font-bold text-slate-900">New Single Purchase Voucher &amp; Vehicle Entry</h3>
+        </div>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="text-xs font-semibold text-slate-500 hover:text-slate-800">
+            Cancel
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <CustomDropdown
+          label="Destination Branch"
+          value={branchId}
+          onChange={setBranchId}
+          options={DEALERSHIP_BRANCHES.map((b) => ({ value: b.branchId, label: `${b.branchName} (${b.branchCode})` }))}
+        />
+        <SupplierPlantSelect value={plantId} onChange={setPlantId} />
+        <div>
+          <label className="text-[11px] font-bold text-slate-700 block mb-1">Voucher Number</label>
+          <input
+            type="text"
+            value={voucherNumber}
+            onChange={(e) => setVoucherNumber(e.target.value)}
+            className="w-full h-9.5 text-xs font-bold font-mono bg-white border border-slate-300 rounded-xl px-3"
+          />
+        </div>
+        <div>
+          <label className="text-[11px] font-bold text-slate-700 block mb-1">Yamaha Invoice No &amp; Date</label>
+          <div className="grid grid-cols-2 gap-1.5">
+            <input
+              type="text"
+              value={supplierInvoiceNo}
+              onChange={(e) => setSupplierInvoiceNo(e.target.value)}
+              className="w-full h-9.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl px-2.5"
+            />
+            <input
+              type="date"
+              value={invoiceDate}
+              onChange={(e) => setInvoiceDate(e.target.value)}
+              className="w-full h-9.5 text-xs bg-white border border-slate-300 rounded-xl px-2"
+            />
+          </div>
+        </div>
+      </div>
+
+      <VehicleModelTaxFields
+        selectedModelId={selectedModelId}
+        onModelChange={(id, defColor, defGross) => {
+          setSelectedModelId(id);
+          setColorId(defColor);
+          setUnitGross(defGross);
+        }}
+        specCode={specCode}
+        onSpecCodeChange={setSpecCode}
+        colorId={colorId}
+        onColorChange={setColorId}
+        grossAmount={unitGross}
+        onGrossChange={setUnitGross}
+        gstPercent={gstPercent}
+        onGstPercentChange={setGstPercent}
+        cessAmount={cessAmount}
+        onCessChange={setCessAmount}
+      />
+
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-slate-700 uppercase">Vehicle Chassis &amp; Engine Grid ({units.length})</span>
+          <button
+            type="button"
+            onClick={() => setUnits([...units, { chassisNumber: "", engineNumber: "", keyNumber: "", batteryNumber: "" }])}
+            className="flex items-center gap-1 px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold rounded-xl cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Unit</span>
+          </button>
+        </div>
+
+        <div className="border border-slate-200 rounded-2xl overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-100 text-[10px] font-bold text-slate-600 uppercase">
+              <tr>
+                <th className="py-2 px-3">#</th>
+                <th className="py-2 px-3">Chassis No (VIN)</th>
+                <th className="py-2 px-3">Engine No</th>
+                <th className="py-2 px-3">Key No</th>
+                <th className="py-2 px-3">Battery No</th>
+                <th className="py-2 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 font-mono">
+              {units.map((u, idx) => (
+                <tr key={idx}>
+                  <td className="py-2 px-3 text-slate-400">{idx + 1}</td>
+                  <td className="py-2 px-3">
+                    <input
+                      type="text"
+                      required
+                      placeholder="ME1RGA..."
+                      value={u.chassisNumber}
+                      onChange={(e) => {
+                        const copy = [...units];
+                        copy[idx].chassisNumber = e.target.value.toUpperCase();
+                        setUnits(copy);
+                      }}
+                      className="w-full text-xs font-mono font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                    />
+                  </td>
+                  <td className="py-2 px-3">
+                    <input
+                      type="text"
+                      required
+                      placeholder="G3N4E..."
+                      value={u.engineNumber}
+                      onChange={(e) => {
+                        const copy = [...units];
+                        copy[idx].engineNumber = e.target.value.toUpperCase();
+                        setUnits(copy);
+                      }}
+                      className="w-full text-xs font-mono bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                    />
+                  </td>
+                  <td className="py-2 px-3">
+                    <input
+                      type="text"
+                      value={u.keyNumber}
+                      onChange={(e) => {
+                        const copy = [...units];
+                        copy[idx].keyNumber = e.target.value;
+                        setUnits(copy);
+                      }}
+                      className="w-24 text-xs font-mono bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                    />
+                  </td>
+                  <td className="py-2 px-3">
+                    <input
+                      type="text"
+                      value={u.batteryNumber}
+                      onChange={(e) => {
+                        const copy = [...units];
+                        copy[idx].batteryNumber = e.target.value;
+                        setUnits(copy);
+                      }}
+                      className="w-28 text-xs font-mono bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                    />
+                  </td>
+                  <td className="py-2 px-3 text-right">
+                    <button
+                      type="button"
+                      disabled={units.length <= 1}
+                      onClick={() => setUnits(units.filter((_, i) => i !== idx))}
+                      className="p-1.5 text-slate-400 hover:text-red-600 disabled:opacity-30"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <input
+          type="text"
+          value={invoiceDocumentUrl}
+          onChange={(e) => setInvoiceDocumentUrl(e.target.value)}
+          placeholder="Supplier Invoice Document URL or Reference (linked for MMC Insurance PDF)"
+          className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+        <div className="text-xs text-slate-600">
+          Net per unit: <strong className="text-slate-900">₹{formatInr(unitNet)}</strong> &bull; Total ({units.length}):{" "}
+          <strong className="text-blue-700 font-mono">₹{formatInr(unitNet * units.length)}</strong>
+        </div>
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-xl cursor-pointer"
+        >
+          {isSaving ? "Saving..." : "Post Purchase Voucher & Add Stock"}
+        </button>
+      </div>
+    </form>
+  );
+};

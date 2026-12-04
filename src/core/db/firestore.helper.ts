@@ -1,0 +1,133 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  QueryConstraint,
+  Unsubscribe,
+} from "firebase/firestore";
+import { db } from "./firebase-client";
+
+export interface CanonicalRecord {
+  id: string;
+  scopeId: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  isActive: boolean;
+}
+
+export interface BatchWriteOperation {
+  collectionName: string;
+  id: string;
+  data: Record<string, unknown>;
+}
+
+/**
+ * Shared Firestore helper enforcing canonical record metadata and safe scope isolation.
+ */
+export class FirestoreHelper {
+  private static stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
+    const clean: Record<string, unknown> = {};
+    Object.entries(obj).forEach(([k, v]) => {
+      if (v !== undefined) clean[k] = v;
+    });
+    return clean;
+  }
+
+  public static buildMeta(scopeId: string, createdBy: string, id?: string): CanonicalRecord {
+    const now = new Date().toISOString();
+    return {
+      id: id || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      scopeId,
+      createdAt: now,
+      updatedAt: now,
+      createdBy: createdBy || "system",
+      isActive: true,
+    };
+  }
+
+  public static async getById<T>(collectionName: string, id: string): Promise<T | null> {
+    const snap = await getDoc(doc(db, collectionName, id));
+    if (!snap.exists()) return null;
+    return snap.data() as T;
+  }
+
+  public static async list<T>(
+    collectionName: string,
+    scopeId?: string,
+    extraConstraints: QueryConstraint[] = []
+  ): Promise<T[]> {
+    const colRef = collection(db, collectionName);
+    const constraints: QueryConstraint[] = [where("isActive", "==", true), ...extraConstraints];
+    if (scopeId && scopeId !== "ALL") {
+      constraints.unshift(where("scopeId", "==", scopeId));
+    }
+    const snap = await getDocs(query(colRef, ...constraints));
+    return snap.docs.map((d) => d.data() as T);
+  }
+
+  public static subscribe<T>(
+    collectionName: string,
+    scopeId: string | undefined,
+    onData: (rows: T[]) => void
+  ): Unsubscribe {
+    const colRef = collection(db, collectionName);
+    const constraints: QueryConstraint[] = [where("isActive", "==", true)];
+    if (scopeId && scopeId !== "ALL") {
+      constraints.unshift(where("scopeId", "==", scopeId));
+    }
+    return onSnapshot(query(colRef, ...constraints), (snap) => {
+      onData(snap.docs.map((d) => d.data() as T));
+    });
+  }
+
+  public static async create<T extends Record<string, unknown>>(
+    collectionName: string,
+    id: string,
+    payload: T
+  ): Promise<void> {
+    const now = new Date().toISOString();
+    const docData = this.stripUndefined({
+      ...payload,
+      id,
+      isActive: payload.isActive ?? true,
+      createdAt: payload.createdAt ?? now,
+      updatedAt: now,
+    });
+    await setDoc(doc(db, collectionName, id), docData);
+  }
+
+  public static async update(
+    collectionName: string,
+    id: string,
+    changes: Record<string, unknown>
+  ): Promise<void> {
+    await updateDoc(
+      doc(db, collectionName, id),
+      this.stripUndefined({ ...changes, updatedAt: new Date().toISOString() })
+    );
+  }
+
+  public static async softDelete(collectionName: string, id: string): Promise<void> {
+    await this.update(collectionName, id, { isActive: false });
+  }
+
+  public static async commitBatch(operations: BatchWriteOperation[]): Promise<void> {
+    const CHUNK = 400;
+    for (let i = 0; i < operations.length; i += CHUNK) {
+      const batch = writeBatch(db);
+      for (const op of operations.slice(i, i + CHUNK)) {
+        batch.set(doc(db, op.collectionName, op.id), this.stripUndefined(op.data), { merge: true });
+      }
+      await batch.commit();
+    }
+  }
+}
+

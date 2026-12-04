@@ -10,15 +10,16 @@ import {
 } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
-import { DEFAULT_BRANCHES } from "@/services/modelCatalog.service";
+import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService } from "@/services/auth.service";
 
 import { Sidebar, ActiveTab } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 
 import { StockYardView } from "@/components/inventory/StockYardView";
-import { InwardDashboardView } from "@/components/inventory/InwardDashboardView";
-import { PurchaseVouchersDashboardView } from "@/components/inventory/PurchaseVouchersDashboardView";
+import { OneHourAutoLogout } from "@/core/auth/OneHourAutoLogout";
+import { InwardWorkspace } from "@/features/inward";
+import { PurchaseVouchersWorkspace } from "@/features/purchase-vouchers";
 import { TransfersView } from "@/components/inventory/TransfersView";
 import { SalesInvoicingDashboardView } from "@/components/inventory/SalesInvoicingDashboardView";
 import { YbcAccountsLedgerDashboardView } from "@/components/inventory/YbcAccountsLedgerDashboardView";
@@ -118,7 +119,7 @@ export default function InventoryDashboardPage() {
 
   // Actions
   const handleExportStock = () => {
-    const currentBranchName = DEFAULT_BRANCHES.find((b) => b.branchId === selectedBranch)?.branchName || "All Locations";
+    const currentBranchName = DEALERSHIP_BRANCHES.find((b) => b.branchId === selectedBranch)?.branchName || "All Locations";
     ExportService.exportCurrentStock(vehicles, currentBranchName);
     toast.success("Current stock yard inventory downloaded to CSV!");
   };
@@ -175,6 +176,7 @@ export default function InventoryDashboardPage() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 font-sans antialiased text-slate-900">
+      <OneHourAutoLogout onLogout={AuthService.logout} />
       {/* Straight Vertical Sidebar with Company Logo at Top */}
       <Sidebar
         activeTab={activeTab}
@@ -234,14 +236,14 @@ export default function InventoryDashboardPage() {
             )}
 
             {activeTab === "inward-upload" && (
-              <InwardDashboardView
+              <InwardWorkspace
                 selectedBranch={selectedBranch}
                 onRefresh={refreshData}
               />
             )}
 
             {activeTab === "purchase-voucher" && (
-              <PurchaseVouchersDashboardView
+              <PurchaseVouchersWorkspace
                 selectedBranch={selectedBranch}
                 onRefresh={refreshData}
               />

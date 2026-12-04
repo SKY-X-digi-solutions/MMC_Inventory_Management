@@ -63,6 +63,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
     normalizedOptions.find((opt) => opt.value === value) ||
     normalizedOptions.find((opt) => opt.label === value);
 
+  const hasSelection = Boolean(selectedOption || value);
   const displayLabel = selectedOption ? selectedOption.label : value || placeholder;
 
   return (
@@ -83,7 +84,11 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
             : "border border-slate-300 hover:border-slate-400"
         }`}
       >
-        <span className="truncate pr-2 font-bold text-slate-800 text-xs">
+        <span
+          className={`truncate pr-2 text-xs ${
+            hasSelection ? "font-bold text-slate-800" : "font-semibold text-slate-500"
+          }`}
+        >
           {displayLabel}
         </span>
         <ChevronDown
@@ -96,7 +101,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
 
       {/* Floating Popover List */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 z-50 w-full min-w-[200px] bg-white rounded-xl shadow-xl border border-slate-200 p-1 space-y-0.5 max-h-48 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 top-full mt-1 z-50 min-w-full w-max max-w-[320px] bg-white rounded-xl shadow-xl border border-slate-200 p-1 space-y-0.5 max-h-48 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
           {normalizedOptions.length === 0 ? (
             <div className="px-3 py-2 text-xs text-slate-400 font-medium text-center">
               No options available

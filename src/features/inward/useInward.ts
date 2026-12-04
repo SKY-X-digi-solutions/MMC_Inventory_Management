@@ -1,0 +1,234 @@
+"use client";
+
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { DEALERSHIP_BRANCHES, getSupplierPlantById } from "@/core/config";
+import { roundInr } from "@/shared/utils/currency";
+import { AuthService } from "@/services/auth.service";
+import { buildCommittedInwardPayload } from "../purchase-vouchers/purchaseVouchers.service";
+import { SprintVoucherRecord } from "../purchase-vouchers/purchaseVouchers.schema";
+import { InwardRepo } from "./inward.repo";
+import { InwardStagingSession, SingleInwardInput } from "./inward.schema";
+import { InwardService } from "./inward.service";
+
+export function useInward(selectedBranch: string, onRefresh: () => void) {
+  const defaultBranch =
+    selectedBranch && selectedBranch !== "ALL"
+      ? selectedBranch
+      : DEALERSHIP_BRANCHES[0].branchId;
+
+  const [mode, setMode] = useState<"bulk" | "single">("bulk");
+  const [branchId, setBranchId] = useState(defaultBranch);
+  const [plantId, setPlantId] = useState("");
+  const [plantAutoDetected, setPlantAutoDetected] = useState(false);
+  const [invoiceNo, setInvoiceNo] = useState("");
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split("T")[0]);
+  const [invoiceDocumentUrl, setInvoiceDocumentUrl] = useState("");
+
+  const [session, setSession] = useState<InwardStagingSession | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [activeVoucher, setActiveVoucher] = useState<SprintVoucherRecord | null>(null);
+
+  const handleFileSelected = async (file: File) => {
+    setIsProcessing(true);
+    try {
+      const buffer = await file.arrayBuffer();
+      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiers();
+      const parsed = InwardService.parseWorkbook(
+        buffer,
+        file.name,
+        invoiceNo,
+        invoiceDate,
+        chassisSet,
+        engineSet
+      );
+
+      setSession(parsed);
+      setActiveVoucher(null);
+      if (parsed.detectedInvoiceNo) setInvoiceNo(parsed.detectedInvoiceNo);
+      if (parsed.detectedInvoiceDate) setInvoiceDate(parsed.detectedInvoiceDate);
+      setPlantId(parsed.detectedPlantId);
+      setPlantAutoDetected(Boolean(parsed.detectedPartyName || parsed.detectedPartyCode));
+
+      toast.success(
+        `Parsed ${parsed.totalRows} rows from ${file.name} (${parsed.validRows} valid, ${parsed.duplicateRows} duplicates blocked).`
+      );
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to parse dispatch file");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleLoadSample = async () => {
+    setIsProcessing(true);
+    try {
+      const buffer = InwardService.buildSampleInvoiceCsvBuffer();
+      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiers();
+      const parsed = InwardService.parseWorkbook(
+        buffer,
+        "SAMPLE_PUR_INVOICE_E126012181.csv",
+        "E126012181",
+        "2026-11-20",
+        chassisSet,
+        engineSet
+      );
+      setSession(parsed);
+      setActiveVoucher(null);
+      setInvoiceNo(parsed.detectedInvoiceNo);
+      setInvoiceDate(parsed.detectedInvoiceDate);
+      setPlantId(parsed.detectedPlantId);
+      setPlantAutoDetected(true);
+      toast.success("Loaded sample PUR INVOICE format (BXUD00/010A & BXUC00/010F).");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const commitBulkImport = async () => {
+    if (!session || session.validRows === 0 || isProcessing) return;
+    setIsProcessing(true);
+    try {
+      const currentUser = AuthService.getCurrentUser();
+      const byInvoice = InwardService.splitValidUnitsByInvoice(session, invoiceNo, invoiceDate);
+      const plant = getSupplierPlantById(plantId);
+
+      let firstVoucher: SprintVoucherRecord | null = null;
+      let totalAdded = 0;
+
+      for (const [invNo, units] of byInvoice.entries()) {
+        const bundle = buildCommittedInwardPayload({
+          units,
+          branchId,
+          plantId,
+          entryMode: "BULK_DISPATCH",
+          supplierInvoiceNo: invNo,
+          invoiceDate,
+          invoiceDocumentUrl: invoiceDocumentUrl.trim() || undefined,
+          partyCode: units[0].partyCode || plant.defaultPartyCode,
+          partyName: units[0].partyName || plant.supplierName,
+          createdBy: currentUser?.name || "Inventory Staff",
+        });
+
+        await InwardRepo.commitInwardBundle(bundle);
+        if (!firstVoucher) firstVoucher = bundle.voucher;
+        totalAdded += units.length;
+      }
+
+      if (firstVoucher) setActiveVoucher(firstVoucher);
+      setSession(null);
+      setPlantId("");
+      setPlantAutoDetected(false);
+      onRefresh();
+      toast.success(
+        `Committed ${totalAdded} motorcycles to stock & generated ${byInvoice.size} Purchase Voucher(s)!`
+      );
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to commit inward batch");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const commitSingleInward = async (input: SingleInwardInput): Promise<boolean> => {
+    if (isProcessing) return false;
+    setIsProcessing(true);
+    try {
+      const ch = input.chassisNumber.toUpperCase().trim();
+      const eng = input.engineNumber.toUpperCase().trim();
+      if (!ch || !eng) {
+        toast.error("Both Chassis No. and Engine No. are mandatory.");
+        return false;
+      }
+
+      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiers();
+      if (chassisSet.has(ch)) {
+        toast.error(`Chassis No. ${ch} already exists in dealership stock!`);
+        return false;
+      }
+      if (engineSet.has(eng)) {
+        toast.error(`Engine No. ${eng} already exists in dealership stock!`);
+        return false;
+      }
+
+      const gross = roundInr(input.grossAmount);
+      const gst = roundInr((gross * input.gstPercent) / 100);
+      const cess = roundInr(input.cessAmount);
+      const net = roundInr(gross + gst + cess);
+
+      const currentUser = AuthService.getCurrentUser();
+      const bundle = buildCommittedInwardPayload({
+        units: [
+          {
+            chassisNumber: ch,
+            engineNumber: eng,
+            modelCode: input.modelCode,
+            specCode: input.specCode,
+            modelName: input.modelName,
+            colorCode: input.colorCode,
+            colorName: input.colorName,
+            grossAmount: gross,
+            gstAmount: gst,
+            cessAmount: cess,
+            netAmount: net,
+            keyNumber: input.keyNumber,
+            batteryNumber: input.batteryNumber,
+            invoiceNo: input.supplierInvoiceNo,
+            invoiceDate: input.invoiceDate,
+          },
+        ],
+        branchId: input.branchId,
+        plantId: input.plantId,
+        entryMode: "SINGLE_ENTRY",
+        supplierInvoiceNo: input.supplierInvoiceNo,
+        invoiceDate: input.invoiceDate,
+        invoiceDocumentUrl: input.invoiceDocumentUrl,
+        createdBy: currentUser?.name || "Inventory Staff",
+      });
+
+      await InwardRepo.commitInwardBundle(bundle);
+      setActiveVoucher(bundle.voucher);
+      onRefresh();
+      toast.success(`Single unit ${ch} added to live stock & voucher ${bundle.voucher.voucherNumber} created.`);
+      return true;
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save single inward entry");
+      return false;
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return {
+    mode,
+    setMode,
+    branchId,
+    setBranchId,
+    plantId,
+    setPlantId: (val: string) => {
+      setPlantId(val);
+      setPlantAutoDetected(false);
+    },
+    plantAutoDetected,
+    invoiceNo,
+    setInvoiceNo,
+    invoiceDate,
+    setInvoiceDate,
+    invoiceDocumentUrl,
+    setInvoiceDocumentUrl,
+    session,
+    clearSession: () => {
+      setSession(null);
+      setPlantId("");
+      setPlantAutoDetected(false);
+    },
+    isProcessing,
+    activeVoucher,
+    clearActiveVoucher: () => setActiveVoucher(null),
+    handleFileSelected,
+    handleLoadSample,
+    commitBulkImport,
+    commitSingleInward,
+  };
+}
+

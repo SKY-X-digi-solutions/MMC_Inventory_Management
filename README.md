@@ -1,69 +1,103 @@
-# Maruthi Motors Yamaha — Vehicle Inventory Management Working Model
+# Maruthi Motors Yamaha — Vehicle Inventory & YBC Account Management System
 
-A high-speed, modern, and zero-friction Vehicle Inventory & Yard Management working model built for **Yamaha Tirupattur MMC (Maruthi Motors)**.
-
-This system directly operationalizes the **6 Core Workflow Stages** from the Fusil Process Observation notes and is backed by the complete **Firestore Database Architecture Plan**.
+Dealership Inventory & Sub-Dealer Account platform built for **Maruthi Motors (Yamaha Main Dealer)** covering **Tirupattur** & **Thiruvannamalai** MMC branches and mapped **YBC Sub-Dealers / External Dealers**.
 
 ---
 
-## 🚀 Key Modules & Implemented Stages
+## Project Folder Structure (`src/`)
 
-### 1. Stage 1: Bulk Vehicle Load Received (Inward Ingestion)
-- **5-Second Drag & Drop:** Upload official manufacturer dispatch sheets (CSV / Excel).
-- **Automated Duplicate Deduction:** Automatically cross-checks chassis and engine numbers against the live registry. Duplicates are deducted and excluded from the count before saving.
-- **1-Click Test Button:** Includes a built-in *"Load Sample Yamaha Invoice"* button for instant demonstration.
+Follows the **Next.js + Firebase 4-Folder Standard (`app/`, `core/`, `shared/`, `features/`)** designed for clean Sprint delivery across `dev -> staging -> prod`:
 
-### 2. Stage 2: Vehicle Model Master Creation
-- Pre-seeded with official Yamaha dealership models: **Fascino 125 Fi Hybrid, RayZR 125 Fi, FZ-S Fi V4, MT-15 V2, R15 V4, Aerox 155**.
-- Includes pricing, GST tax slabs (28% GST, HSN 8711), color palettes, and periodic service schedules.
-- Form to configure and add new vehicle models to the master catalog.
-
-### 3. Stage 3: Vehicle Purchase Voucher & Chassis Registration
-- Record incoming supplier purchase invoices with header and line-item details.
-- **Chassis & Engine Details Grid:** Captures unique physical identifiers:
-  - Chassis No (VIN) & Engine No
-  - Key No, Battery No, Battery Make, Charger No, Mfg Date, Wheel Type.
-- Atomic commit updating the `vehicles` collection, `vehicleIdentifiers` uniqueness lock, `stockMovements` ledger, and `inventorySummary` aggregates.
-
-### 4. Stage 4: Current Stock Verification & Yard Control
-- **Visual Stock Yard Dashboard:** Summary cards for Available, Reserved, In-Transit, and Sold units.
-- **Color & Model Filter Chips:** Filter live inventory by model and color with a single click.
-- **Last-4-Digits VIN Search:** Locate any motorcycle instantly by typing just the last 4 digits of its chassis number.
-- **Location & Storage Bay Tracking:** View stock distribution across *Main Showroom Floor*, *Yard A (PDI)*, *Yard B (Buffer)*, and *Vaniyambadi Yard*.
-- **1-Click Bulk Stock Export:** Download current stock yard inventory to formatted CSV with all specs.
-
-### 5. Stage 5A: Vehicle Sales Invoicing & Unit Allocation
-- Select customer or enter quick buyer particulars.
-- Lock physical motorcycle from live `AVAILABLE` stock to prevent double-booking.
-- Real-time commercial calculation: Base price, Festive discounts, GST statutory breakdown (14% CGST + 14% SGST), and accessory packages.
-- Financier & hypothecation fields for bank loans (IDFC, HDFC, IndusInd, etc.).
-- **Printable GST Tax Invoice & Gate Pass:** Print-ready delivery gate pass ready with 1 click.
-
-### 6. Stage 5B: Vehicle Transfers (Branches & Sub-Dealers)
-- Inter-branch showroom movements (Tirupattur HQ ↔ Vaniyambadi) and external Sub-Dealer consignments (Sri Motors Krishnagiri, Selvam Jolarpet, Vignesh Ambur).
-- **Dispatch Queue:** Select available units and dispatch via delivery truck (status changes to `IN_TRANSIT`).
-- **1-Click Inward Receipt:** Destination supervisor clicks *"Confirm Inward Receipt"* to instantly receive vehicles and reconcile stock.
-
-### 7. Central Audit Movement Ledger (`stockMovements`)
-- Append-only audit log tracking every single vehicle transition (`PURCHASE`, `SALE`, `TRANSFER_OUT`, `TRANSFER_IN`).
-- Searchable by chassis number or movement type.
-- 1-Click *"Export Ledger (CSV)"* for accounting audits.
+```text
+src/
+├── app/                                 # Next.js App Router pages & backend APIs (<= 150 lines/page)
+│   ├── layout.tsx                       # Root layout, fonts, and notification toaster
+│   ├── globals.css
+│   ├── login/page.tsx                   # Staff & Admin login (internal accounts; no public signup/forgot-password)
+│   └── page.tsx                         # Protected Inventory Hub workspace switcher
+│
+├── core/                                # Shared App Engine (identical reusable foundation)
+│   ├── config/
+│   │   ├── app.config.ts                # App title, company branding, 1-hr session policy & feature toggles
+│   │   ├── branches.config.ts           # Active branch: Tirupattur (BR001 / mmc-tirupattur)
+│   │   ├── supplier.config.ts           # India Yamaha Motor plants (Surajpur / Chennai) + removable selector flag
+│   │   └── roles.config.ts              # Dealership roles & branch scopes
+│   ├── auth/
+│   │   └── OneHourAutoLogout.tsx        # Wall-clock idle session watcher (58m warning -> 60m logout)
+│   └── db/
+│       ├── collections.ts               # 10 lean Firestore collection keys (matches DB Architecture v2.0)
+│       ├── firebase-client.ts           # Shared Firebase app, auth, Firestore & storage instances
+│       └── firestore.helper.ts          # Generic DB helper (getById, list, subscribe, create, update, softDelete + 6 canonical fields)
+│
+├── shared/                              # Pure reusable widgets & stateless helper utilities
+│   ├── ui/
+│   │   ├── FileUploadZone.tsx           # Reusable .xlsx / .xls / .csv dropzone
+│   │   └── Modal.tsx                    # Shared accessible popup wrapper
+│   └── utils/                           # Pure functions ONLY (zero React hooks, zero localStorage/Firestore)
+│       ├── currency.ts                  # INR formatting & rounding helpers
+│       ├── date.ts                      # Safe DD/MM/YYYY <-> YYYY-MM-DD parsing ('20/11/2026' -> ISO)
+│       ├── excelParser.ts               # SheetJS (.xlsx/.xls/.csv) workbook reader with trimmed headers
+│       └── csvExport.ts                 # Formula-safe CSV builder (= + - @ sanitization)
+│
+├── features/                            # Modular business slices (<= 300 lines/file, small components)
+│   ├── _template/                       # Standard copy starter (schema, repo, service, hook, index)
+│   │
+│   ├── inward/                          # [Sprint 1] Bulk Excel Upload + Single-Unit Inward + Duplicate VIN/Engine Block
+│   │   ├── inward.schema.ts             # Canonical Bulk/Single schemas + Yamaha 18-col PUR INVOICE header map
+│   │   ├── inward.repo.ts               # Registry duplicate checks & atomic Firestore/cache batch persistence
+│   │   ├── inward.service.ts            # .xlsx/.csv parser, Surajpur/Chennai auto-detection & Model+Spec+Color grouping
+│   │   ├── useInward.ts                 # Staging state, supplier plant toggle, duplicate summary & commit actions
+│   │   ├── components/
+│   │   │   ├── InwardWorkspace.tsx      # Unified Bulk & Single inward entry (branch-level stock; no yard/bin fields)
+│   │   │   ├── SupplierPlantSelect.tsx  # Auto-detected + manually selectable Surajpur/Chennai control (flag-removable)
+│   │   │   ├── VehicleModelTaxFields.tsx# Reusable Yamaha Model/Spec/Color & Gross/GST/CESS fields
+│   │   │   ├── BulkStagingPreview.tsx   # Valid / Duplicate / Invalid VIN & Engine preview table
+│   │   │   └── SingleInwardForm.tsx     # Manual single-unit purchase/receiving form
+│   │   └── index.ts
+│   │
+│   ├── purchase-vouchers/               # [Sprint 1] Automated Bulk Vouchers & Manual Single Purchase Vouchers
+│   │   ├── purchaseVouchers.schema.ts   # Purchase Voucher types (Gross, 18% GST, CESS, Net, Invoice Ref)
+│   │   ├── purchaseVouchers.mapper.ts   # Legacy record adapter & sanitized CSV export
+│   │   ├── purchaseVouchers.repo.ts     # Branch-scoped voucher read & create repository
+│   │   ├── purchaseVouchers.service.ts  # Invoice grouping by Model Code + Spec Code + Color Code & tax math
+│   │   ├── usePurchaseVouchers.ts       # Filter state, manual voucher creation & preview selection
+│   │   ├── components/
+│   │   │   ├── PurchaseVouchersWorkspace.tsx
+│   │   │   ├── SingleVoucherForm.tsx
+│   │   │   └── OfficialVoucherPrint.tsx # Printable A4 Voucher document with exact GST/CESS breakdown
+│   │   └── index.ts
+│   │
+│   ├── transfers/                       # [Sprint 2 - Planned] Bulk, Branch-to-Branch (MMC Sync) & YBC Transfer Register
+│   ├── accounts/                        # [Sprint 3 - Planned] Vehicle Returns, YBC Ledger & Manual Sale Dealer Folders
+│   ├── reports/                         # [Sprint 4 - Planned] Inventory Reports Page & Confirmed Exports
+│   └── audit-log/                       # [Sprint 5 - Planned] Timeline Movement Audit Log
+│
+└── [Legacy Modules — Frozen During Sprint Migration]
+    ├── components/inventory/*           # Existing views preserved while modules migrate sprint-by-sprint into src/features/
+    ├── components/layout/*              # Header & Sidebar UI shell
+    ├── components/ui/*                  # CustomDropdown
+    ├── lib/firebase/config.ts           # Base Firebase initialization
+    ├── services/*                       # Legacy storage/catalog/ledger services
+    └── types/inventory.ts               # Shared legacy types
+```
 
 ---
 
-## 🛠️ Tech Stack & Design Consistency
-- **Framework:** Next.js 16 (App Router) + TypeScript + React 19
-- **Styling:** Tailwind CSS v4, Poppins Typography, Yamaha Blue (`#2563EB` / `#00205B`), crisp badges, rounded-2xl cards
-- **Database Architecture:** Google Cloud Firestore document schema (1 doc per vehicle, uniqueness registry, append-only ledger) with dual-mode local cache fallback for instant offline/online testing.
-- **Branding:** Shares official MMC Yamaha logos and color palette from the MMC post-sales application.
+## Key Business & Architecture Rules
+
+- **Lean 10-Collection Firestore Design:** `branches`, `subDealers`, `pricingModels`, `purchaseVouchers`, `vehicles`, `vehicleIdentifiers`, `transfers`, `ybcLedger`, `stockMovements`, and `users` / `auditLogs`.
+- **No Self-Signup / No Forgot-Password Routes:** Accounts are provisioned internally; users sign in at `/login` with 1-hour inactivity session protection (`OneHourAutoLogout`).
+- **Branch-Level Stock Only (No Yard/Storage Bins):** Physical units are tracked directly under **Tirupattur** / **Thiruvannamalai** (or YBC Dealer Folders) without yard bay sub-fields.
+- **Yamaha Bulk Invoice (`PUR INVOICE.xlsx` Format):** Supports 18-column `.xlsx` exports (`Model Code + Spec Code + Color Code` grouping, exact 18% GST + CESS + Net Amount totals, auto + manual `Surajpur` / `Chennai` dispatch plant selection, and global Chassis/Engine duplicate blocking).
+- **Branch Transfers vs. Sub-Dealer Transfers:** Own Branch-to-Branch (`Tirupattur <-> Thiruvannamalai`) syncs with MMC branch availability; YBC & external dealers stay inside the Transfer Register + Dealer Folders (manual Sale status update).
 
 ---
 
-## 🏃 Quick Start
+## Development Branches & Quick Start
 
-Run the development server:
-```bash
+- **Branches:** `dev` (active sprint work) &rarr; `staging` (QA & Client UAT) &rarr; `prod` (Production).
+- **Run locally:**
+```powershell
 npm.cmd run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) (or custom port `npm.cmd run dev -- -p 3001` if port 3000 is occupied).
-
+Open `http://localhost:3000`.

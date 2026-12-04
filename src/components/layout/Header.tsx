@@ -16,7 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
-import { DEFAULT_BRANCHES } from "@/services/modelCatalog.service";
+import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService, AuthUser } from "@/services/auth.service";
 
 interface HeaderProps {
@@ -67,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
   const currentBranchName = 
     selectedBranch === "ALL" 
       ? "All Locations" 
-      : DEFAULT_BRANCHES.find((b) => b.branchId === selectedBranch)?.branchName || selectedBranch;
+      : DEALERSHIP_BRANCHES.find((b) => b.branchId === selectedBranch)?.branchName || selectedBranch;
 
   return (
     <>
@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {selectedBranch === "ALL" && <Check className="h-3.5 w-3.5 text-blue-600" />}
                   </button>
 
-                  {DEFAULT_BRANCHES.map((b) => {
+                  {DEALERSHIP_BRANCHES.map((b) => {
                     const isSelected = selectedBranch === b.branchId;
                     return (
                       <button

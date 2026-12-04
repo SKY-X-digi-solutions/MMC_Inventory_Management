@@ -1250,6 +1250,28 @@ export class InventoryService {
   }
 
   /**
+   * Mirrors committed vehicles, voucher, and movement entries from modular features/ repo into local cache.
+   */
+  public static appendInwardBundle(
+    newVehicles: VehicleRecord[],
+    newVoucher: PurchaseVoucher,
+    newMovements: StockMovement[]
+  ): void {
+    const existingChassis = this.getExistingChassisSet();
+    const safeNewVehicles = newVehicles.filter(
+      (v) => v.chassisNumber && !existingChassis.has(v.chassisNumber.toUpperCase().trim())
+    );
+    const updatedVehicles = [...safeNewVehicles, ...this.getVehicles()];
+    const updatedMovements = [...newMovements, ...this.getMovements()];
+    const currentVouchers = this.getPurchaseVouchers().filter(
+      (v) => v.purchaseId !== newVoucher.purchaseId
+    );
+    this.save(STORAGE_KEYS.VEHICLES, updatedVehicles);
+    this.save(STORAGE_KEYS.MOVEMENTS, updatedMovements);
+    this.save(STORAGE_KEYS.PURCHASES, [newVoucher, ...currentVouchers]);
+  }
+
+  /**
    * Commit a Retail Sales Invoice and Lock Vehicle to SOLD (Focus 5A)
    */
   public static postSalesInvoice(invoice: SalesInvoiceRecord): void {
