@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { APP_CONFIG, DEALERSHIP_BRANCHES } from "@/core/config";
-import { InventoryService } from "@/services/inventory.service";
+import { InwardRepo } from "../inward.repo";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { SingleInwardInput } from "../inward.schema";
 import { INWARD_LABEL_BASE, inwardInputClass } from "../inward.styles";
@@ -84,14 +84,8 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
   }>(() => ({ chassis: new Set(), engine: new Set() }));
 
   const refreshExistingSets = () => {
-    const vehicles = InventoryService.getVehicles();
-    setExistingSets({
-      chassis: new Set(
-        vehicles.map((v) => v.chassisNumber?.toUpperCase().trim()).filter(Boolean)
-      ),
-      engine: new Set(
-        vehicles.map((v) => v.engineNumber?.toUpperCase().trim()).filter(Boolean)
-      ),
+    void InwardRepo.getExistingIdentifiers().then(({ chassisSet, engineSet }) => {
+      setExistingSets({ chassis: chassisSet, engine: engineSet });
     });
   };
 

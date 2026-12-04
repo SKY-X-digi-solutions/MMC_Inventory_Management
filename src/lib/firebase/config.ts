@@ -1,7 +1,10 @@
-import { initializeApp, getApps, getApp } from "firebase/app";
+import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { Firestore, getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
+
+export const FIREBASE_DATABASE_ID =
+  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID || "tests";
 
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAnHKW8C0WDtVPMRdN1OwtE470nI_3jLqA",
@@ -13,13 +16,22 @@ export const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_MeasurementId || "G-7W7SDLFRFG",
 };
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+function initDb(firebaseApp: FirebaseApp, databaseId: string): Firestore {
+  try {
+    return initializeFirestore(
+      firebaseApp,
+      { experimentalAutoDetectLongPolling: true },
+      databaseId
+    );
+  } catch {
+    return getFirestore(firebaseApp, databaseId);
+  }
+}
 
 export const auth = getAuth(app);
-export const db = getFirestore(
-  app,
-  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID || "tests"
-);
+export const db = initDb(app, FIREBASE_DATABASE_ID);
 export const storage = getStorage(app);
 
 export default app;

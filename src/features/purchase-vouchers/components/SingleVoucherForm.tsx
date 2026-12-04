@@ -56,7 +56,6 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
     handleCancelCustomModel,
     resolveModelForSubmit,
   } = useVehicleModelSelection();
-
   const [units, setUnits] = useState([{ chassisNumber: "", engineNumber: "", keyNumber: "", batteryNumber: "" }]);
 
   const unitNet = roundInr(unitGross + (unitGross * gstPercent) / 100 + cessAmount);

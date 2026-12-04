@@ -115,7 +115,9 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
 
       let firstVoucher: SprintVoucherRecord | null = null;
       let totalAdded = 0;
-      let allSyncedRemote = true;
+      let totalDocs = 0;
+      let postedBranchName = "";
+      let postedDbId = "tests";
 
       for (const [invNo, units] of byInvoice.entries()) {
         const bundle = buildCommittedInwardPayload({
@@ -131,10 +133,18 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
           createdBy: currentUser?.name || "Inventory Staff",
         });
 
-        const synced = await InwardRepo.commitInwardBundle(bundle);
-        if (!synced) allSyncedRemote = false;
+        const res = await InwardRepo.commitInwardBundle(bundle);
+        if (!res.synced) {
+          toast.error(
+            `Firestore (${res.databaseId}) posting failed: ${res.error || "Check browser console"}`
+          );
+          return;
+        }
         if (!firstVoucher) firstVoucher = bundle.voucher;
-        totalAdded += units.length;
+        totalAdded += res.postedVehicles;
+        totalDocs += res.writtenOps;
+        postedBranchName = res.branchName;
+        postedDbId = res.databaseId;
       }
 
       if (firstVoucher) setActiveVoucher(firstVoucher);
@@ -143,15 +153,9 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
       setPlantAutoDetected(false);
       await loadInwardRecords();
       onRefresh();
-      if (allSyncedRemote) {
-        toast.success(
-          `Committed ${totalAdded} motorcycles & generated ${byInvoice.size} Purchase Voucher(s) in Firebase (tests DB)!`
-        );
-      } else {
-        toast.error(
-          `Saved ${totalAdded} unit(s) locally, but Firebase tests DB sync failed — check browser console.`
-        );
-      }
+      toast.success(
+        `Posted ${totalAdded} bikes as AVAILABLE in ${postedBranchName} (Firestore ${postedDbId}: ${totalDocs} docs).`
+      );
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to commit inward batch");
     } finally {
@@ -215,19 +219,19 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
         createdBy: currentUser?.name || "Inventory Staff",
       });
 
-      const syncedRemote = await InwardRepo.commitInwardBundle(bundle);
+      const res = await InwardRepo.commitInwardBundle(bundle);
+      if (!res.synced) {
+        toast.error(
+          `Firestore (${res.databaseId}) posting failed: ${res.error || "Check browser console"}`
+        );
+        return false;
+      }
       setActiveVoucher(bundle.voucher);
       await loadInwardRecords();
       onRefresh();
-      if (syncedRemote) {
-        toast.success(
-          `Single unit ${ch} saved to live stock & voucher ${bundle.voucher.voucherNumber} synced to Firebase (tests DB).`
-        );
-      } else {
-        toast.error(
-          `Saved ${ch} locally, but Firebase tests DB write failed — check browser console.`
-        );
-      }
+      toast.success(
+        `Posted ${ch} as AVAILABLE in ${res.branchName} & created voucher ${res.voucherNumber} (Firestore ${res.databaseId}).`
+      );
       return true;
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to save single inward entry");

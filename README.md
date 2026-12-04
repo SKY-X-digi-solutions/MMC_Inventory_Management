@@ -42,6 +42,36 @@ src/
 ├── features/                            # Modular business slices (<= 300 lines/file, small components)
 │   ├── _template/                       # Standard copy starter (schema, repo, service, hook, index)
 │   │
+│   ├── branch-stock/                    # [Sprint 1 Day 5] Inward-to-Branch Live Firestore Stock Sync & Availability
+│   │   ├── branchStock.schema.ts        # Canonical BranchVehicleDoc, PostingResult & BranchStockSnapshot types
+│   │   ├── branchStock.service.ts       # 5-collection atomic batch builder + live InventorySummary & branch counts
+│   │   ├── branchStock.repo.ts          # Firestore (`tests` DB) batch poster, list & real-time onSnapshot listener
+│   │   ├── useBranchStock.ts            # Live Stock Yard hook subscribing to Firestore vehicles by branch
+│   │   ├── components/
+│   │   │   └── BranchSyncStatusBar.tsx  # Live Firestore sync indicator & per-branch AVAILABLE unit pills
+│   │   └── index.ts
+│   │
+│   ├── pricing-models/                  # [Day 2] Live Pricing & On-Road Calculator + Yamaha Model & Color Masters
+│   │   ├── pricingModels.schema.ts      # Unified Firestore `pricingModels/{modelId}` schema (Ex-Showroom, RTO, YBC)
+│   │   ├── pricingModels.service.ts     # Pure On-Road & YBC wholesale calculator, Yamaha catalog seed & CSV export
+│   │   ├── pricingModels.repo.ts        # Firestore (`tests` DB) CRUD, soft-archive & real-time onSnapshot listener
+│   │   ├── usePricingModels.ts          # Live catalog hook consumed by Pricing, Models & Single Inward/Vouchers
+│   │   ├── components/
+│   │   │   ├── PricingOnRoadWorkspace.tsx
+│   │   │   ├── ModelMastersWorkspace.tsx
+│   │   │   └── PricingModelEditorModal.tsx
+│   │   └── index.ts
+│   │
+│   ├── ybc-registry/                    # [Day 2] YBC Master Registry (Tirupattur & future Thiruvannamalai Mapping)
+│   │   ├── ybcRegistry.schema.ts        # Firestore `subDealers/{subDealerId}` schema (`syncToMmc: false` enforced)
+│   │   ├── ybcRegistry.service.ts       # 21 Maruthi Motors YBC dealers seed, record builder & safe CSV export
+│   │   ├── ybcRegistry.repo.ts          # Firestore (`tests` DB) CRUD, soft-archive & real-time onSnapshot listener
+│   │   ├── useYbcRegistry.ts            # Live sub-dealers hook scoped by parentBranchId
+│   │   ├── components/
+│   │   │   ├── YbcRegistryWorkspace.tsx
+│   │   │   └── YbcDealerEditorModal.tsx
+│   │   └── index.ts
+│   │
 │   ├── inward/                          # [Sprint 1] Bulk Excel Upload + Single-Unit Inward + Duplicate VIN/Engine Block
 │   │   ├── inward.schema.ts             # Canonical Bulk/Single schemas + Yamaha 18-col PUR INVOICE header map
 │   │   ├── inward.repo.ts               # Registry duplicate checks & atomic Firestore/cache batch persistence

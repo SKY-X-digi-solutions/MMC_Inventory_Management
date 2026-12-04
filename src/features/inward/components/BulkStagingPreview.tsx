@@ -45,11 +45,20 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
           <span className="text-xs text-red-700 font-medium">Chassis &amp; Engine checked</span>
         </div>
 
-        <div className="min-w-[168px] shrink-0 sm:min-w-0 sm:shrink bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center justify-center">
+        <div className="min-w-[168px] shrink-0 sm:min-w-0 sm:shrink bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col justify-center gap-2">
+          <button
+            type="button"
+            onClick={onCommit}
+            disabled={isProcessing || session.validRows === 0}
+            className="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span>{isProcessing ? "Posting to Firestore..." : `Confirm & Post Stock (${session.validRows})`}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
           <button
             type="button"
             onClick={onClear}
-            className={`w-full py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
+            className={`w-full py-1.5 text-xs font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
           >
             Clear / Upload Another
           </button>
@@ -147,8 +156,9 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
         <div className="text-sm text-slate-600">
-          Ready to commit <strong className="text-slate-900">{session.validRows} vehicles</strong> to{" "}
-          <strong className="text-blue-700">{branch.branchName}</strong> (Auto-generates Purchase Voucher)
+          Ready to post <strong className="text-slate-900">{session.validRows} vehicles</strong> as{" "}
+          <strong className="text-emerald-700">AVAILABLE</strong> in{" "}
+          <strong className="text-blue-700">{branch.branchName}</strong> (Auto-generates Purchase Voucher &amp; syncs Firestore live)
         </div>
         <button
           type="button"
@@ -156,7 +166,7 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
           disabled={isProcessing || session.validRows === 0}
           className="w-full sm:w-auto justify-center flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl cursor-pointer"
         >
-          <span>{isProcessing ? "Saving..." : `Confirm & Inward ${session.validRows} Vehicles`}</span>
+          <span>{isProcessing ? "Posting to Firestore..." : `Confirm & Post ${session.validRows} Vehicles`}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>

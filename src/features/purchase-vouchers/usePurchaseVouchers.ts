@@ -88,15 +88,19 @@ export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => voi
         createdBy: currentUser?.name || "Inventory Staff",
       });
 
-      const syncedRemote = await PurchaseVouchersRepo.commitInwardBundle(bundle);
+      const res = await PurchaseVouchersRepo.commitInwardBundle(bundle);
+      if (!res.synced) {
+        toast.error(
+          `Firestore (${res.databaseId}) posting failed: ${res.error || "Check browser console"}`
+        );
+        return false;
+      }
       setSelectedVoucher(bundle.voucher);
       setIsCreating(false);
       await loadVouchers();
       onRefresh();
       toast.success(
-        `Purchase Voucher ${bundle.voucher.voucherNumber} posted (${input.units.length} units)${
-          syncedRemote ? " to Firestore." : " locally."
-        }`
+        `Voucher ${res.voucherNumber} & ${res.postedVehicles} AVAILABLE unit(s) posted to ${res.branchName} (Firestore ${res.databaseId}).`
       );
       return true;
     } catch (err: unknown) {

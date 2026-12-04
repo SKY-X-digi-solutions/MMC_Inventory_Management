@@ -27,16 +27,19 @@ export class ModelCatalogRepo {
         if (!doc.modelName || !doc.modelId) return;
         const normalized: VehicleModel = {
           modelId: doc.modelId,
-          modelName: doc.modelName,
+          modelName:
+            doc.variantName && typeof doc.variantName === "string"
+              ? `${doc.modelName} - ${doc.variantName}`
+              : doc.modelName,
           modelCode: doc.modelCode || "STD",
-          vehicleType: doc.vehicleType || "MOTORCYCLE",
+          vehicleType: doc.vehicleType || (doc.category as string) || "MOTORCYCLE",
           description: doc.description,
           colors:
             Array.isArray(doc.colors) && doc.colors.length > 0
               ? doc.colors
               : [{ colorId: "STD", colorName: "Standard", colorCode: "#2563EB" }],
-          purchaseRate: Number(doc.purchaseRate || 0),
-          salesRate: Number(doc.salesRate || 0),
+          purchaseRate: Number(doc.purchaseRate || doc.oemPurchaseCost || 0),
+          salesRate: Number(doc.salesRate || doc.exShowroomPrice || 0),
           taxClassId: doc.taxClassId || "GST001",
           hsnCode: doc.hsnCode || "8711",
           serviceSchedule: doc.serviceSchedule,

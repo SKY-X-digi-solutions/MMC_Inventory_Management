@@ -33,30 +33,24 @@ export interface BatchWriteOperation {
  * Shared Firestore helper enforcing canonical record metadata and safe scope isolation.
  */
 export class FirestoreHelper {
-  private static stripUndefinedDeep(value: unknown): unknown {
+  private static sanitizeValue(value: unknown): unknown {
     if (Array.isArray(value)) {
       return value
         .filter((item) => item !== undefined)
-        .map((item) => this.stripUndefinedDeep(item));
+        .map((item) => this.sanitizeValue(item));
     }
-    if (
-      value &&
-      typeof value === "object" &&
-      Object.getPrototypeOf(value) === Object.prototype
-    ) {
-      const clean: Record<string, unknown> = {};
-      Object.entries(value as Record<string, unknown>).forEach(([k, v]) => {
-        if (v !== undefined) {
-          clean[k] = this.stripUndefinedDeep(v);
-        }
-      });
-      return clean;
+    if (value !== null && typeof value === "object" && !(value instanceof Date)) {
+      return this.stripUndefined(value as Record<string, unknown>);
     }
     return value;
   }
 
   private static stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-    return this.stripUndefinedDeep(obj) as Record<string, unknown>;
+    const clean: Record<string, unknown> = {};
+    Object.entries(obj).forEach(([k, v]) => {
+      if (v !== undefined) clean[k] = this.sanitizeValue(v);
+    });
+    return clean;
   }
 
   public static buildMeta(scopeId: string, createdBy: string, id?: string): CanonicalRecord {
@@ -94,16 +88,24 @@ export class FirestoreHelper {
   public static subscribe<T>(
     collectionName: string,
     scopeId: string | undefined,
-    onData: (rows: T[]) => void
+    onData: (rows: T[]) => void,
+    onError?: (err: Error) => void
   ): Unsubscribe {
     const colRef = collection(db, collectionName);
     const constraints: QueryConstraint[] = [where("isActive", "==", true)];
     if (scopeId && scopeId !== "ALL") {
       constraints.unshift(where("scopeId", "==", scopeId));
     }
-    return onSnapshot(query(colRef, ...constraints), (snap) => {
-      onData(snap.docs.map((d) => d.data() as T));
-    });
+    return onSnapshot(
+      query(colRef, ...constraints),
+      (snap) => {
+        onData(snap.docs.map((d) => d.data() as T));
+      },
+      (err) => {
+        console.error(`[Firestore] subscribe(${collectionName}) failed:`, err);
+        onError?.(err);
+      }
+    );
   }
 
   public static async create<T extends Record<string, unknown>>(

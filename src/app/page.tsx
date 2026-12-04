@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   VehicleRecord,
-  InventorySummary,
   TransferRecord,
 } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
@@ -20,11 +19,15 @@ import { StockYardView } from "@/components/inventory/StockYardView";
 import { OneHourAutoLogout } from "@/core/auth/OneHourAutoLogout";
 import { InwardWorkspace } from "@/features/inward";
 import { PurchaseVouchersWorkspace } from "@/features/purchase-vouchers";
+import { BranchSyncStatusBar, useBranchStock } from "@/features/branch-stock";
+import {
+  ModelMastersWorkspace,
+  PricingOnRoadWorkspace,
+} from "@/features/pricing-models";
+import { YbcRegistryWorkspace } from "@/features/ybc-registry";
 import { TransfersView } from "@/components/inventory/TransfersView";
 import { SalesInvoicingDashboardView } from "@/components/inventory/SalesInvoicingDashboardView";
 import { YbcAccountsLedgerDashboardView } from "@/components/inventory/YbcAccountsLedgerDashboardView";
-import { PricingMasterDashboardView } from "@/components/inventory/PricingMasterDashboardView";
-import { ModelMastersDashboardView } from "@/components/inventory/ModelMastersDashboardView";
 import { MovementAuditDashboardView } from "@/components/inventory/MovementAuditDashboardView";
 import { VehicleDetailDrawer } from "@/components/inventory/VehicleDetailDrawer";
 
@@ -41,11 +44,20 @@ export default function InventoryDashboardPage() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [kpiStatusFilter, setKpiStatusFilter] = useState<string>("ALL");
+  const [ybcSubView, setYbcSubView] = useState<"registry" | "ledger">("registry");
 
-  // Core Data State
-  const [vehicles, setVehicles] = useState<VehicleRecord[]>([]);
-  const [summaryList, setSummaryList] = useState<InventorySummary[]>([]);
+  // Core Data State (Live Firestore branch stock + legacy transfers)
   const [transfers, setTransfers] = useState<TransferRecord[]>([]);
+  const {
+    vehicles,
+    summaryList,
+    branchSnapshots,
+    databaseId,
+    isLoading: isStockLoading,
+    dbError: stockDbError,
+    lastSyncedAt,
+    reload: reloadBranchStock,
+  } = useBranchStock(selectedBranch, !isCheckingAuth);
 
   // Modals & Drawer State
   const [selectedVehicleForDrawer, setSelectedVehicleForDrawer] = useState<VehicleRecord | null>(null);
@@ -61,21 +73,18 @@ export default function InventoryDashboardPage() {
     }
   }, [router]);
 
-  // Load Data
+  // Refresh legacy transfers + trigger live Firestore branch stock reload
   const refreshData = useCallback(() => {
-    const vList = InventoryService.getVehicles(selectedBranch);
-    const sList = InventoryService.getInventorySummary(selectedBranch);
     const tList = InventoryService.getTransfers(selectedBranch);
-    setVehicles(vList);
-    setSummaryList(sList);
     setTransfers(tList);
-  }, [selectedBranch]);
+    void reloadBranchStock();
+  }, [selectedBranch, reloadBranchStock]);
 
   useEffect(() => {
     if (!isCheckingAuth) {
-      refreshData();
+      setTransfers(InventoryService.getTransfers(selectedBranch));
     }
-  }, [refreshData, isCheckingAuth]);
+  }, [selectedBranch, isCheckingAuth]);
 
   useEffect(() => {
     if (isCheckingAuth) return;
@@ -256,20 +265,30 @@ export default function InventoryDashboardPage() {
         <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
           <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
-              <StockYardView
-                vehicles={vehicles}
-                summaryList={summaryList}
-                selectedBranch={selectedBranch}
-                statusFilter={kpiStatusFilter}
-                onStatusFilterChange={setKpiStatusFilter}
-                onSelectVehicle={(v) => setSelectedVehicleForDrawer(v)}
-                onViewModelMaster={handleViewModelMaster}
-                onOpenInward={() => setActiveTab("inward-upload")}
-                onOpenVoucher={() => setActiveTab("purchase-voucher")}
-                onOpenTransfer={handleOpenTransfer}
-                onOpenSale={handleOpenSale}
-                onExportStock={handleExportStock}
-              />
+              <>
+                <BranchSyncStatusBar
+                  databaseId={databaseId}
+                  branchSnapshots={branchSnapshots}
+                  isLoading={isStockLoading}
+                  dbError={stockDbError}
+                  lastSyncedAt={lastSyncedAt}
+                  onRefresh={reloadBranchStock}
+                />
+                <StockYardView
+                  vehicles={vehicles}
+                  summaryList={summaryList}
+                  selectedBranch={selectedBranch}
+                  statusFilter={kpiStatusFilter}
+                  onStatusFilterChange={setKpiStatusFilter}
+                  onSelectVehicle={(v) => setSelectedVehicleForDrawer(v)}
+                  onViewModelMaster={handleViewModelMaster}
+                  onOpenInward={() => setActiveTab("inward-upload")}
+                  onOpenVoucher={() => setActiveTab("purchase-voucher")}
+                  onOpenTransfer={handleOpenTransfer}
+                  onOpenSale={handleOpenSale}
+                  onExportStock={handleExportStock}
+                />
+              </>
             )}
 
             {activeTab === "inward-upload" && (
@@ -308,18 +327,45 @@ export default function InventoryDashboardPage() {
             )}
 
             {activeTab === "ybc-ledger" && (
-              <YbcAccountsLedgerDashboardView onRefresh={refreshData} />
+              <div className="space-y-4">
+                <div className="inline-flex p-1 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => setYbcSubView("registry")}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      ybcSubView === "registry"
+                        ? "bg-blue-600 text-white shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    YBC Master Registry (Live Firestore)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setYbcSubView("ledger")}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                      ybcSubView === "ledger"
+                        ? "bg-blue-600 text-white shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    YBC Accounts Ledger
+                  </button>
+                </div>
+
+                {ybcSubView === "registry" ? (
+                  <YbcRegistryWorkspace selectedBranch={selectedBranch} />
+                ) : (
+                  <YbcAccountsLedgerDashboardView onRefresh={refreshData} />
+                )}
+              </div>
             )}
 
-            {activeTab === "pricing-master" && (
-              <PricingMasterDashboardView
-                onOpenSale={() => setActiveTab("sales-invoicing")}
-              />
-            )}
+            {activeTab === "pricing-master" && <PricingOnRoadWorkspace />}
 
             {activeTab === "model-masters" && (
-              <ModelMastersDashboardView
-                onRefresh={refreshData}
+              <ModelMastersWorkspace
+                vehicles={vehicles}
                 initialModelId={selectedModelIdForDetails}
                 onClearInitialModel={() => setSelectedModelIdForDetails(null)}
               />
