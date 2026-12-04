@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { VehicleModel, ColorVariant, VehicleRecord } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import {
   ArrowLeft,
   Plus,
@@ -285,16 +286,16 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
     return (
       <div className="space-y-3 animate-fadeIn pb-6">
         {/* ROW 1: Master Header & Navigation Bar */}
-        <div className="bg-white px-4 py-3 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white px-4 py-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => {
                 setSelectedModelForDetails(null);
                 onClearInitialModel?.();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs rounded-xl transition-colors shrink-0 shadow-2xs"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-sm rounded-xl shrink-0 ${BUTTON_VARIANTS.secondary}`}
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 text-blue-600" />
               <span>Back</span>
             </button>
 
@@ -304,23 +305,23 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
+                <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight truncate">
                   {selectedModelForDetails.modelName}
                 </h1>
-                <span className="bg-blue-600 text-white px-2 py-0.5 rounded font-mono font-bold text-[11px] tracking-wide">
+                <span className="bg-blue-600 text-white px-2 py-0.5 rounded tabular-nums font-semibold text-xs tracking-wide">
                   {selectedModelForDetails.modelCode}
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-700 rounded uppercase">
+                <span className="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-700 rounded">
                   {selectedModelForDetails.vehicleType}
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded uppercase hidden sm:inline">
+                <span className="text-xs font-medium px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded hidden sm:inline">
                   Active Master Catalog
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium mt-0.5 flex flex-wrap items-center gap-2">
-                <span>Official ID: <strong className="text-slate-700 font-mono">{selectedModelForDetails.modelId}</strong></span>
+              <div className="text-xs text-slate-500 font-normal mt-0.5 flex flex-wrap items-center gap-2">
+                <span>Official ID: <strong className="text-slate-700 tabular-nums">{selectedModelForDetails.modelId}</strong></span>
                 <span>•</span>
-                <span>HSN: <strong className="text-slate-700 font-mono">{selectedModelForDetails.hsnCode}</strong></span>
+                <span>HSN: <strong className="text-slate-700 tabular-nums">{selectedModelForDetails.hsnCode}</strong></span>
                 <span>•</span>
                 <span>Tax Class: <strong className="text-slate-700">{selectedModelForDetails.taxClassId || "GST001"} (28% GST)</strong></span>
               </div>
@@ -330,26 +331,26 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <div className="flex items-center gap-2.5 shrink-0 ml-auto">
             <div className="hidden lg:flex items-center gap-3 pr-3 border-r border-slate-200 text-xs">
               <div>
-                <span className="text-slate-400 font-medium block text-[10px] uppercase">Showroom Baseline</span>
-                <span className="font-mono font-bold text-emerald-600 text-sm">₹{sales.toLocaleString("en-IN")}</span>
+                <span className="text-slate-500 font-medium block text-xs">Showroom Baseline</span>
+                <span className="tabular-nums font-semibold text-emerald-600 text-sm">₹{sales.toLocaleString("en-IN")}</span>
               </div>
               <div className="border-l border-slate-100 pl-3">
-                <span className="text-slate-400 font-medium block text-[10px] uppercase">Gross Margin</span>
-                <span className="font-mono font-bold text-blue-700 text-sm">₹{margin.toLocaleString("en-IN")}</span>
+                <span className="text-slate-500 font-medium block text-xs">Gross Margin</span>
+                <span className="tabular-nums font-semibold text-blue-700 text-sm">₹{margin.toLocaleString("en-IN")}</span>
               </div>
             </div>
 
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors shadow-2xs"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
               title="Print Specification Sheet"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5 text-blue-600" />
               <span className="hidden sm:inline">Print Spec Sheet</span>
             </button>
             <button
               onClick={() => setSelectedModelForDetails(null)}
-              className="inline-flex items-center gap-1 px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors shadow-xs"
+              className={`inline-flex items-center gap-1 px-4 py-1.5 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.primary}`}
             >
               <span>Back to List</span>
             </button>
@@ -357,112 +358,112 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
         </div>
 
         {/* ROW 2: Commercial & Pricing Matrix (Row of 4 Cards) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+        <div className="flex overflow-x-auto pb-1 gap-2.5 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0 no-scrollbar">
+          <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+            <span className="text-[13px] font-semibold text-slate-500 block">
               Purchase Rate (Ex-Factory)
             </span>
-            <div className="text-lg font-mono font-black text-slate-900 mt-0.5">
+            <div className="text-xl tabular-nums font-bold text-slate-900 mt-0.5">
               ₹{purchase.toLocaleString("en-IN")}
             </div>
-            <span className="text-[10px] text-slate-500 block mt-0.5">
+            <span className="text-xs text-slate-500 block mt-0.5">
               India Yamaha factory invoice baseline
             </span>
           </div>
 
-          <div className="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200 shadow-2xs">
-            <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">
+          <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200 shadow-2xs">
+            <span className="text-[13px] font-semibold text-emerald-800 block">
               Standard Sales Rate (Ex-Showroom)
             </span>
-            <div className="text-lg font-mono font-black text-emerald-600 mt-0.5">
+            <div className="text-xl tabular-nums font-bold text-emerald-600 mt-0.5">
               ₹{sales.toLocaleString("en-IN")}
             </div>
-            <span className="text-[10px] text-emerald-700 font-medium block mt-0.5">
+            <span className="text-xs text-emerald-700 font-normal block mt-0.5">
               Dealership customer billing price
             </span>
           </div>
 
-          <div className="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200 shadow-2xs">
-            <span className="text-[10px] font-bold text-blue-800 uppercase tracking-wider block">
+          <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200 shadow-2xs">
+            <span className="text-[13px] font-semibold text-blue-800 block">
               Dealership Gross Margin / Spread
             </span>
-            <div className="text-lg font-mono font-black text-blue-700 mt-0.5">
+            <div className="text-xl tabular-nums font-bold text-blue-700 mt-0.5">
               ₹{margin.toLocaleString("en-IN")}
             </div>
-            <span className="text-[10px] text-blue-700 font-bold block mt-0.5">
+            <span className="text-xs text-blue-700 font-medium block mt-0.5">
               +{marginPercent}% dealer unit markup
             </span>
           </div>
 
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+            <span className="text-[13px] font-semibold text-slate-500 block">
               Live Dealership Stock
             </span>
-            <div className="text-lg font-mono font-black text-slate-900 mt-0.5 flex items-baseline gap-2">
+            <div className="text-xl tabular-nums font-bold text-slate-900 mt-0.5 flex items-baseline gap-2">
               <span>{stockStats.total} Units</span>
-              <span className="text-xs font-semibold text-emerald-600">({stockStats.available} Yard)</span>
+              <span className="text-xs font-medium text-emerald-600">({stockStats.available} Yard)</span>
             </div>
-            <span className="text-[10px] text-slate-500 block mt-0.5">
+            <span className="text-xs text-slate-500 block mt-0.5">
               {stockStats.inTransit} Transit • {stockStats.sold + stockStats.reserved} Sold/Reserved
             </span>
           </div>
         </div>
 
         {/* ROW 3: Factory Technical Specs & Equipment Strip (Section 3.11 & 4 Summary) */}
-        <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 text-xs">
-          <div className="flex items-center gap-2 text-slate-500 font-bold text-[11px] uppercase tracking-wider shrink-0">
+        <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 text-[13px]">
+          <div className="flex items-center gap-2 text-slate-600 font-semibold text-[13px] shrink-0">
             <Sliders className="w-3.5 h-3.5 text-blue-600" />
             <span>Factory Equipment:</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium flex items-center gap-1.5">
               <Disc className="w-3.5 h-3.5 text-slate-500" />
-              <span>Wheel: <strong>Alloy Wheels (Tubeless)</strong></span>
+              <span>Wheel: <strong className="font-semibold">Alloy Wheels (Tubeless)</strong></span>
             </span>
 
-            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold flex items-center gap-1.5">
+            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Brake: <strong>Front Disc (UBS)</strong></span>
+              <span>Brake: <strong className="font-semibold">Front Disc (UBS)</strong></span>
             </span>
 
-            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold flex items-center gap-1.5">
+            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-amber-500" />
-              <span>AutoStart: <strong>SMG Smart Motor Generator</strong></span>
+              <span>AutoStart: <strong className="font-semibold">SMG Smart Motor Generator</strong></span>
             </span>
 
-            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold flex items-center gap-1.5">
+            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium flex items-center gap-1.5">
               <Battery className="w-3.5 h-3.5 text-blue-600" />
-              <span>Battery: <strong>Exide 12V 5.0Ah MF</strong></span>
+              <span>Battery: <strong className="font-semibold">Exide 12V 5.0Ah MF</strong></span>
             </span>
 
-            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold flex items-center gap-1.5">
+            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium flex items-center gap-1.5">
               <Key className="w-3.5 h-3.5 text-purple-600" />
-              <span>Keys: <strong>Dual Shutter Keys (KY-901)</strong></span>
+              <span>Keys: <strong className="font-semibold">Dual Shutter Keys (KY-901)</strong></span>
             </span>
 
-            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-semibold flex items-center gap-1.5">
+            <span className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium flex items-center gap-1.5">
               <Warehouse className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Yard Bay: <strong>YARD-A1 (PDI Bay)</strong></span>
+              <span>Yard Bay: <strong className="font-semibold">YARD-A1 (PDI Bay)</strong></span>
             </span>
           </div>
         </div>
 
         {/* ROW 4: Interactive Tabs Switcher Bar */}
-        <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center gap-1">
+        <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs flex items-center gap-1 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
           <button
             type="button"
             onClick={() => setActiveDetailTab("units")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
               activeDetailTab === "units"
-                ? "bg-blue-600 text-white shadow-xs"
+                ? "bg-blue-600 text-white shadow-xs font-semibold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
             <Package className="w-3.5 h-3.5" />
             <span>Physical Units in Stock</span>
             <span
-              className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
+              className={`text-xs tabular-nums font-semibold px-1.5 py-0.2 rounded-md ${
                 activeDetailTab === "units" ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700"
               }`}
             >
@@ -473,16 +474,16 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <button
             type="button"
             onClick={() => setActiveDetailTab("specs")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
               activeDetailTab === "specs"
-                ? "bg-blue-600 text-white shadow-xs"
+                ? "bg-blue-600 text-white shadow-xs font-semibold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
             <Cpu className="w-3.5 h-3.5" />
             <span>Technical & Equipment Specs</span>
             <span
-              className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
+              className={`text-xs tabular-nums font-semibold px-1.5 py-0.2 rounded-md ${
                 activeDetailTab === "specs" ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700"
               }`}
             >
@@ -493,16 +494,16 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <button
             type="button"
             onClick={() => setActiveDetailTab("colors")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
               activeDetailTab === "colors"
-                ? "bg-blue-600 text-white shadow-xs"
+                ? "bg-blue-600 text-white shadow-xs font-semibold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
             <span>Available Color Variants</span>
             <span
-              className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
+              className={`text-xs tabular-nums font-semibold px-1.5 py-0.2 rounded-md ${
                 activeDetailTab === "colors" ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700"
               }`}
             >
@@ -513,16 +514,16 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <button
             type="button"
             onClick={() => setActiveDetailTab("service")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
               activeDetailTab === "service"
-                ? "bg-blue-600 text-white shadow-xs"
+                ? "bg-blue-600 text-white shadow-xs font-semibold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
             <Gauge className="w-3.5 h-3.5" />
             <span>Free Service Schedule</span>
             <span
-              className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md ${
+              className={`text-xs tabular-nums font-semibold px-1.5 py-0.2 rounded-md ${
                 activeDetailTab === "service" ? "bg-blue-700 text-white" : "bg-slate-100 text-slate-700"
               }`}
             >
@@ -533,9 +534,9 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <button
             type="button"
             onClick={() => setActiveDetailTab("ledger")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
               activeDetailTab === "ledger"
-                ? "bg-blue-600 text-white shadow-xs"
+                ? "bg-blue-600 text-white shadow-xs font-semibold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
             }`}
           >
@@ -549,7 +550,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden space-y-3 p-4">
             {/* Filter & Search Bar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
                 {[
                   { label: "All Units", value: "ALL", count: stockStats.total },
                   { label: "Available in Yard", value: "AVAILABLE", count: stockStats.available },
@@ -561,14 +562,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                     key={pill.value}
                     type="button"
                     onClick={() => setUnitStatusFilter(pill.value)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    className={`px-3 py-1.5 rounded-xl text-[13px] font-medium transition-all flex items-center gap-1.5 ${
                       unitStatusFilter === pill.value
-                        ? "bg-blue-50 text-blue-700 border border-blue-200/80 shadow-2xs"
+                        ? "bg-blue-50 text-blue-700 border border-blue-200/80 shadow-2xs font-semibold"
                         : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
                     }`}
                   >
                     <span>{pill.label}</span>
-                    <span className="font-mono text-[10px] px-1.5 py-0.2 bg-white rounded-md border border-slate-200">
+                    <span className="tabular-nums text-xs px-1.5 py-0.2 bg-white rounded-md border border-slate-200">
                       {pill.count}
                     </span>
                   </button>
@@ -576,14 +577,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
               </div>
 
               {/* Search Box */}
-              <div className="relative min-w-[220px]">
+              <div className="relative min-w-0 sm:min-w-[220px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={unitSearch}
                   onChange={(e) => setUnitSearch(e.target.value)}
                   placeholder="Search Chassis, Engine, Key, Bin..."
-                  className="w-full text-xs pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all font-medium text-slate-700"
+                  className="w-full text-sm pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all font-normal text-slate-700"
                 />
                 {unitSearch && (
                   <button
@@ -598,8 +599,8 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
             {/* Units Data Table */}
             <div className="overflow-x-auto">
-              <table className="w-full text-center text-xs">
-                <thead className="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+              <table className="w-full min-w-[780px] text-center text-sm">
+                <thead className="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-600">
                   <tr>
                     <th className="py-3 px-3 text-center">Chassis (VIN / Frame)</th>
                     <th className="py-3 px-3 text-center">Engine Serial</th>
@@ -622,16 +623,16 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                       return (
                         <tr key={u.vehicleId} className="hover:bg-blue-50/30 transition-colors">
                           {/* Chassis Number */}
-                          <td className="py-3 px-3 whitespace-nowrap text-center font-mono">
-                            <div className="font-bold text-slate-900 text-xs">{u.chassisNumber}</div>
-                            <div className="flex items-center justify-center gap-1 text-[9px] text-emerald-700 mt-0.5">
+                          <td className="py-3 px-3 whitespace-nowrap text-center tabular-nums">
+                            <div className="font-semibold text-slate-900 text-[13px]">{u.chassisNumber}</div>
+                            <div className="flex items-center justify-center gap-1 text-xs text-emerald-700 mt-0.5 font-sans">
                               <Check className="w-2.5 h-2.5" />
                               <span>Normalized VIN</span>
                             </div>
                           </td>
 
                           {/* Engine Number */}
-                          <td className="py-3 px-3 whitespace-nowrap text-center font-mono font-semibold text-slate-700">
+                          <td className="py-3 px-3 whitespace-nowrap text-center tabular-nums font-medium text-[13px] text-slate-700">
                             {u.engineNumber}
                           </td>
 
@@ -642,44 +643,44 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                                 className="w-3 h-3 rounded-full border border-black/10 shrink-0"
                                 style={{ backgroundColor: u.colorCode || "#2563EB" }}
                               />
-                              <span className="font-bold text-slate-800 text-[11px]">{u.colorName}</span>
+                              <span className="font-medium text-slate-800 text-[13px]">{u.colorName}</span>
                             </div>
                           </td>
 
                           {/* Key & Battery */}
                           <td className="py-3 px-3 whitespace-nowrap text-center">
-                            <div className="font-mono font-semibold text-slate-800 text-[11px]">
+                            <div className="tabular-nums font-medium text-slate-800 text-[13px]">
                               Key: {u.keyNumber || "KY-901"}
                             </div>
-                            <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                            <div className="text-xs text-slate-500 tabular-nums mt-0.5">
                               {u.batteryNumber || "BAT-EX-101"} ({u.batteryMake || "Exide"})
                             </div>
                           </td>
 
                           {/* Wheel & Brake */}
                           <td className="py-3 px-3 whitespace-nowrap text-center">
-                            <div className="font-bold text-slate-800 text-[11px]">
+                            <div className="font-medium text-slate-800 text-[13px]">
                               {u.wheelType || "ALLOY"} • {u.disk ? "Front Disc" : "Drum"}
                             </div>
-                            <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
+                            <div className="text-xs text-emerald-700 font-medium mt-0.5">
                               {u.autoStart ? "SMG AutoStart" : "Electric Start"}
                             </div>
                           </td>
 
                           {/* Storage Bay */}
                           <td className="py-3 px-3 whitespace-nowrap text-center">
-                            <span className="inline-block px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 font-mono font-bold rounded-md text-[11px]">
+                            <span className="inline-block px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 tabular-nums font-semibold rounded-md text-xs">
                               {u.binCode || "YARD-A1"}
                             </span>
-                            <div className="text-[10px] text-slate-500 mt-0.5 truncate max-w-[140px] mx-auto">
+                            <div className="text-xs text-slate-500 mt-0.5 truncate max-w-[140px] mx-auto">
                               {u.locationName || "Yard A (PDI)"}
                             </div>
                           </td>
 
                           {/* Purchase Voucher */}
-                          <td className="py-3 px-3 whitespace-nowrap text-center font-mono">
-                            <div className="text-slate-800 font-semibold text-[11px]">{u.purchaseId || "PUR-101"}</div>
-                            <div className="text-[10px] text-slate-400">
+                          <td className="py-3 px-3 whitespace-nowrap text-center tabular-nums">
+                            <div className="text-slate-800 font-medium text-[13px]">{u.purchaseId || "PUR-101"}</div>
+                            <div className="text-xs text-slate-400">
                               {u.supplierInvoiceNo || "INV-YAM-2026-9921"}
                             </div>
                           </td>
@@ -687,38 +688,38 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                           {/* Status */}
                           <td className="py-3 px-3 whitespace-nowrap text-center">
                             {isAvail && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[11px]">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-semibold text-xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                <span>AVAILABLE</span>
+                                <span>Available</span>
                               </span>
                             )}
                             {isSold && (
                               <div>
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px]">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg font-semibold text-xs">
                                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                                  <span>SOLD</span>
+                                  <span>Sold</span>
                                 </span>
                                 {u.customerName && (
-                                  <div className="text-[10px] text-slate-500 mt-0.5">
+                                  <div className="text-xs text-slate-500 mt-0.5">
                                     {u.customerName} ({u.salesInvoiceId || "SAL-501"})
                                   </div>
                                 )}
                               </div>
                             )}
                             {isTransit && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg font-bold text-[11px]">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg font-semibold text-xs">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                <span>IN-TRANSIT</span>
+                                <span>In-Transit</span>
                               </span>
                             )}
                             {isReserved && (
                               <div>
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg font-bold text-[11px]">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg font-semibold text-xs">
                                   <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                                  <span>RESERVED</span>
+                                  <span>Reserved</span>
                                 </span>
                                 {u.customerName && (
-                                  <div className="text-[10px] text-purple-600 mt-0.5">{u.customerName}</div>
+                                  <div className="text-xs text-purple-600 mt-0.5">{u.customerName}</div>
                                 )}
                               </div>
                             )}
@@ -741,12 +742,12 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
               </table>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500 px-1">
+            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500 px-1">
               <span>
                 Showing {filteredUnits.length} of {modelVehicles.length} physical units registered under{" "}
                 <strong>{selectedModelForDetails.modelName}</strong>
               </span>
-              <span className="font-mono text-slate-400">
+              <span className="tabular-nums text-slate-400">
                 Primary Dealership: Tirupattur Main Showroom (HQ)
               </span>
             </div>
@@ -759,184 +760,184 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* Spec 1: 17-Digit Chassis & VIN */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <ShieldCheck className="w-4 h-4 text-blue-600" />
                   <span>1. 17-Digit Chassis (VIN / Frame)</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   ISO 3779 Normalized Standard
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Strictly 17 alphanumeric uppercase characters. Guarded against duplicates via Firestore collection{" "}
-                  <code className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-mono text-[11px]">
+                  <code className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded tabular-nums text-xs">
                     vehicleIdentifiers/{`{normalizedIdentifier}`}
                   </code>.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">Sample VIN:</span>
-                  <span className="font-mono font-bold text-slate-800">ME1RG431000101</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">Sample VIN:</span>
+                  <span className="tabular-nums font-semibold text-slate-800">ME1RG431000101</span>
                 </div>
               </div>
 
               {/* Spec 2: Engine Identification */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Cpu className="w-4 h-4 text-emerald-600" />
                   <span>2. Engine Number Registry</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Yamaha Blue Core Fi Engine
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Air-cooled, 4-stroke, SOHC, 2-valve single cylinder engine with Fuel Injection (Fi) and smart sensor array. Normalized in system registry.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">Sample Engine:</span>
-                  <span className="font-mono font-bold text-slate-800">EN1RG431000101</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">Sample Engine:</span>
+                  <span className="tabular-nums font-semibold text-slate-800">EN1RG431000101</span>
                 </div>
               </div>
 
               {/* Spec 3: Wheel & Rim Type */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Disc className="w-4 h-4 text-amber-600" />
                   <span>3. Wheel & Rim Configuration</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Cast Alloy Wheels (Tubeless)
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   High-rigidity lightweight die-cast alloy wheels with tubeless commuter tyres (Front: 90/90-12, Rear: 110/90-10) for maximum stability.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">wheelType Field:</span>
-                  <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">ALLOY</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">wheelType Field:</span>
+                  <span className="font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">ALLOY</span>
                 </div>
               </div>
 
               {/* Spec 4: Braking System (Disc/Drum) */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <CheckCircle2 className="w-4 h-4 text-indigo-600" />
                   <span>4. Braking System (Disc / Drum)</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Front Disc with Unified Braking (UBS)
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Front 190mm hydraulic disc brake with rear mechanical drum brake. Equipped with Yamaha Unified Braking System (UBS) for synchronized stopping.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">disk Field:</span>
-                  <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">Front Disc (UBS)</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">disk Field:</span>
+                  <span className="font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">Front Disc (UBS)</span>
                 </div>
               </div>
 
               {/* Spec 5: AutoStart (Smart Motor Generator) */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Zap className="w-4 h-4 text-amber-500" />
                   <span>5. AutoStart / SMG System</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Smart Motor Generator (SMG)
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   One-touch silent start system where the generator acts as an electric starter motor. Eliminates gear engagement noise and powers Auto Stop & Start (SSS).
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">autoStart Field:</span>
-                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">true (Enabled)</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">autoStart Field:</span>
+                  <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">true (Enabled)</span>
                 </div>
               </div>
 
               {/* Spec 6: Starter Battery (Primary) */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Battery className="w-4 h-4 text-blue-600" />
                   <span>6. Primary Starter Battery</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Exide / Amaron 12V 5.0Ah MF
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Maintenance-Free VRLA battery individually registered by serial number upon factory inward inspection with 18 months dealer warranty tracking.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">batteryNumber / Make:</span>
-                  <span className="font-mono font-bold text-slate-800">BAT-EX-101 (Exide)</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">batteryNumber / Make:</span>
+                  <span className="tabular-nums font-semibold text-slate-800">BAT-EX-101 (Exide)</span>
                 </div>
               </div>
 
               {/* Spec 7: Secondary / Aux Battery */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Battery className="w-4 h-4 text-purple-600" />
                   <span>7. Secondary / Aux Battery Support</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Auxiliary Hybrid Assist Unit
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Secondary battery serial tracking for hybrid power assist / electric assist circuits and instrument cluster telemetry support.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">batteryNumber2:</span>
-                  <span className="font-mono font-bold text-slate-800">BAT-AUX-001</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">batteryNumber2:</span>
+                  <span className="tabular-nums font-semibold text-slate-800">BAT-AUX-001</span>
                 </div>
               </div>
 
               {/* Spec 8: ECU Controller */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Cpu className="w-4 h-4 text-slate-700" />
                   <span>8. ECU Controller Module</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Electronic Control Unit (MCU)
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Yamaha EFI microprocessor controlling fuel map injection timing, ignition advance, and SMG hybrid electric assist torque curves.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">controllerNumber:</span>
-                  <span className="font-mono font-bold text-slate-800">CTRL-YAM-8821</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">controllerNumber:</span>
+                  <span className="tabular-nums font-semibold text-slate-800">CTRL-YAM-8821</span>
                 </div>
               </div>
 
               {/* Spec 9: Battery Charger */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Zap className="w-4 h-4 text-emerald-600" />
                   <span>9. Battery Charger Unit</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Yamaha OEM Float Charger Module
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Factory authorized regulated float charger module provided for pre-delivery yard maintenance and showroom battery health upkeep.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">chargerNumber:</span>
-                  <span className="font-mono font-bold text-slate-800">CHG-YAM-4412</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">chargerNumber:</span>
+                  <span className="tabular-nums font-semibold text-slate-800">CHG-YAM-4412</span>
                 </div>
               </div>
 
               {/* Spec 10: Dual Key System */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-slate-600 text-[13px] font-semibold">
                   <Key className="w-4 h-4 text-blue-600" />
                   <span>10. Dual Master Key Set</span>
                 </div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-semibold text-slate-900">
                   Anti-Theft Shutter Key
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-[13px] text-slate-600 leading-relaxed">
                   Dual matched master keys with magnetic anti-theft shutter lock mechanism. Operates ignition, under-seat storage, and fuel cap.
                 </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-mono">keyNumber:</span>
-                  <span className="font-mono font-bold text-slate-800">KY-901 (Pair)</span>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 tabular-nums">keyNumber:</span>
+                  <span className="tabular-nums font-semibold text-slate-800">KY-901 (Pair)</span>
                 </div>
               </div>
             </div>
@@ -948,14 +949,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">
+                <h3 className="font-semibold text-slate-900 text-base">
                   Available Color Variants ({selectedModelForDetails.colors.length} Factory Shades)
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   Official Yamaha color codes, swatch hex codes, and live stock allocation in yard.
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-xl border border-blue-200">
+              <span className="text-xs tabular-nums font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-xl border border-blue-200">
                 HSN: {selectedModelForDetails.hsnCode}
               </span>
             </div>
@@ -979,23 +980,23 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                         style={{ backgroundColor: c.colorCode }}
                       />
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-900 text-xs truncate">{c.colorName}</div>
-                        <div className="font-mono text-[10px] text-slate-400 uppercase">{c.colorCode}</div>
+                        <div className="font-semibold text-slate-900 text-sm truncate">{c.colorName}</div>
+                        <div className="tabular-nums text-xs text-slate-400 uppercase">{c.colorCode}</div>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-center pt-2 border-t border-slate-200/80">
                       <div className="bg-white p-2 rounded-xl border border-slate-200">
-                        <span className="text-[9px] font-bold uppercase text-slate-400 block">In Yard</span>
-                        <span className="text-sm font-mono font-black text-emerald-600">{yardCount}</span>
+                        <span className="text-xs font-semibold text-slate-500 block">In Yard</span>
+                        <span className="text-base tabular-nums font-bold text-emerald-600">{yardCount}</span>
                       </div>
                       <div className="bg-white p-2 rounded-xl border border-slate-200">
-                        <span className="text-[9px] font-bold uppercase text-slate-400 block">Sold</span>
-                        <span className="text-sm font-mono font-black text-blue-600">{soldCount}</span>
+                        <span className="text-xs font-semibold text-slate-500 block">Sold</span>
+                        <span className="text-base tabular-nums font-bold text-blue-600">{soldCount}</span>
                       </div>
                     </div>
 
-                    <div className="text-[10px] text-slate-500 font-mono text-center">
+                    <div className="text-xs text-slate-500 tabular-nums text-center">
                       Color ID: <strong>{c.colorId}</strong>
                     </div>
                   </div>
@@ -1010,14 +1011,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">
+                <h3 className="font-semibold text-slate-900 text-base">
                   Authorized Yamaha Free Service Schedule
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   Dealer warranty maintenance intervals and periodic inspection guidelines.
                 </p>
               </div>
-              <span className="text-xs font-bold px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl">
+              <span className="text-xs font-semibold px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl">
                 Official Warranty Policy
               </span>
             </div>
@@ -1033,24 +1034,24 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                   className="p-4 rounded-2xl border border-blue-100 bg-blue-50/40 space-y-3 flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between border-b border-blue-100 pb-2">
-                    <span className="font-black text-blue-900 text-sm">Service Coupon #{s.serviceNumber}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-600 text-white rounded-md">
+                    <span className="font-semibold text-blue-900 text-sm">Service Coupon #{s.serviceNumber}</span>
+                    <span className="text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-md">
                       Free Labor
                     </span>
                   </div>
 
-                  <div className="space-y-1 text-xs">
+                  <div className="space-y-1 text-[13px]">
                     <div className="flex items-center justify-between text-slate-700">
                       <span className="text-slate-500 font-medium">Time Interval:</span>
-                      <strong className="font-mono text-slate-900">{s.afterDays} Days from Sale</strong>
+                      <strong className="tabular-nums text-slate-900">{s.afterDays} Days from Sale</strong>
                     </div>
                     <div className="flex items-center justify-between text-slate-700">
                       <span className="text-slate-500 font-medium">Odometer Distance:</span>
-                      <strong className="font-mono text-emerald-700">{s.afterKm.toLocaleString("en-IN")} KM</strong>
+                      <strong className="tabular-nums text-emerald-700">{s.afterKm.toLocaleString("en-IN")} KM</strong>
                     </div>
                   </div>
 
-                  <div className="bg-white p-2.5 rounded-xl border border-blue-100 text-[11px] text-slate-600 leading-relaxed">
+                  <div className="bg-white p-2.5 rounded-xl border border-blue-100 text-xs text-slate-600 leading-relaxed">
                     {idx === 0 && "First safety inspection, engine oil & filter change, idle speed check & chain lube."}
                     {idx === 1 && "Engine tuning, brake play inspection, valve clearance check, and electrical testing."}
                     {idx >= 2 && "General service, spark plug cleaning, air cleaner element, and battery health diagnosis."}
@@ -1066,52 +1067,52 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">
+                <h3 className="font-semibold text-slate-900 text-base">
                   Supply Chain & Purchase Ledger Linkage
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   Inward purchase voucher, factory supplier details, and audit trail.
                 </p>
               </div>
-              <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
+              <span className="text-xs tabular-nums font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
                 Voucher: PUR-101 (POSTED)
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">OEM Supplier</span>
-                <strong className="font-bold text-slate-900 block mt-0.5">India Yamaha Motor Pvt. Ltd.</strong>
-                <span className="text-[10px] font-mono text-slate-400">Supplier ID: SUP001</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-xs font-semibold text-slate-500 block">OEM Supplier</span>
+                <strong className="font-semibold text-slate-900 block mt-0.5">India Yamaha Motor Pvt. Ltd.</strong>
+                <span className="text-xs tabular-nums text-slate-400">Supplier ID: SUP001</span>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Supplier Factory Invoice</span>
-                <strong className="font-mono font-bold text-slate-900 block mt-0.5">INV-YAM-2026-9921</strong>
-                <span className="text-[10px] text-slate-400">Date: 15-Oct-2026</span>
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-xs font-semibold text-slate-500 block">Supplier Factory Invoice</span>
+                <strong className="tabular-nums font-semibold text-slate-900 block mt-0.5">INV-YAM-2026-9921</strong>
+                <span className="text-xs text-slate-400">Date: 15-Oct-2026</span>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Statutory GST Class</span>
-                <strong className="font-mono font-bold text-slate-900 block mt-0.5">HSN 8711 (GST001)</strong>
-                <span className="text-[10px] text-slate-400">28% GST (14% CGST + 14% SGST)</span>
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-xs font-semibold text-slate-500 block">Statutory GST Class</span>
+                <strong className="tabular-nums font-semibold text-slate-900 block mt-0.5">HSN 8711 (GST001)</strong>
+                <span className="text-xs text-slate-400">28% GST (14% CGST + 14% SGST)</span>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-bold text-slate-400 uppercase block">Primary Receiving Yard</span>
-                <strong className="font-bold text-slate-900 block mt-0.5">Tirupattur Main Yard A</strong>
-                <span className="text-[10px] text-slate-400">Bay: YARD-A1 (LOC002)</span>
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-xs font-semibold text-slate-500 block">Primary Receiving Yard</span>
+                <strong className="font-semibold text-slate-900 block mt-0.5">Tirupattur Main Yard A</strong>
+                <span className="text-xs text-slate-400">Bay: YARD-A1 (LOC002)</span>
               </div>
             </div>
 
             {/* Inward Movement History */}
             <div className="pt-2">
-              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              <div className="text-sm font-semibold text-slate-800 mb-2">
                 Stock Movements History (Audit Trail)
               </div>
-              <div className="rounded-xl border border-slate-200 overflow-hidden">
-                <table className="w-full text-center text-xs">
-                  <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase">
+              <div className="rounded-xl border border-slate-200 overflow-x-auto">
+                <table className="w-full min-w-[680px] text-center text-sm">
+                  <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
                     <tr>
                       <th className="py-2.5 px-3 text-center">Movement ID</th>
                       <th className="py-2.5 px-3 text-center">Type</th>
@@ -1123,26 +1124,26 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     <tr>
-                      <td className="py-2.5 px-3 font-mono font-bold text-slate-800 text-center">MOV-001</td>
+                      <td className="py-2.5 px-3 tabular-nums font-semibold text-slate-800 text-center">MOV-001</td>
                       <td className="py-2.5 px-3 text-center">
-                        <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded text-[10px]">
-                          PURCHASE INWARD
+                        <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-semibold rounded text-xs">
+                          Purchase Inward
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-slate-700 text-center">PUR-101</td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-600 text-center">+4 Units</td>
+                      <td className="py-2.5 px-3 tabular-nums text-slate-700 text-center">PUR-101</td>
+                      <td className="py-2.5 px-3 tabular-nums font-semibold text-emerald-600 text-center">+4 Units</td>
                       <td className="py-2.5 px-3 text-slate-600 text-center">Yard A (New Arrivals & PDI)</td>
                       <td className="py-2.5 px-3 text-slate-500 text-center">Inventory Manager</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-3 font-mono font-bold text-slate-800 text-center">MOV-003</td>
+                      <td className="py-2.5 px-3 tabular-nums font-semibold text-slate-800 text-center">MOV-003</td>
                       <td className="py-2.5 px-3 text-center">
-                        <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-bold rounded text-[10px]">
-                          RETAIL SALE
+                        <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded text-xs">
+                          Retail Sale
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-slate-700 text-center">SAL-501</td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-blue-600 text-center">-1 Unit</td>
+                      <td className="py-2.5 px-3 tabular-nums text-slate-700 text-center">SAL-501</td>
+                      <td className="py-2.5 px-3 tabular-nums font-semibold text-blue-600 text-center">-1 Unit</td>
                       <td className="py-2.5 px-3 text-slate-600 text-center">Customer Handover (R. Anitha)</td>
                       <td className="py-2.5 px-3 text-slate-500 text-center">Sales Executive</td>
                     </tr>
@@ -1154,7 +1155,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
         )}
 
         {/* Micro Footer */}
-        <div className="flex items-center justify-between px-2 pt-1 text-[11px] text-slate-400">
+        <div className="flex items-center justify-between px-2 pt-1 text-xs text-slate-400">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>Official MMC Yamaha Dealership Identity • Maruthi Motors Yamaha Tirupattur</span>
@@ -1164,7 +1165,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
               setSelectedModelForDetails(null);
               onClearInitialModel?.();
             }}
-            className="text-blue-600 hover:text-blue-800 font-bold hover:underline"
+            className="text-blue-600 hover:text-blue-800 font-semibold hover:underline"
           >
             ← Back to Models List
           </button>
@@ -1177,25 +1178,25 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-4 bg-white px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border border-slate-200/80 shadow-xs">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Vehicle Model Masters Dashboard</h1>
-            <span className="text-[11px] px-2.5 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded-full border border-blue-200/60">
+            <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">Vehicle Model Masters Dashboard</h1>
+            <span className="text-xs px-2.5 py-0.5 bg-blue-50 text-blue-700 font-medium rounded-full border border-blue-200/60">
               Stage 2 Catalog Configuration
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 self-stretch sm:self-auto justify-end">
+        <div className="flex items-center gap-2.5 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0 md:overflow-visible no-scrollbar justify-between md:justify-end shrink-0 [&>*]:shrink-0">
           {/* List / Grid View Switcher */}
           <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                 viewMode === "list"
-                  ? "bg-white text-blue-600 shadow-xs font-bold"
+                  ? "bg-white text-blue-600 shadow-xs font-semibold"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -1205,9 +1206,9 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                 viewMode === "grid"
-                  ? "bg-white text-blue-600 shadow-xs font-bold"
+                  ? "bg-white text-blue-600 shadow-xs font-semibold"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -1218,10 +1219,8 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
           <button
             onClick={() => setIsAdding(!isAdding)}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl shadow-xs transition-colors shrink-0 ${
-              isAdding
-                ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300"
-                : "bg-blue-600 hover:bg-blue-700 text-white"
+            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl shrink-0 ${
+              isAdding ? BUTTON_VARIANTS.secondary : BUTTON_VARIANTS.primary
             }`}
           >
             {isAdding ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -1232,41 +1231,41 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
       {/* Add Model Form */}
       {isAdding && (
-        <div className="bg-white p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-4">
-          <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center gap-2">
+        <div className="bg-white p-4 sm:p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-4">
+          <h3 className="text-base sm:text-lg font-semibold text-blue-900 flex items-center gap-2">
             <Bike className="w-4 h-4 text-blue-600" />
             <span>Configure New Yamaha Model Master</span>
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="text-[11px] font-bold text-slate-600 block mb-1">Vehicle Model Name:</label>
+              <label className="text-sm font-semibold text-slate-700 block mb-1">Vehicle Model Name</label>
               <input
                 type="text"
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
-                className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500"
+                className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500"
                 placeholder="e.g. FZ-X Hybrid"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-600 block mb-1">Factory Model Code:</label>
+              <label className="text-sm font-semibold text-slate-700 block mb-1">Factory Model Code</label>
               <input
                 type="text"
                 value={modelCode}
                 onChange={(e) => setModelCode(e.target.value)}
-                className="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500"
+                className="w-full text-sm tabular-nums font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500"
                 placeholder="e.g. B891"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-600 block mb-1">Category / Displacement:</label>
+              <label className="text-sm font-semibold text-slate-700 block mb-1">Category / Displacement</label>
               <select
                 value={vehicleType}
                 onChange={(e) => setVehicleType(e.target.value)}
-                className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
               >
                 <option value="SCOOTER">Scooter (125cc Fi)</option>
                 <option value="FZ SERIES">FZ Series (150cc)</option>
@@ -1279,47 +1278,47 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[11px] font-bold text-slate-600 block mb-1">Dealer Purchase Rate (₹):</label>
+              <label className="text-sm font-semibold text-slate-700 block mb-1">Dealer Purchase Rate (₹)</label>
               <input
                 type="number"
                 value={purchaseRate}
                 onChange={(e) => setPurchaseRate(Number(e.target.value))}
-                className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono"
+                className="w-full text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5 tabular-nums"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-600 block mb-1">Standard Sales Rate (₹):</label>
+              <label className="text-sm font-semibold text-slate-700 block mb-1">Standard Sales Rate (₹)</label>
               <input
                 type="number"
                 value={salesRate}
                 onChange={(e) => setSalesRate(Number(e.target.value))}
-                className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono"
+                className="w-full text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5 tabular-nums"
               />
             </div>
           </div>
 
           {/* Color list config */}
           <div className="space-y-2">
-            <label className="text-[11px] font-bold text-slate-600 block">Color Variants:</label>
-            <div className="flex gap-2">
+            <label className="text-sm font-semibold text-slate-700 block">Color Variants</label>
+            <div className="flex flex-wrap sm:flex-nowrap gap-2">
               <input
                 type="text"
                 value={colorName}
                 onChange={(e) => setColorName(e.target.value)}
                 placeholder="Color Name (e.g. Matte Titan)"
-                className="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-xl p-2"
+                className="flex-1 min-w-0 text-sm bg-slate-50 border border-slate-300 rounded-xl p-2.5"
               />
               <input
                 type="color"
                 value={colorHex}
                 onChange={(e) => setColorHex(e.target.value)}
-                className="w-10 h-9 p-0.5 border border-slate-300 rounded-xl cursor-pointer"
+                className="w-10 h-10 p-0.5 border border-slate-300 rounded-xl cursor-pointer"
               />
               <button
                 type="button"
                 onClick={handleAddColor}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-xs font-bold rounded-xl"
+                className={`px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
               >
                 Add Color
               </button>
@@ -1342,14 +1341,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
             <button
               type="button"
               onClick={() => setIsAdding(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-600"
+              className="px-4 py-2 text-sm font-medium text-slate-600"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSaveModel}
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs"
+              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-xs"
             >
               Save Model to Master Catalog
             </button>
@@ -1368,7 +1367,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
               placeholder="Search by Model Name, Model Code (e.g. DG51, B3P1), or HSN..."
               value={modelSearch}
               onChange={(e) => setModelSearch(e.target.value)}
-              className="w-full pl-9 pr-9 py-2 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              className="w-full pl-9 pr-9 py-2 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-sm font-normal text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
             {modelSearch && (
               <button
@@ -1384,17 +1383,17 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
         </div>
 
         {/* Quick Filter Chips & Reset Button */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+          <div className="flex items-center gap-1.5 text-[13px] w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+            <span className="text-xs font-semibold text-slate-500 mr-1">
               Category:
             </span>
             <button
               type="button"
               onClick={() => setCategoryFilter("ALL")}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1 rounded-lg text-[13px] font-medium transition-all ${
                 categoryFilter === "ALL"
-                  ? "bg-blue-600 text-white shadow-2xs"
+                  ? "bg-blue-600 text-white shadow-2xs font-semibold"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
@@ -1407,16 +1406,16 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                   key={cat}
                   type="button"
                   onClick={() => setCategoryFilter(active ? "ALL" : cat)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  className={`px-3 py-1 rounded-lg text-[13px] font-medium transition-all ${
                     active
-                      ? "bg-blue-600 text-white font-bold shadow-2xs"
+                      ? "bg-blue-600 text-white font-semibold shadow-2xs"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
                   {cat}{" "}
                   <span
-                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] ${
-                      active ? "bg-white/20 text-white" : "bg-white text-slate-500 font-bold"
+                    className={`ml-1 px-1.5 py-0.2 rounded-full text-xs ${
+                      active ? "bg-white/20 text-white" : "bg-white text-slate-500 font-semibold"
                     }`}
                   >
                     {categoryCounts[cat] || 0}
@@ -1430,7 +1429,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
             <button
               type="button"
               onClick={handleResetModelFilters}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset Filters</span>
@@ -1446,13 +1445,13 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
             <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
               <Bike className="w-10 h-10 mx-auto mb-2 text-slate-300 stroke-[1.5]" />
               <p className="text-sm font-semibold text-slate-600">No vehicle models match your filters</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-[13px] text-slate-400 mt-1">
                 Try adjusting your search query or category filters.
               </p>
               <button
                 type="button"
                 onClick={handleResetModelFilters}
-                className="mt-3 px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 rounded-lg inline-flex items-center gap-1.5"
+                className="mt-3 px-3.5 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 rounded-lg inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Clear Filters
@@ -1469,9 +1468,9 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                     {/* Header */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="font-bold text-slate-900 text-sm tracking-tight truncate">{m.modelName}</h3>
-                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 mt-1">
-                          <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md border border-blue-200/60 font-bold">
+                        <h3 className="font-semibold text-slate-900 text-sm tracking-tight truncate">{m.modelName}</h3>
+                        <div className="flex items-center gap-1.5 text-xs tabular-nums text-slate-500 mt-1">
+                          <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md border border-blue-200/60 font-semibold">
                             {m.modelCode}
                           </span>
                           <span>•</span>
@@ -1479,7 +1478,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                         </div>
                       </div>
 
-                      <span className="text-[10px] font-bold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg shrink-0">
+                      <span className="text-xs font-medium px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg shrink-0">
                         {m.vehicleType}
                       </span>
                     </div>
@@ -1487,14 +1486,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                     {/* Rates */}
                     <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50/80 p-3.5 rounded-xl border border-slate-100">
                       <div>
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Purchase Rate</span>
-                        <div className="font-mono font-bold text-slate-900 text-sm mt-0.5">
+                        <span className="text-xs text-slate-500 font-semibold block">Purchase Rate</span>
+                        <div className="tabular-nums font-bold text-slate-900 text-sm mt-0.5">
                           ₹{m.purchaseRate?.toLocaleString("en-IN")}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Standard Sales</span>
-                        <div className="font-mono font-bold text-emerald-600 text-sm mt-0.5">
+                        <span className="text-xs text-slate-500 font-semibold block">Standard Sales</span>
+                        <div className="tabular-nums font-bold text-emerald-600 text-sm mt-0.5">
                           ₹{m.salesRate?.toLocaleString("en-IN")}
                         </div>
                       </div>
@@ -1503,7 +1502,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                     {/* Colors with Dropdown */}
                     <div className="pt-1 border-t border-slate-100 flex items-center justify-between">
                       <details className="relative inline-block text-left group flex-1">
-                        <summary className="list-none cursor-pointer inline-flex items-center justify-between w-full px-3 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition-colors shadow-2xs select-none">
+                        <summary className="list-none cursor-pointer inline-flex items-center justify-between w-full px-3 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-[13px] font-medium text-slate-700 transition-colors shadow-2xs select-none">
                           <div className="flex items-center gap-2">
                             <div className="flex -space-x-1 items-center">
                               {m.colors.slice(0, 3).map((c) => (
@@ -1514,20 +1513,20 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                                 />
                               ))}
                             </div>
-                            <span className="text-[11px] font-medium text-slate-600">{m.colors.length} Available Colors</span>
+                            <span className="text-xs font-medium text-slate-600">{m.colors.length} Available Colors</span>
                           </div>
                           <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-open:rotate-180 transition-transform duration-200" />
                         </summary>
 
                         <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-20 space-y-1 animate-fadeIn text-left">
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1 border-b border-slate-100">
+                          <div className="text-xs font-semibold text-slate-500 px-2 py-1 border-b border-slate-100">
                             Available Color Variants
                           </div>
                           <div className="max-h-40 overflow-y-auto space-y-1 pt-1">
                             {m.colors.map((c) => (
                               <div
                                 key={c.colorId}
-                                className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-medium text-slate-700"
+                                className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-[13px] font-medium text-slate-700"
                               >
                                 <span
                                   className="w-3 h-3 rounded-full border border-black/10 shrink-0"
@@ -1546,7 +1545,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                           setSelectedModelForDetails(m);
                           setActiveDetailTab("units");
                         }}
-                        className="ml-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 rounded-xl text-xs font-bold transition-all shadow-2xs shrink-0"
+                        className="ml-2 inline-flex items-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 rounded-xl text-[13px] font-medium transition-all shadow-2xs shrink-0"
                         title="View Vehicle Details"
                       >
                         <Eye className="w-4 h-4" />
@@ -1560,15 +1559,15 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           )}
 
           {/* Grid View Pagination Footer Card */}
-          <div className="bg-white p-3.5 sm:px-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="bg-white p-3.5 sm:px-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px]">
             {/* Left: Summary & Rows Selector */}
-            <div className="flex items-center gap-4 text-slate-500">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-slate-500">
               <span>
                 {totalModelItems > 0 ? (
                   <>
-                    Showing <span className="font-bold text-slate-800">{modelStartIndex + 1}</span>-
-                    <span className="font-bold text-slate-800">{modelEndIndex}</span> of{" "}
-                    <span className="font-bold text-slate-800">{totalModelItems}</span> vehicle models
+                    Showing <span className="font-semibold text-slate-800">{modelStartIndex + 1}</span>-
+                    <span className="font-semibold text-slate-800">{modelEndIndex}</span> of{" "}
+                    <span className="font-semibold text-slate-800">{totalModelItems}</span> vehicle models
                   </>
                 ) : (
                   "No vehicle models found"
@@ -1576,14 +1575,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
               </span>
 
               <div className="flex items-center gap-1.5 border-l border-slate-200 pl-4">
-                <span className="text-[11px] text-slate-400 font-semibold">Per page:</span>
+                <span className="text-xs text-slate-500 font-medium">Per page:</span>
                 <select
                   value={modelPageSize}
                   onChange={(e) => {
                     setModelPageSize(Number(e.target.value));
                     setModelCurrentPage(1);
                   }}
-                  className="bg-white border border-slate-300 text-slate-800 font-bold rounded-lg px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
+                  className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
@@ -1595,25 +1594,25 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
             {/* Right: Prev / Page Numbers / Next */}
             {totalModelPages > 1 && (
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-center gap-1">
                 <button
                   type="button"
                   onClick={() => setModelCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safeModelCurrentPage <= 1}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-xs"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-[13px]"
                   title="Previous Page"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Prev</span>
                 </button>
 
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-center gap-1">
                   {Array.from({ length: totalModelPages }, (_, i) => i + 1).map((pageNum) => (
                     <button
                       key={pageNum}
                       type="button"
                       onClick={() => setModelCurrentPage(pageNum)}
-                      className={`w-6.5 h-6.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         safeModelCurrentPage === pageNum
                           ? "bg-blue-600 text-white shadow-xs"
                           : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -1628,7 +1627,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                   type="button"
                   onClick={() => setModelCurrentPage((p) => Math.min(totalModelPages, p + 1))}
                   disabled={safeModelCurrentPage >= totalModelPages}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-xs"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-[13px]"
                   title="Next Page"
                 >
                   <span>Next</span>
@@ -1641,35 +1640,35 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
       ) : (
         /* List View */
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            <table className="w-full text-center text-xs">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[780px] text-center text-sm">
+              <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <tr>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap w-10 font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap w-10 font-semibold text-slate-500">
                     S.No
                   </th>
-                  <th className="py-2.5 px-2.5 text-center font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2.5 text-center font-semibold text-slate-600">
                     Model Name
                   </th>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap font-semibold text-slate-600">
                     Model Code
                   </th>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap font-semibold text-slate-600">
                     Category
                   </th>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap font-semibold text-slate-600">
                     HSN Code
                   </th>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap font-semibold text-slate-600">
                     Purchase Rate
                   </th>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap font-semibold text-slate-600">
                     Standard Sales
                   </th>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap font-semibold text-slate-600">
                     Colors
                   </th>
-                  <th className="py-2.5 px-2 text-center whitespace-nowrap w-20 font-bold text-slate-500 uppercase">
+                  <th className="py-3 px-2 text-center whitespace-nowrap w-20 font-semibold text-slate-600">
                     Action
                   </th>
                 </tr>
@@ -1680,13 +1679,13 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                     <td colSpan={9} className="py-12 text-center text-slate-400">
                       <Bike className="w-10 h-10 mx-auto mb-2 text-slate-300 stroke-[1.5]" />
                       <p className="text-sm font-semibold text-slate-600">No vehicle models match your filters</p>
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-[13px] text-slate-400 mt-1">
                         Try adjusting your search query or category filters.
                       </p>
                       <button
                         type="button"
                         onClick={handleResetModelFilters}
-                        className="mt-3 px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 rounded-lg inline-flex items-center gap-1.5"
+                        className="mt-3 px-3.5 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 rounded-lg inline-flex items-center gap-1.5"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Clear Filters
@@ -1703,35 +1702,35 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                       }}
                       className="hover:bg-blue-50/40 cursor-pointer transition-colors group"
                     >
-                      <td className="py-3 px-2 whitespace-nowrap text-center font-mono font-bold text-slate-500 text-xs">
+                      <td className="py-3 px-2 whitespace-nowrap text-center tabular-nums font-medium text-slate-500 text-xs">
                         {modelStartIndex + idx + 1}
                       </td>
-                      <td className="py-3 px-2.5 font-bold text-slate-900 text-center group-hover:text-blue-600 transition-colors leading-snug">
+                      <td className="py-3 px-2.5 font-semibold text-slate-900 text-center group-hover:text-blue-600 transition-colors leading-snug">
                         {m.modelName}
                       </td>
                       <td className="py-3 px-2 whitespace-nowrap text-center">
-                        <span className="inline-block bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60 font-mono font-bold text-blue-700 text-xs">
+                        <span className="inline-block bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60 tabular-nums font-semibold text-blue-700 text-xs">
                           {m.modelCode}
                         </span>
                       </td>
                       <td className="py-3 px-2 whitespace-nowrap text-center">
-                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md">
+                        <span className="inline-block text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md">
                           {m.vehicleType}
                         </span>
                       </td>
-                      <td className="py-3 px-2 font-mono text-slate-500 whitespace-nowrap text-center">
+                      <td className="py-3 px-2 tabular-nums text-[13px] text-slate-500 whitespace-nowrap text-center">
                         {m.hsnCode}
                       </td>
-                      <td className="py-3 px-2 font-mono font-bold text-slate-800 whitespace-nowrap text-center">
+                      <td className="py-3 px-2 tabular-nums font-semibold text-slate-800 whitespace-nowrap text-center">
                         ₹{m.purchaseRate?.toLocaleString("en-IN")}
                       </td>
-                      <td className="py-3 px-2 font-mono font-bold text-emerald-600 whitespace-nowrap text-center">
+                      <td className="py-3 px-2 tabular-nums font-semibold text-emerald-600 whitespace-nowrap text-center">
                         ₹{m.salesRate?.toLocaleString("en-IN")}
                       </td>
                       <td className="py-3 px-2 whitespace-nowrap text-center" onClick={(e) => e.stopPropagation()}>
                         {/* Compact Dropdown Menu for Colors */}
                         <details className="relative inline-block text-left group">
-                          <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition-colors shadow-2xs select-none">
+                          <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-[13px] font-medium text-slate-700 transition-colors shadow-2xs select-none">
                             <div className="flex -space-x-1 items-center">
                               {m.colors.slice(0, 3).map((c) => (
                                 <span
@@ -1741,19 +1740,19 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                                 />
                               ))}
                             </div>
-                            <span className="text-[11px] font-medium">{m.colors.length} Colors</span>
+                            <span className="text-xs font-medium">{m.colors.length} Colors</span>
                             <ChevronDown className="w-3 h-3 text-slate-400 group-open:rotate-180 transition-transform duration-200" />
                           </summary>
 
                           <div className="absolute left-1/2 -translate-x-1/2 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-20 space-y-1 animate-fadeIn text-left">
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1 border-b border-slate-100">
+                            <div className="text-xs font-semibold text-slate-500 px-2 py-1 border-b border-slate-100">
                               Available Color Variants
                             </div>
                             <div className="max-h-48 overflow-y-auto space-y-1 pt-1">
                               {m.colors.map((c) => (
                                 <div
                                   key={c.colorId}
-                                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-xs font-medium text-slate-700"
+                                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-[13px] font-medium text-slate-700"
                                 >
                                   <span
                                     className="w-3 h-3 rounded-full border border-black/10 shrink-0"
@@ -1772,7 +1771,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                             setSelectedModelForDetails(m);
                             setActiveDetailTab("units");
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 rounded-lg text-xs font-bold transition-all shadow-2xs"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 rounded-lg text-[13px] font-medium transition-all shadow-2xs"
                           title="View Vehicle Details"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -1787,15 +1786,15 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
           </div>
 
           {/* List View Pagination Footer */}
-          <div className="p-3.5 sm:px-6 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="p-3.5 sm:px-6 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px]">
             {/* Left: Summary & Rows Selector */}
-            <div className="flex items-center gap-4 text-slate-500">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-slate-500">
               <span>
                 {totalModelItems > 0 ? (
                   <>
-                    Showing <span className="font-bold text-slate-800">{modelStartIndex + 1}</span>-
-                    <span className="font-bold text-slate-800">{modelEndIndex}</span> of{" "}
-                    <span className="font-bold text-slate-800">{totalModelItems}</span> vehicle models
+                    Showing <span className="font-semibold text-slate-800">{modelStartIndex + 1}</span>-
+                    <span className="font-semibold text-slate-800">{modelEndIndex}</span> of{" "}
+                    <span className="font-semibold text-slate-800">{totalModelItems}</span> vehicle models
                   </>
                 ) : (
                   "No vehicle models found"
@@ -1803,14 +1802,14 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
               </span>
 
               <div className="flex items-center gap-1.5 border-l border-slate-200 pl-4">
-                <span className="text-[11px] text-slate-400 font-semibold">Rows:</span>
+                <span className="text-xs text-slate-500 font-medium">Rows:</span>
                 <select
                   value={modelPageSize}
                   onChange={(e) => {
                     setModelPageSize(Number(e.target.value));
                     setModelCurrentPage(1);
                   }}
-                  className="bg-white border border-slate-300 text-slate-800 font-bold rounded-lg px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
+                  className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
@@ -1822,25 +1821,25 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
 
             {/* Right: Prev / Page Numbers / Next */}
             {totalModelPages > 1 && (
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-center gap-1">
                 <button
                   type="button"
                   onClick={() => setModelCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safeModelCurrentPage <= 1}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-xs"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-[13px]"
                   title="Previous Page"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Prev</span>
                 </button>
 
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-center gap-1">
                   {Array.from({ length: totalModelPages }, (_, i) => i + 1).map((pageNum) => (
                     <button
                       key={pageNum}
                       type="button"
                       onClick={() => setModelCurrentPage(pageNum)}
-                      className={`w-6.5 h-6.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         safeModelCurrentPage === pageNum
                           ? "bg-blue-600 text-white shadow-xs"
                           : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -1855,7 +1854,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                   type="button"
                   onClick={() => setModelCurrentPage((p) => Math.min(totalModelPages, p + 1))}
                   disabled={safeModelCurrentPage >= totalModelPages}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-xs"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-[13px]"
                   title="Next Page"
                 >
                   <span>Next</span>

@@ -70,12 +70,12 @@ export const OneHourAutoLogout: React.FC<OneHourAutoLogoutProps> = ({ onLogout }
       <div className="p-2 bg-amber-50 text-amber-600 rounded-xl shrink-0">
         <ShieldAlert className="w-5 h-5" />
       </div>
-      <div className="space-y-2 text-xs">
-        <div className="font-bold text-slate-900 flex items-center gap-1.5">
+      <div className="space-y-2 text-sm">
+        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-amber-600" />
           <span>Inactive session ending in {Math.max(1, Math.ceil(secondsLeft / 60))} min</span>
         </div>
-        <p className="text-slate-600">
+        <p className="text-[13px] text-slate-600">
           Click below to continue working without signing out.
         </p>
         <button
@@ -84,7 +84,7 @@ export const OneHourAutoLogout: React.FC<OneHourAutoLogoutProps> = ({ onLogout }
             touchActivity(true);
             setSecondsLeft(null);
           }}
-          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg cursor-pointer"
+          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg cursor-pointer"
         >
           Stay Signed In
         </button>

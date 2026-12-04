@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { formatInr, roundInr } from "@/shared/utils/currency";
@@ -76,7 +77,7 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
         <CustomDropdown
           label="Destination Branch"
           value={branchId}
@@ -85,25 +86,22 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
         />
         <SupplierPlantSelect value={plantId} onChange={onPlantChange} />
         <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Yamaha Invoice No</label>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Yamaha Invoice No</label>
           <input
             type="text"
             required
             value={supplierInvoiceNo}
             onChange={(e) => setSupplierInvoiceNo(e.target.value)}
-            className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+            className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm tabular-nums font-medium"
           />
         </div>
-        <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Invoice Date</label>
-          <input
-            type="date"
-            required
-            value={invoiceDate}
-            onChange={(e) => setInvoiceDate(e.target.value)}
-            className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-semibold"
-          />
-        </div>
+        <CustomDatePicker
+          id="single-invoice-date"
+          label="Invoice Date"
+          required
+          value={invoiceDate}
+          onChange={setInvoiceDate}
+        />
       </div>
 
       <VehicleModelTaxFields
@@ -127,34 +125,34 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Chassis No. (VIN) *</label>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Chassis No. (VIN) *</label>
           <input
             type="text"
             required
             placeholder="ME1RGA88BT0014964"
             value={chassisNumber}
             onChange={(e) => setChassisNumber(e.target.value.toUpperCase())}
-            className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-blue-900"
+            className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm tabular-nums font-medium text-blue-900"
           />
         </div>
         <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Engine No. *</label>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Engine No. *</label>
           <input
             type="text"
             required
             placeholder="G3N4E1377390"
             value={engineNumber}
             onChange={(e) => setEngineNumber(e.target.value.toUpperCase())}
-            className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+            className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm tabular-nums font-medium"
           />
         </div>
         <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Key No.</label>
-          <input type="text" value={keyNumber} onChange={(e) => setKeyNumber(e.target.value)} className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono" />
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Key No.</label>
+          <input type="text" value={keyNumber} onChange={(e) => setKeyNumber(e.target.value)} className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm tabular-nums" />
         </div>
         <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Battery No.</label>
-          <input type="text" value={batteryNumber} onChange={(e) => setBatteryNumber(e.target.value)} className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono" />
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Battery No.</label>
+          <input type="text" value={batteryNumber} onChange={(e) => setBatteryNumber(e.target.value)} className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm tabular-nums" />
         </div>
       </div>
 
@@ -163,17 +161,17 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
         value={invoiceDocumentUrl}
         onChange={(e) => setInvoiceDocumentUrl(e.target.value)}
         placeholder="Supplier Invoice File / Reference URL (used by MMC Insurance PDF workflow)"
-        className="w-full h-9.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+        className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
-        <div className="text-xs text-slate-700">
-          Net Purchase Cost: <strong className="text-blue-700 font-mono text-sm">₹{formatInr(netAmount)}</strong>
+        <div className="text-sm text-slate-700">
+          Net Purchase Cost: <strong className="text-blue-700 tabular-nums text-base font-semibold">₹{formatInr(netAmount)}</strong>
         </div>
         <button
           type="submit"
           disabled={isProcessing}
-          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-xl cursor-pointer"
+          className="w-full sm:w-auto justify-center px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl cursor-pointer"
         >
           {isProcessing ? "Saving..." : "Save Single Vehicle & Generate Voucher"}
         </button>

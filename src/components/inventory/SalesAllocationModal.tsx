@@ -175,7 +175,7 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
                 <select
                   value={selectedVehicleId}
                   onChange={(e) => setSelectedVehicleId(e.target.value)}
-                  className="w-full text-xs font-bold text-slate-900 bg-white border border-blue-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 font-mono"
+                  className="w-full text-xs font-bold text-slate-900 bg-white border border-blue-300 rounded-xl p-3 focus:ring-2 focus:ring-blue-500 tabular-nums"
                 >
                   {availableUnits.map((u) => (
                     <option key={u.vehicleId} value={u.vehicleId}>
@@ -186,13 +186,13 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
 
                 {currentVehicle && (
                   <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-medium text-slate-700">
-                    <span className="bg-white px-2 py-0.5 rounded border border-slate-200 font-mono">
+                    <span className="bg-white px-2 py-0.5 rounded border border-slate-200 tabular-nums">
                       Location: {currentVehicle.locationName || "Main Showroom"} ({currentVehicle.binCode})
                     </span>
-                    <span className="bg-white px-2 py-0.5 rounded border border-slate-200 font-mono">
+                    <span className="bg-white px-2 py-0.5 rounded border border-slate-200 tabular-nums">
                       Key No: {currentVehicle.keyNumber || "KY-01"}
                     </span>
-                    <span className="bg-white px-2 py-0.5 rounded border border-slate-200 font-mono">
+                    <span className="bg-white px-2 py-0.5 rounded border border-slate-200 tabular-nums">
                       Bat No: {currentVehicle.batteryNumber || "EXIDE"}
                     </span>
                   </div>
@@ -218,7 +218,7 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
                     type="text"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono"
+                    className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5 tabular-nums"
                     placeholder="+91 98401 00000"
                   />
                 </div>
@@ -278,7 +278,7 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
                           type="text"
                           value={loanRef}
                           onChange={(e) => setLoanRef(e.target.value)}
-                          className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 font-mono"
+                          className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 tabular-nums"
                         />
                       </div>
                     </>
@@ -290,23 +290,23 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
               <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 space-y-2 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Base Vehicle Price:</span>
-                  <span className="font-mono font-semibold">₹{baseRate.toLocaleString("en-IN")}</span>
+                  <span className="tabular-nums font-semibold">₹{baseRate.toLocaleString("en-IN")}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Customer Festive Discount:</span>
-                  <span className="font-mono text-red-600">-₹{discount.toLocaleString("en-IN")}</span>
+                  <span className="tabular-nums text-red-600">-₹{discount.toLocaleString("en-IN")}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>GST Statutory (28% GST on ₹{taxableSubtotal.toLocaleString("en-IN")}):</span>
-                  <span className="font-mono font-semibold">₹{gstAmount.toLocaleString("en-IN")}</span>
+                  <span className="tabular-nums font-semibold">₹{gstAmount.toLocaleString("en-IN")}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Extra Fittings & Packages:</span>
-                  <span className="font-mono font-semibold">₹{accessoryCharges.toLocaleString("en-IN")}</span>
+                  <span className="tabular-nums font-semibold">₹{accessoryCharges.toLocaleString("en-IN")}</span>
                 </div>
                 <div className="flex justify-between text-slate-900 font-bold text-sm pt-2 border-t border-slate-200">
                   <span>Total On-Road Bill Value:</span>
-                  <span className="font-mono text-blue-700 font-black">₹{grandTotal.toLocaleString("en-IN")}</span>
+                  <span className="tabular-nums text-blue-700 font-black">₹{grandTotal.toLocaleString("en-IN")}</span>
                 </div>
               </div>
             </>
@@ -346,8 +346,8 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
                   <span className="font-bold text-slate-500 uppercase">Vehicle Particulars:</span>
                   <div className="font-bold text-slate-900 mt-1">{generatedInvoice?.items[0].modelName}</div>
                   <div className="text-slate-600">Color: {generatedInvoice?.items[0].colorName}</div>
-                  <div className="font-mono font-bold text-blue-700">Chassis No: {generatedInvoice?.items[0].chassisNumber}</div>
-                  <div className="font-mono text-slate-600">Engine No: {generatedInvoice?.items[0].engineNumber}</div>
+                  <div className="tabular-nums font-bold text-blue-700">Chassis No: {generatedInvoice?.items[0].chassisNumber}</div>
+                  <div className="tabular-nums text-slate-600">Engine No: {generatedInvoice?.items[0].engineNumber}</div>
                 </div>
               </div>
 
@@ -366,10 +366,10 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
                   <tbody>
                     <tr>
                       <td className="p-2.5 font-bold">{generatedInvoice?.items[0].modelName}</td>
-                      <td className="p-2.5 font-mono">8711</td>
-                      <td className="p-2.5 text-right font-mono">₹{generatedInvoice?.subtotal.toLocaleString("en-IN")}</td>
-                      <td className="p-2.5 text-right font-mono">₹{generatedInvoice?.taxAmount.toLocaleString("en-IN")}</td>
-                      <td className="p-2.5 text-right font-mono font-bold">₹{generatedInvoice?.billValue.toLocaleString("en-IN")}</td>
+                      <td className="p-2.5 tabular-nums">8711</td>
+                      <td className="p-2.5 text-right tabular-nums">₹{generatedInvoice?.subtotal.toLocaleString("en-IN")}</td>
+                      <td className="p-2.5 text-right tabular-nums">₹{generatedInvoice?.taxAmount.toLocaleString("en-IN")}</td>
+                      <td className="p-2.5 text-right tabular-nums font-bold">₹{generatedInvoice?.billValue.toLocaleString("en-IN")}</td>
                     </tr>
                   </tbody>
                 </table>

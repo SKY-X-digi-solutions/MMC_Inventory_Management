@@ -37,7 +37,7 @@ export const SupplierPlantSelect: React.FC<SupplierPlantSelectProps> = ({
         placeholder={MAIN_OEM_NAME}
       />
       {autoDetected && (
-        <span className="inline-block mt-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+        <span className="inline-block mt-1 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
           Auto-detected from invoice sheet
         </span>
       )}

@@ -212,7 +212,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                     type="text"
                     value={voucherNo}
                     onChange={(e) => setVoucherNo(e.target.value)}
-                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 font-mono"
+                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 tabular-nums"
                   />
                 </div>
 
@@ -222,7 +222,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                     type="text"
                     value={supplierInvoiceNo}
                     onChange={(e) => setSupplierInvoiceNo(e.target.value)}
-                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 font-mono"
+                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 tabular-nums"
                   />
                 </div>
 
@@ -295,7 +295,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                     type="number"
                     value={purchaseRate}
                     onChange={(e) => setPurchaseRate(Number(e.target.value))}
-                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 font-mono"
+                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 tabular-nums"
                   />
                 </div>
               </div>
@@ -308,7 +308,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                       Chassis & Engine Number Registry Grid ({chassisList.length} Units)
                     </h3>
                     <p className="text-[11px] text-slate-500">
-                      Individual physical identifiers are saved to the <span className="font-mono text-blue-700">vehicles</span> collection with automated uniqueness locks.
+                      Individual physical identifiers are saved to the <span className="tabular-nums text-blue-700">vehicles</span> collection with automated uniqueness locks.
                     </p>
                   </div>
 
@@ -335,7 +335,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                         <th className="py-2.5 px-3 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                    <tbody className="divide-y divide-slate-100 tabular-nums text-[11px]">
                       {chassisList.map((row, idx) => (
                         <tr key={idx} className="hover:bg-slate-50">
                           <td className="py-2 px-3 font-bold text-slate-400">{idx + 1}</td>
@@ -348,7 +348,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                                 updated[idx].chassisNumber = e.target.value.toUpperCase();
                                 setChassisList(updated);
                               }}
-                              className="w-full text-xs font-mono font-bold bg-white border border-slate-200 rounded-lg p-1.5 focus:border-blue-500"
+                              className="w-full text-xs tabular-nums font-bold bg-white border border-slate-200 rounded-lg p-1.5 focus:border-blue-500"
                             />
                           </td>
                           <td className="py-2 px-3">
@@ -360,7 +360,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                                 updated[idx].engineNumber = e.target.value.toUpperCase();
                                 setChassisList(updated);
                               }}
-                              className="w-full text-xs font-mono bg-white border border-slate-200 rounded-lg p-1.5 focus:border-blue-500"
+                              className="w-full text-xs tabular-nums bg-white border border-slate-200 rounded-lg p-1.5 focus:border-blue-500"
                             />
                           </td>
                           <td className="py-2 px-3">
@@ -372,7 +372,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                                 updated[idx].keyNumber = e.target.value;
                                 setChassisList(updated);
                               }}
-                              className="w-24 text-xs font-mono bg-white border border-slate-200 rounded-lg p-1.5"
+                              className="w-24 text-xs tabular-nums bg-white border border-slate-200 rounded-lg p-1.5"
                             />
                           </td>
                           <td className="py-2 px-3">
@@ -384,7 +384,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                                 updated[idx].batteryNumber = e.target.value;
                                 setChassisList(updated);
                               }}
-                              className="w-28 text-xs font-mono bg-white border border-slate-200 rounded-lg p-1.5"
+                              className="w-28 text-xs tabular-nums bg-white border border-slate-200 rounded-lg p-1.5"
                             />
                           </td>
                           <td className="py-2 px-3">
@@ -473,24 +473,24 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                   ) : (
                     vouchers.map((v, idx) => (
                       <tr key={v.purchaseId} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-3.5 px-3.5 text-center font-bold text-slate-400 whitespace-nowrap font-mono">
+                        <td className="py-3.5 px-3.5 text-center font-bold text-slate-400 whitespace-nowrap tabular-nums">
                           {idx + 1}
                         </td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-bold text-blue-700 whitespace-nowrap">
                           {v.voucherNumber}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="font-bold text-slate-900">{v.supplierName}</div>
-                          <div className="text-[10px] font-mono text-slate-400">{v.supplierInvoiceNo}</div>
+                          <div className="text-[10px] tabular-nums text-slate-400">{v.supplierInvoiceNo}</div>
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="font-semibold text-slate-800">{v.branchName || "Main Showroom"}</div>
-                          <div className="text-[10px] font-mono text-blue-600">{v.binCode || "YARD-A1"}</div>
+                          <div className="text-[10px] tabular-nums text-blue-600">{v.binCode || "YARD-A1"}</div>
                         </td>
                         <td className="py-3.5 px-4 text-center font-bold text-slate-900 whitespace-nowrap">
                           {v.totalQuantity} Units
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right tabular-nums font-bold text-slate-900 whitespace-nowrap">
                           ₹{v.grandTotal?.toLocaleString("en-IN")}
                         </td>
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
@@ -498,7 +498,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                             {v.status}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-center text-slate-600 font-mono whitespace-nowrap font-medium">
+                        <td className="py-3.5 px-4 text-center text-slate-600 tabular-nums whitespace-nowrap font-medium">
                           {v.createdAt ? v.createdAt.split("T")[0] : "—"}
                         </td>
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">

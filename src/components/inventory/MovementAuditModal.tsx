@@ -104,7 +104,7 @@ export const MovementAuditModal: React.FC<MovementAuditModalProps> = ({
                   <th className="py-2.5 px-3 text-center whitespace-nowrap align-middle">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              <tbody className="divide-y divide-slate-100 tabular-nums text-[11px]">
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-8 text-center text-slate-400 font-sans">
@@ -119,7 +119,7 @@ export const MovementAuditModal: React.FC<MovementAuditModalProps> = ({
 
                     return (
                       <tr key={m.movementId} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono font-bold text-slate-500 text-xs align-middle">
+                        <td className="py-2.5 px-3 text-center whitespace-nowrap tabular-nums font-bold text-slate-500 text-xs align-middle">
                           {idx + 1}
                         </td>
                         <td className="py-2.5 px-3 text-center whitespace-nowrap align-middle">

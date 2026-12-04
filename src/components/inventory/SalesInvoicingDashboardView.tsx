@@ -215,9 +215,9 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
       ) : (
         <>
           {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white px-5 py-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
             <div className="min-w-0">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">Sales & Delivery Gate Pass Dashboard</h1>
+              <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">Sales & Delivery Gate Pass Dashboard</h1>
             </div>
 
             <button
@@ -225,7 +225,7 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                 setIsCreating(!isCreating);
                 setActivePreviewInvoice(null);
               }}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs shadow-emerald-600/25 transition-all cursor-pointer"
+              className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-xs shadow-emerald-600/25 transition-all cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>{isCreating ? "View Invoices List" : "Issue New Sales Invoice"}</span>
@@ -233,74 +233,74 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
           </div>
 
           {/* Dealership KPI Summary Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
+          <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar text-sm">
+            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
                 <ReceiptText className="w-5 h-5" />
               </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Vehicles Invoiced</span>
-                <span className="text-lg font-black text-slate-900">{totalSoldUnits} Units</span>
+              <div className="min-w-0">
+                <span className="text-[13px] font-semibold text-slate-500 block">Total Vehicles Invoiced</span>
+                <span className="text-xl font-bold text-slate-900">{totalSoldUnits} Units</span>
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                 <Coins className="w-5 h-5" />
               </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Gross Sales Turnover</span>
-                <span className="text-lg font-black text-blue-900 font-mono">₹{totalRevenue.toLocaleString("en-IN")}</span>
+              <div className="min-w-0">
+                <span className="text-[13px] font-semibold text-slate-500 block">Gross Sales Turnover</span>
+                <span className="text-xl font-bold text-blue-900 tabular-nums">₹{totalRevenue.toLocaleString("en-IN")}</span>
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Bank Financed (Loan)</span>
-                <span className="text-lg font-black text-indigo-900">{financedCount} Vehicles</span>
+              <div className="min-w-0">
+                <span className="text-[13px] font-semibold text-slate-500 block">Bank Financed (Loan)</span>
+                <span className="text-xl font-bold text-indigo-900">{financedCount} Vehicles</span>
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">1st Service Eligible</span>
-                <span className="text-lg font-black text-amber-900">{totalSoldUnits} Units (Active)</span>
+              <div className="min-w-0">
+                <span className="text-[13px] font-semibold text-slate-500 block">1st Service Eligible</span>
+                <span className="text-xl font-bold text-amber-900">{totalSoldUnits} Units (Active)</span>
               </div>
             </div>
           </div>
 
           {/* New Sales Invoice Workspace */}
           {isCreating && (
-            <div className="bg-white p-6 rounded-3xl border-2 border-emerald-200 shadow-md space-y-6">
+            <div className="bg-white p-4 sm:p-6 rounded-3xl border-2 border-emerald-200 shadow-md space-y-5 sm:space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <ReceiptText className="w-5 h-5 text-emerald-600" />
-                  <h3 className="text-sm font-bold text-slate-900">Vehicle Sales Allocation, On-Road Billing & Gate Pass Generation</h3>
+                  <h3 className="text-lg font-semibold text-slate-900">Vehicle Sales Allocation, On-Road Billing & Gate Pass Generation</h3>
                 </div>
                 <button
                   onClick={() => setIsCreating(false)}
-                  className="text-xs font-semibold text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="text-sm font-medium text-slate-500 hover:text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
               </div>
 
               {/* SECTION 1: Vehicle & Yard Stock Allocation */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
                     <Bike className="w-4 h-4 text-emerald-600" />
                     <span>1. Select Motorcycle from Live Yard Stock ({availableUnits.length} Available)</span>
                   </label>
 
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-slate-700 cursor-pointer">
                       <input
                         type="radio"
                         checked={saleType === "RETAIL"}
@@ -309,7 +309,7 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                       />
                       <span>End Customer Retail</span>
                     </label>
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-slate-700 cursor-pointer">
                       <input
                         type="radio"
                         checked={saleType === "SUB_DEALER"}
@@ -322,12 +322,12 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                 </div>
 
                 {saleType === "SUB_DEALER" && (
-                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-center gap-3 text-xs">
-                    <span className="font-bold text-amber-900">Select Sub-Dealer:</span>
+                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-center gap-3 text-sm">
+                    <span className="font-semibold text-amber-900">Select Sub-Dealer:</span>
                     <select
                       value={subDealerName}
                       onChange={(e) => setSubDealerName(e.target.value)}
-                      className="bg-white border border-amber-300 rounded-lg p-1.5 text-xs font-semibold text-slate-800"
+                      className="bg-white border border-amber-300 rounded-lg p-1.5 text-sm font-medium text-slate-800"
                     >
                       {DEFAULT_SUB_DEALERS.map((sd) => (
                         <option key={sd.subDealerId} value={sd.dealerName}>
@@ -339,7 +339,7 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                 )}
 
                 {availableUnits.length === 0 ? (
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 font-medium">
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm text-amber-800 font-medium">
                     No available vehicles in live stock for the selected showroom location. Please inward vehicles first.
                   </div>
                 ) : (
@@ -347,7 +347,7 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                     <select
                       value={selectedVehicleId}
                       onChange={(e) => setSelectedVehicleId(e.target.value)}
-                      className="w-full text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-emerald-500 font-mono"
+                      className="w-full text-sm font-medium text-slate-900 bg-white border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-emerald-500 tabular-nums"
                     >
                       {availableUnits.map((u) => (
                         <option key={u.vehicleId} value={u.vehicleId}>
@@ -357,23 +357,23 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                     </select>
 
                     {currentVehicle && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-700 font-medium">
-                        <div className="bg-white p-2 rounded-lg border border-slate-200">
-                          <span className="text-slate-400 block text-[9.5px]">Model & Code</span>
-                          <span className="font-bold text-slate-900">{currentVehicle.modelName}</span>
-                          <span className="text-slate-500 block font-mono text-[10px]">{currentVehicle.modelCode || "DG51"}</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[13px] text-slate-700 font-medium">
+                        <div className="bg-white p-2.5 rounded-lg border border-slate-200">
+                          <span className="text-slate-500 block text-xs">Model & Code</span>
+                          <span className="font-semibold text-slate-900">{currentVehicle.modelName}</span>
+                          <span className="text-slate-500 block tabular-nums text-xs">{currentVehicle.modelCode || "DG51"}</span>
                         </div>
-                        <div className="bg-white p-2 rounded-lg border border-slate-200">
-                          <span className="text-slate-400 block text-[9.5px]">Chassis VIN</span>
-                          <span className="font-bold text-blue-900 font-mono">{currentVehicle.chassisNumber}</span>
+                        <div className="bg-white p-2.5 rounded-lg border border-slate-200">
+                          <span className="text-slate-500 block text-xs">Chassis VIN</span>
+                          <span className="font-semibold text-blue-900 tabular-nums">{currentVehicle.chassisNumber}</span>
                         </div>
-                        <div className="bg-white p-2 rounded-lg border border-slate-200">
-                          <span className="text-slate-400 block text-[9.5px]">Engine No</span>
-                          <span className="font-bold text-slate-800 font-mono">{currentVehicle.engineNumber}</span>
+                        <div className="bg-white p-2.5 rounded-lg border border-slate-200">
+                          <span className="text-slate-500 block text-xs">Engine No</span>
+                          <span className="font-semibold text-slate-800 tabular-nums">{currentVehicle.engineNumber}</span>
                         </div>
-                        <div className="bg-white p-2 rounded-lg border border-slate-200">
-                          <span className="text-slate-400 block text-[9.5px]">Keys & Battery</span>
-                          <span className="font-bold text-slate-800 font-mono">{currentVehicle.keyNumber || "KY-01"} • {currentVehicle.batteryNumber || "EXIDE"}</span>
+                        <div className="bg-white p-2.5 rounded-lg border border-slate-200">
+                          <span className="text-slate-500 block text-xs">Keys & Battery</span>
+                          <span className="font-semibold text-slate-800 tabular-nums">{currentVehicle.keyNumber || "KY-01"} • {currentVehicle.batteryNumber || "EXIDE"}</span>
                         </div>
                       </div>
                     )}
@@ -383,74 +383,74 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
 
               {/* SECTION 2: Customer Identity & KYC Particulars */}
               <div className="space-y-3">
-                <h4 className="text-[11px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
                   <User className="w-4 h-4 text-emerald-600" />
                   <span>2. Customer Identity & Statutory KYC (Form 21 / RTO Mandate)</span>
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Customer Full Name (as per Aadhaar):</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Customer Full Name (as per Aadhaar)</label>
                     <input
                       type="text"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                      className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                       placeholder="e.g. Arun Kumar S"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Mobile Contact Number:</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Mobile Contact Number</label>
                     <input
                       type="text"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono"
+                      className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5 tabular-nums"
                       placeholder="+91 98401 00000"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Aadhaar Number (UID / PAN):</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Aadhaar Number (UID / PAN)</label>
                     <input
                       type="text"
                       value={customerAadhaar}
                       onChange={(e) => setCustomerAadhaar(e.target.value)}
-                      className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono"
+                      className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5 tabular-nums"
                       placeholder="XXXX-XXXX-XXXX"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Residential Address (Door & Street):</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Residential Address (Door & Street)</label>
                     <input
                       type="text"
                       value={customerAddress}
                       onChange={(e) => setCustomerAddress(e.target.value)}
-                      className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                      className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                       placeholder="Door No, Street"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">City / Taluk & District:</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">City / Taluk & District</label>
                     <input
                       type="text"
                       value={customerCity}
                       onChange={(e) => setCustomerCity(e.target.value)}
-                      className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                      className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                       placeholder="Tirupattur"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Insurance Nominee & Relation:</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Insurance Nominee & Relation</label>
                     <input
                       type="text"
                       value={nomineeName}
                       onChange={(e) => setNomineeName(e.target.value)}
-                      className="w-full text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                      className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                       placeholder="e.g. Kavitha (Wife)"
                     />
                   </div>
@@ -459,125 +459,125 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
 
               {/* SECTION 3: Pricing Allocation Matrix (The Dealership Price Structure) */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-[11px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
                     <Coins className="w-4 h-4 text-emerald-600" />
                     <span>3. Statutory Pricing Allocation Matrix (On-Road Price Breakdown)</span>
                   </h4>
-                  <span className="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">
                     GST 28% Auto-Allocated
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50/80 p-4 rounded-2xl border border-slate-200 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 bg-slate-50/80 p-4 rounded-2xl border border-slate-200 text-sm">
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Ex-Showroom Taxable Base (₹):
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">
+                      Ex-Showroom Taxable Base (₹)
                     </label>
                     <input
                       type="number"
                       value={exShowroomBase}
                       onChange={(e) => setExShowroomBase(Number(e.target.value))}
-                      className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl p-2"
+                      className="w-full text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl p-2.5"
                     />
-                    <span className="text-[10px] text-slate-400 block mt-0.5">
-                      + GST 28%: <strong className="text-slate-800 font-mono">₹{gstAmount.toLocaleString("en-IN")}</strong>
+                    <span className="text-xs text-slate-500 block mt-1">
+                      + GST 28%: <strong className="text-slate-800 tabular-nums">₹{gstAmount.toLocaleString("en-IN")}</strong>
                     </span>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Tamil Nadu RTO Road Tax + Smart Card (₹):
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">
+                      Tamil Nadu RTO Road Tax + Smart Card (₹)
                     </label>
                     <input
                       type="number"
                       value={rtoCharges}
                       onChange={(e) => setRtoCharges(Number(e.target.value))}
-                      className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl p-2"
+                      className="w-full text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl p-2.5"
                     />
-                    <span className="text-[10px] text-slate-400 block mt-0.5">Govt Statutory Pass-Through</span>
+                    <span className="text-xs text-slate-500 block mt-1">Govt Statutory Pass-Through</span>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Insurance 1+5 Yrs Comprehensive (₹):
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">
+                      Insurance 1+5 Yrs Comprehensive (₹)
                     </label>
                     <input
                       type="number"
                       value={insuranceCharges}
                       onChange={(e) => setInsuranceCharges(Number(e.target.value))}
-                      className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl p-2"
+                      className="w-full text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl p-2.5"
                     />
-                    <span className="text-[10px] text-slate-400 block mt-0.5">1 Yr OD + 5 Yr Mandatory TP</span>
+                    <span className="text-xs text-slate-500 block mt-1">1 Yr OD + 5 Yr Mandatory TP</span>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Mandatory Accessories & Helmet Kit (₹):
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">
+                      Mandatory Accessories & Helmet Kit (₹)
                     </label>
                     <input
                       type="number"
                       value={accessoryCharges}
                       onChange={(e) => setAccessoryCharges(Number(e.target.value))}
-                      className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl p-2"
+                      className="w-full text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl p-2.5"
                     />
-                    <span className="text-[10px] text-slate-400 block mt-0.5">Helmet, Crash Guard, Mirrors</span>
+                    <span className="text-xs text-slate-500 block mt-1">Helmet, Crash Guard, Mirrors</span>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Yamaha Shield Extended Warranty & RSA (₹):
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">
+                      Yamaha Shield Extended Warranty & RSA (₹)
                     </label>
                     <input
                       type="number"
                       value={extendedWarrantyCharges}
                       onChange={(e) => setExtendedWarrantyCharges(Number(e.target.value))}
-                      className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl p-2"
+                      className="w-full text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl p-2.5"
                     />
-                    <span className="text-[10px] text-slate-400 block mt-0.5">5 Years Warranty Coverage</span>
+                    <span className="text-xs text-slate-500 block mt-1">5 Years Warranty Coverage</span>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Festive / Dealership Discount (₹):
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">
+                      Festive / Dealership Discount (₹)
                     </label>
                     <input
                       type="number"
                       value={discount}
                       onChange={(e) => setDiscount(Number(e.target.value))}
-                      className="w-full text-xs font-mono font-bold bg-white border border-red-300 text-red-600 rounded-xl p-2"
+                      className="w-full text-sm tabular-nums font-medium bg-white border border-red-300 text-red-600 rounded-xl p-2.5"
                     />
-                    <span className="text-[10px] text-slate-400 block mt-0.5">Deducted from Final Invoice</span>
+                    <span className="text-xs text-slate-500 block mt-1">Deducted from Final Invoice</span>
                   </div>
                 </div>
 
                 {/* Net Total Summary Bar */}
                 <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-200">
-                  <div className="text-xs text-emerald-900">
-                    <span className="font-bold">Calculated Ex-Showroom Total: </span>
-                    <span className="font-mono font-black">₹{exShowroomTotal.toLocaleString("en-IN")}</span> (Base ₹{exShowroomBase.toLocaleString("en-IN")} + 28% GST ₹{gstAmount.toLocaleString("en-IN")})
+                  <div className="text-sm text-emerald-900">
+                    <span className="font-semibold">Calculated Ex-Showroom Total: </span>
+                    <span className="tabular-nums font-bold">₹{exShowroomTotal.toLocaleString("en-IN")}</span> (Base ₹{exShowroomBase.toLocaleString("en-IN")} + 28% GST ₹{gstAmount.toLocaleString("en-IN")})
                   </div>
-                  <div className="text-sm font-extrabold text-emerald-950 mt-2 sm:mt-0">
+                  <div className="text-base font-semibold text-emerald-950 mt-2 sm:mt-0">
                     <span>Net On-Road Settlement: </span>
-                    <span className="text-lg font-black text-emerald-700 font-mono">₹{grandTotal.toLocaleString("en-IN")}</span>
+                    <span className="text-lg font-bold text-emerald-700 tabular-nums">₹{grandTotal.toLocaleString("en-IN")}</span>
                   </div>
                 </div>
               </div>
 
               {/* SECTION 4: Payment Mode & Hypothecation Finance */}
               <div className="space-y-3">
-                <h4 className="text-[11px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
                   <CreditCard className="w-4 h-4 text-emerald-600" />
                   <span>4. Payment Settlement & Loan Hypothecation (Bank Finance)</span>
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                   <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">Settlement Method:</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Settlement Method</label>
                     <select
                       value={paymentMode}
                       onChange={(e) => setPaymentMode(e.target.value as any)}
-                      className="w-full text-xs font-bold text-slate-900 bg-white border border-slate-300 rounded-xl p-2.5"
+                      className="w-full text-sm font-medium text-slate-900 bg-white border border-slate-300 rounded-xl p-2.5"
                     >
                       <option value="FINANCE">Bank Loan Hypothecation (Finance)</option>
                       <option value="CASH">Full Cash Settlement</option>
@@ -588,11 +588,11 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                   {paymentMode === "FINANCE" ? (
                     <>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Financier / Bank Name:</label>
+                        <label className="text-sm font-semibold text-slate-700 block mb-1">Financier / Bank Name</label>
                         <select
                           value={financierName}
                           onChange={(e) => setFinancierName(e.target.value)}
-                          className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5"
+                          className="w-full text-sm font-medium bg-white border border-slate-300 rounded-xl p-2.5"
                         >
                           <option value="IDFC FIRST Bank">IDFC FIRST Bank</option>
                           <option value="HDFC Bank">HDFC Bank</option>
@@ -604,19 +604,19 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Loan Ref Number / App ID:</label>
+                        <label className="text-sm font-semibold text-slate-700 block mb-1">Loan Ref Number / App ID</label>
                         <input
                           type="text"
                           value={loanRef}
                           onChange={(e) => setLoanRef(e.target.value)}
-                          className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl p-2.5 font-mono"
+                          className="w-full text-sm font-normal bg-white border border-slate-300 rounded-xl p-2.5 tabular-nums"
                           placeholder="LN-2026-XXXX"
                         />
                       </div>
                     </>
                   ) : (
-                    <div className="col-span-2 flex items-center text-xs text-emerald-800 font-semibold p-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-2" />
+                    <div className="col-span-2 flex items-center text-sm text-emerald-800 font-medium p-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mr-2 shrink-0" />
                       Vehicle title will be unencumbered (No Hypothecation endorsement on RC).
                     </div>
                   )}
@@ -628,7 +628,7 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                 <button
                   type="button"
                   onClick={() => setIsCreating(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -636,10 +636,10 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                   type="button"
                   onClick={handleGenerateInvoice}
                   disabled={availableUnits.length === 0}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-xl shadow-xs shadow-emerald-600/30 transition-all cursor-pointer"
+                  className="w-full sm:w-auto justify-center flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl shadow-xs shadow-emerald-600/30 transition-all cursor-pointer text-center"
                 >
-                  <FileCheck className="w-4 h-4" />
-                  <span>Issue Tax Invoice, Generate Gate Pass & Lock Vehicle to SOLD</span>
+                  <FileCheck className="w-4 h-4 shrink-0" />
+                  <span>Issue Tax Invoice, Generate Gate Pass &amp; Lock Vehicle to SOLD</span>
                 </button>
               </div>
             </div>
@@ -647,16 +647,16 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
 
           {/* Issued Invoices Ledger Table */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <ReceiptText className="w-4 h-4 text-emerald-600" />
                 <span>Issued Sales Invoices & Customer Delivery Ledger ({invoices.length})</span>
               </h3>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[1050px] border-collapse">
-                <thead className="bg-slate-50 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+              <table className="w-full text-left text-sm min-w-[1050px] border-collapse">
+                <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
                     <th className="py-3 px-3.5 text-center min-w-[55px] whitespace-nowrap">S.No</th>
                     <th className="py-3 px-4 min-w-[140px] whitespace-nowrap">Invoice No</th>
@@ -672,50 +672,50 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                 <tbody className="divide-y divide-slate-100">
                   {invoices.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-400 text-xs font-medium">
+                      <td colSpan={9} className="py-8 text-center text-slate-400 text-sm font-medium">
                         No sales invoices issued yet.
                       </td>
                     </tr>
                   ) : (
                     invoices.map((inv, idx) => (
                       <tr key={inv.invoiceId} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-3.5 px-3.5 text-center font-bold text-slate-400 whitespace-nowrap font-mono">
+                        <td className="py-3.5 px-3.5 text-center font-medium text-slate-400 whitespace-nowrap tabular-nums text-xs">
                           {idx + 1}
                         </td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-emerald-700 whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-semibold text-emerald-700 whitespace-nowrap">
                           {inv.invoiceNumber}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="font-bold text-slate-900">{inv.customerName}</div>
-                          <div className="text-[10px] font-mono text-slate-400">{inv.customerPhone}</div>
+                          <div className="font-semibold text-slate-900">{inv.customerName}</div>
+                          <div className="text-xs tabular-nums text-slate-500">{inv.customerPhone}</div>
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="font-semibold text-slate-800">{inv.items[0]?.modelName || "Yamaha Motorcycle"}</div>
-                          <div className="text-[10px] text-slate-400">{inv.items[0]?.colorName || "Standard"}</div>
+                          <div className="font-medium text-slate-800">{inv.items[0]?.modelName || "Yamaha Motorcycle"}</div>
+                          <div className="text-xs text-slate-400">{inv.items[0]?.colorName || "Standard"}</div>
                         </td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-blue-900 whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-semibold text-blue-900 whitespace-nowrap text-[13px]">
                           {inv.items[0]?.chassisNumber || "—"}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="flex flex-col gap-0.5">
-                            <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold w-fit ${
+                            <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold w-fit ${
                               inv.paymentMode === "FINANCE"
                                 ? "bg-indigo-100 text-indigo-800 border border-indigo-200"
                                 : "bg-emerald-100 text-emerald-800 border border-emerald-200"
                             }`}>
-                              {inv.paymentMode === "FINANCE" ? "FINANCE" : inv.paymentMode}
+                              {inv.paymentMode === "FINANCE" ? "Finance" : inv.paymentMode}
                             </span>
                             {inv.isHypothecated && inv.financierName && (
-                              <span className="text-[9.5px] text-slate-500 font-medium">
+                              <span className="text-xs text-slate-500 font-normal">
                                 {inv.financierName}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                           ₹{inv.billValue?.toLocaleString("en-IN")}
                         </td>
-                        <td className="py-3.5 px-4 text-center text-slate-600 font-mono whitespace-nowrap font-medium">
+                        <td className="py-3.5 px-4 text-center text-slate-600 tabular-nums whitespace-nowrap font-normal text-[13px]">
                           {inv.invoiceDate ? inv.invoiceDate.split("T")[0] : "—"}
                         </td>
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
@@ -723,7 +723,7 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
                             <button
                               type="button"
                               onClick={() => setActivePreviewInvoice(inv)}
-                              className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-bold rounded-xl border border-emerald-200 hover:border-emerald-600 transition-all shadow-2xs cursor-pointer whitespace-nowrap group"
+                              className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-[13px] font-medium rounded-xl border border-emerald-200 hover:border-emerald-600 transition-all shadow-2xs cursor-pointer whitespace-nowrap group"
                               title="View Official Tax Invoice, Gate Pass & Form 21"
                             >
                               <Eye className="w-3.5 h-3.5 text-emerald-600 group-hover:text-white transition-colors" />

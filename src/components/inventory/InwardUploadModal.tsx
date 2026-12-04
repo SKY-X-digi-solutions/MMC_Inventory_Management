@@ -333,7 +333,7 @@ export const InwardUploadModal: React.FC<InwardUploadModalProps> = ({
                       <th className="py-2.5 px-3">Notes / Reason</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                  <tbody className="divide-y divide-slate-100 tabular-nums text-[11px]">
                     {session.rows.map((r) => (
                       <tr
                         key={r.rowNumber}

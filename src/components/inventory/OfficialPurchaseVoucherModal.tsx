@@ -307,7 +307,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
                 <div className="text-[10px] text-slate-400">
                   Branches: Vaniyambadi • Natrampalli • Kandhili • Ambur
                 </div>
-                <div className="font-mono text-slate-800 font-bold mt-0.5 text-[10.5px]">
+                <div className="tabular-nums text-slate-800 font-bold mt-0.5 text-[10.5px]">
                   GSTIN: <span className="text-blue-900 font-black">33AAACM1234F1Z5</span> | State: 33 (TN)
                 </div>
               </div>
@@ -321,7 +321,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
                   Vehicle Purchase Voucher (Goods Inward Receipt)
                 </span>
               </div>
-              <div className="text-[11px] font-bold text-slate-500 font-mono">
+              <div className="text-[11px] font-bold text-slate-500 tabular-nums">
                 Statutory Reference: HSN 8711 / Rule 48
               </div>
             </div>
@@ -333,7 +333,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
               <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
                 Internal Voucher No
               </span>
-              <span className="font-mono font-black text-blue-700 text-sm">
+              <span className="tabular-nums font-black text-blue-700 text-sm">
                 {voucher.voucherNumber}
               </span>
             </div>
@@ -351,7 +351,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
               <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
                 Yamaha Factory Invoice
               </span>
-              <span className="font-mono font-bold text-slate-900">
+              <span className="tabular-nums font-bold text-slate-900">
                 {voucher.supplierInvoiceNo || "YMH-INV-17967"}
               </span>
             </div>
@@ -387,7 +387,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
               <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
                 Yard Bay Allocation
               </span>
-              <span className="font-mono font-bold text-blue-700">
+              <span className="tabular-nums font-bold text-blue-700">
                 {voucher.binCode || "YARD-A1"}
               </span>
             </div>
@@ -435,13 +435,13 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
                         <td className="py-2 px-3 font-bold text-slate-900">
                           {it.modelName} <span className="text-slate-500 font-normal">({it.colorName})</span>
                         </td>
-                        <td className="py-2 px-3 font-mono text-slate-600">{it.modelCode || "—"}</td>
-                        <td className="py-2 px-3 text-center font-mono text-slate-600">8711</td>
+                        <td className="py-2 px-3 tabular-nums text-slate-600">{it.modelCode || "—"}</td>
+                        <td className="py-2 px-3 text-center tabular-nums text-slate-600">8711</td>
                         <td className="py-2 px-3 text-center font-bold text-slate-900">{it.quantity}</td>
-                        <td className="py-2 px-3 text-right font-mono text-slate-700">
+                        <td className="py-2 px-3 text-right tabular-nums text-slate-700">
                           ₹{it.purchaseRate.toLocaleString("en-IN")}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                        <td className="py-2 px-3 text-right tabular-nums font-bold text-slate-900">
                           ₹{it.grossAmount.toLocaleString("en-IN")}
                         </td>
                       </tr>
@@ -452,21 +452,21 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
                       <td className="py-2 px-3 font-bold text-slate-900">
                         Yamaha 125 Fi Hybrid DLX Batch
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-600">DG51 / BGP4</td>
-                      <td className="py-2 px-3 text-center font-mono text-slate-600">8711</td>
+                      <td className="py-2 px-3 tabular-nums text-slate-600">DG51 / BGP4</td>
+                      <td className="py-2 px-3 text-center tabular-nums text-slate-600">8711</td>
                       <td className="py-2 px-3 text-center font-bold text-slate-900">
                         {voucher.totalQuantity || 1}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono text-slate-700">
+                      <td className="py-2 px-3 text-right tabular-nums text-slate-700">
                         ₹{Math.round(subtotal / (voucher.totalQuantity || 1)).toLocaleString("en-IN")}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                      <td className="py-2 px-3 text-right tabular-nums font-bold text-slate-900">
                         ₹{subtotal.toLocaleString("en-IN")}
                       </td>
                     </tr>
                   )}
                 </tbody>
-                <tfoot className="bg-slate-50/90 border-t border-slate-200 text-xs font-bold text-slate-700 font-mono">
+                <tfoot className="bg-slate-50/90 border-t border-slate-200 text-xs font-bold text-slate-700 tabular-nums">
                   <tr>
                     <td colSpan={4} className="py-2 px-3 text-right uppercase tracking-wider font-sans text-[11px]">
                       Taxable Turnover (Total Base Cost):
@@ -524,7 +524,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
                     <th className="py-2 px-3 text-center">Yard Bay</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                <tbody className="divide-y divide-slate-100 tabular-nums text-[11px]">
                   {allChassisUnits.map((u, i) => (
                     <tr key={i} className="hover:bg-slate-50/50">
                       <td className="py-1.5 px-3 text-center text-slate-400 font-bold">{i + 1}</td>
@@ -556,7 +556,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
           {/* Signatures & Certification Block */}
           <div className="pt-6 border-t-2 border-slate-200 grid grid-cols-3 gap-6 text-center text-xs">
             <div className="space-y-8">
-              <div className="h-10 flex items-end justify-center font-serif italic text-slate-400 text-xs">
+              <div className="h-10 flex items-end justify-center italic text-slate-400 text-xs">
                 [Physical Inward Verified]
               </div>
               <div className="border-t border-slate-300 pt-1.5">
@@ -566,7 +566,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
             </div>
 
             <div className="space-y-8">
-              <div className="h-10 flex items-end justify-center font-serif italic text-slate-400 text-xs">
+              <div className="h-10 flex items-end justify-center italic text-slate-400 text-xs">
                 [Chassis Stamped & PDI Approved]
               </div>
               <div className="border-t border-slate-300 pt-1.5">
@@ -576,7 +576,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
             </div>
 
             <div className="space-y-8">
-              <div className="h-10 flex items-end justify-center font-serif italic text-blue-900 font-bold text-xs">
+              <div className="h-10 flex items-end justify-center italic text-blue-900 font-bold text-xs">
                 Maruthi Motors Yamaha
               </div>
               <div className="border-t border-slate-300 pt-1.5">

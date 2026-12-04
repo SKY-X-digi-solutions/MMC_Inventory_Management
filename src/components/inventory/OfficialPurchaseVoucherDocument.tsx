@@ -208,11 +208,11 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
           )}
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-slate-900 font-mono bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-black text-slate-900 tabular-nums bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
               {voucher.voucherNumber}
             </span>
             <span className="text-xs text-slate-500 font-medium hidden md:inline">
-              • Yamaha Invoice: <span className="font-bold text-slate-800 font-mono">{voucher.supplierInvoiceNo || "YMH-INV-17967"}</span>
+              • Yamaha Invoice: <span className="font-bold text-slate-800 tabular-nums">{voucher.supplierInvoiceNo || "YMH-INV-17967"}</span>
             </span>
           </div>
         </div>
@@ -278,7 +278,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
               <div className="text-[10px] text-slate-400">
                 Branches: Vaniyambadi • Natrampalli • Kandhili • Ambur
               </div>
-              <div className="font-mono text-slate-800 font-bold mt-0.5 text-[10.5px]">
+              <div className="tabular-nums text-slate-800 font-bold mt-0.5 text-[10.5px]">
                 GSTIN: <span className="text-blue-900 font-black">33AAACM1234F1Z5</span> | State: 33 (TN)
               </div>
             </div>
@@ -292,7 +292,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
                 Vehicle Purchase Voucher (Goods Inward Receipt)
               </span>
             </div>
-            <div className="text-[11px] font-bold text-slate-500 font-mono">
+            <div className="text-[11px] font-bold text-slate-500 tabular-nums">
               Statutory Reference: HSN 8711 / Rule 48
             </div>
           </div>
@@ -304,7 +304,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
               Internal Voucher No
             </span>
-            <span className="font-mono font-black text-blue-700 text-sm">
+            <span className="tabular-nums font-black text-blue-700 text-sm">
               {voucher.voucherNumber}
             </span>
           </div>
@@ -322,7 +322,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
               Yamaha Factory Invoice
             </span>
-            <span className="font-mono font-bold text-slate-900">
+            <span className="tabular-nums font-bold text-slate-900">
               {voucher.supplierInvoiceNo || "YMH-INV-17967"}
             </span>
           </div>
@@ -358,7 +358,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
               Yard Bay Allocation
             </span>
-            <span className="font-mono font-bold text-blue-700">
+            <span className="tabular-nums font-bold text-blue-700">
               {voucher.binCode || "YARD-A1"}
             </span>
           </div>
@@ -379,7 +379,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900/60 block">Transporter & Truck</span>
             <span className="font-bold text-slate-900 block mt-0.5">NISSIN ABC LOGISTICS</span>
-            <span className="text-[10.5px] font-mono font-bold text-blue-800">Vehicle: NL01AH-2295</span>
+            <span className="text-[10.5px] tabular-nums font-bold text-blue-800">Vehicle: NL01AH-2295</span>
           </div>
 
           <div>
@@ -390,14 +390,14 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
 
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900/60 block">Dispatch Advice (DA)</span>
-            <span className="font-mono font-bold text-slate-900 block mt-0.5">DA: 008210 (REF: 09073696)</span>
+            <span className="tabular-nums font-bold text-slate-900 block mt-0.5">DA: 008210 (REF: 09073696)</span>
             <span className="text-[10.5px] text-slate-600">Date: 10-Sep-2026 • Mode: Truck</span>
           </div>
 
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900/60 block">Marine / Transit Insurance</span>
             <span className="font-bold text-slate-900 block mt-0.5 truncate" title="Cholamandalam MS General Insurance Co. Ltd.">Cholamandalam MS</span>
-            <span className="text-[10px] font-mono text-slate-600 truncate block">Pol: 2457/00101315/000/01</span>
+            <span className="text-[10px] tabular-nums text-slate-600 truncate block">Pol: 2457/00101315/000/01</span>
           </div>
         </div>
 
@@ -407,7 +407,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
               1. Commercial & Model Breakdown
             </h4>
-            <span className="text-[10px] font-bold text-slate-500 font-mono">
+            <span className="text-[10px] font-bold text-slate-500 tabular-nums">
               HSN 8711 (Motorcycles & Scooters)
             </span>
           </div>
@@ -433,13 +433,13 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
                       <td className="py-2 px-3 font-bold text-slate-900">
                         {it.modelName} <span className="text-slate-500 font-normal">({it.colorName})</span>
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-600">{it.modelCode || "—"}</td>
-                      <td className="py-2 px-3 text-center font-mono text-slate-600">8711</td>
+                      <td className="py-2 px-3 tabular-nums text-slate-600">{it.modelCode || "—"}</td>
+                      <td className="py-2 px-3 text-center tabular-nums text-slate-600">8711</td>
                       <td className="py-2 px-3 text-center font-bold text-slate-900">{it.quantity}</td>
-                      <td className="py-2 px-3 text-right font-mono text-slate-700">
+                      <td className="py-2 px-3 text-right tabular-nums text-slate-700">
                         ₹{it.purchaseRate.toLocaleString("en-IN")}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                      <td className="py-2 px-3 text-right tabular-nums font-bold text-slate-900">
                         ₹{it.grossAmount.toLocaleString("en-IN")}
                       </td>
                     </tr>
@@ -450,21 +450,21 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
                     <td className="py-2 px-3 font-bold text-slate-900">
                       Yamaha 125 Fi Hybrid DLX Batch
                     </td>
-                    <td className="py-2 px-3 font-mono text-slate-600">DG51 / BGP4</td>
-                    <td className="py-2 px-3 text-center font-mono text-slate-600">8711</td>
+                    <td className="py-2 px-3 tabular-nums text-slate-600">DG51 / BGP4</td>
+                    <td className="py-2 px-3 text-center tabular-nums text-slate-600">8711</td>
                     <td className="py-2 px-3 text-center font-bold text-slate-900">
                       {voucher.totalQuantity || 1}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono text-slate-700">
+                    <td className="py-2 px-3 text-right tabular-nums text-slate-700">
                       ₹{Math.round(subtotal / (voucher.totalQuantity || 1)).toLocaleString("en-IN")}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                    <td className="py-2 px-3 text-right tabular-nums font-bold text-slate-900">
                       ₹{subtotal.toLocaleString("en-IN")}
                     </td>
                   </tr>
                 )}
               </tbody>
-              <tfoot className="bg-slate-50/90 border-t border-slate-200 text-xs font-bold text-slate-700 font-mono">
+              <tfoot className="bg-slate-50/90 border-t border-slate-200 text-xs font-bold text-slate-700 tabular-nums">
                 <tr>
                   <td colSpan={4} className="py-2 px-3 text-right uppercase tracking-wider font-sans text-[11px]">
                     Taxable Turnover (Total Base Cost):
@@ -522,7 +522,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
                   <th className="py-2.5 px-3 text-center">Yard Bay</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              <tbody className="divide-y divide-slate-100 tabular-nums text-[11px]">
                 {allChassisUnits.map((u, i) => (
                   <tr key={i} className="hover:bg-slate-50/50">
                     <td className="py-2 px-3 text-center text-slate-400 font-bold">{i + 1}</td>
@@ -554,7 +554,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
         {/* Signatures & Certification Block */}
         <div className="pt-8 border-t-2 border-slate-200 grid grid-cols-3 gap-6 text-center text-xs">
           <div className="space-y-10">
-            <div className="h-10 flex items-end justify-center font-serif italic text-slate-400 text-xs">
+            <div className="h-10 flex items-end justify-center italic text-slate-400 text-xs">
               [Physical Inward Verified]
             </div>
             <div className="border-t border-slate-300 pt-1.5">
@@ -564,7 +564,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
           </div>
 
           <div className="space-y-10">
-            <div className="h-10 flex items-end justify-center font-serif italic text-slate-400 text-xs">
+            <div className="h-10 flex items-end justify-center italic text-slate-400 text-xs">
               [Chassis Stamped & PDI Approved]
             </div>
             <div className="border-t border-slate-300 pt-1.5">
@@ -574,7 +574,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
           </div>
 
           <div className="space-y-10">
-            <div className="h-10 flex items-end justify-center font-serif italic text-blue-900 font-bold text-xs">
+            <div className="h-10 flex items-end justify-center italic text-blue-900 font-bold text-xs">
               Maruthi Motors Yamaha
             </div>
             <div className="border-t border-slate-300 pt-1.5">

@@ -286,7 +286,7 @@ export const InwardDashboardView: React.FC<InwardDashboardViewProps> = ({
               value={invoiceNo}
               onChange={(e) => setInvoiceNo(e.target.value)}
               placeholder="e.g. YMH-INV-17967"
-              className="w-full h-9.5 px-3 bg-white rounded-xl border border-slate-300 hover:border-slate-400 focus:border-slate-900 text-xs font-bold font-mono text-blue-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition-all shadow-2xs"
+              className="w-full h-9.5 px-3 bg-white rounded-xl border border-slate-300 hover:border-slate-400 focus:border-slate-900 text-xs font-bold tabular-nums text-blue-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition-all shadow-2xs"
             />
           </div>
         </div>
@@ -385,7 +385,7 @@ export const InwardDashboardView: React.FC<InwardDashboardViewProps> = ({
                     <th className="py-3 px-3">Reason / Flag</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                <tbody className="divide-y divide-slate-100 tabular-nums text-[11px]">
                   {session.rows.map((r) => (
                     <tr
                       key={r.rowNumber}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import {
   VehicleRecord,
   VehicleStatus,
@@ -354,21 +355,21 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   const getStatusBadge = (status: VehicleStatus) => {
     switch (status) {
       case "AVAILABLE":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">AVAILABLE</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">Available</span>;
       case "RESERVED":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">RESERVED</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">Reserved</span>;
       case "IN_TRANSIT":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">IN TRANSIT</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">In Transit</span>;
       case "TRANSFER_PENDING":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">TRANSFER REQ</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 border border-purple-200">Transfer Req</span>;
       case "SOLD":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-800 border border-slate-300">SOLD</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-800 border border-slate-300">Sold</span>;
       case "DELIVERED":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200">DELIVERED</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800 border border-teal-200">Delivered</span>;
       case "DAMAGED":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-200">DAMAGED</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">Damaged</span>;
       default:
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">{status}</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">{status}</span>;
     }
   };
 
@@ -384,16 +385,16 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   return (
     <div className="space-y-3.5 animate-fadeIn font-sans">
       {/* Top Banner & Fast Actions */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Stock Yard & Live Inventory</h1>
+          <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">Stock Yard & Live Inventory</h1>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+        <div className="flex items-center gap-2 w-full lg:w-auto overflow-x-auto pb-0.5 lg:pb-0 lg:overflow-visible no-scrollbar [&>button]:shrink-0">
           <button
             type="button"
             onClick={onOpenInward}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs shadow-blue-600/25 transition-all cursor-pointer whitespace-nowrap"
+            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
           >
             <UploadCloud className="w-4 h-4" />
             <span>Bulk Inward Upload</span>
@@ -402,7 +403,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           <button
             type="button"
             onClick={onOpenVoucher}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl border border-slate-300 transition-all cursor-pointer whitespace-nowrap"
+            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
           >
             <Plus className="w-4 h-4 text-blue-600" />
             <span>Manual Voucher</span>
@@ -411,7 +412,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           <button
             type="button"
             onClick={onExportStock}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
             title="Download stock inventory to CSV"
           >
             <Download className="w-4 h-4 text-blue-600" />
@@ -421,28 +422,28 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       </div>
 
       {/* KPI Stats Ribbon - Interactive One-Click Status Filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-5 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar">
         {/* 1. Total Stock */}
         <div
           onClick={() => {
             handleStatusChange("TOTAL");
             setCurrentPage(1);
           }}
-          className={`p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
             statusFilter === "ALL" || statusFilter === "TOTAL"
               ? "bg-blue-50/40 border-2 border-blue-400/90 ring-2 ring-blue-100"
               : "bg-white border-slate-200/90 hover:border-slate-300"
           }`}
           title="Click to view all stock"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">Total Stock</span>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[13px] font-semibold text-slate-600">Total Stock</span>
             {(statusFilter === "ALL" || statusFilter === "TOTAL") && (
-              <span className="text-[9px] font-bold px-1.5 py-0.2 bg-blue-600 text-white rounded-full">Active</span>
+              <span className="text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full">Active</span>
             )}
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{stats.total}</div>
-          <span className="text-[10px] text-slate-400">Tracked Units</span>
+          <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">{stats.total}</div>
+          <span className="text-xs text-slate-500">Tracked Units</span>
         </div>
 
         {/* 2. Available */}
@@ -451,21 +452,21 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             handleStatusChange("AVAILABLE");
             setCurrentPage(1);
           }}
-          className={`p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
             statusFilter === "AVAILABLE"
               ? "bg-emerald-50/50 border-2 border-emerald-400 ring-2 ring-emerald-100"
               : "bg-white border-emerald-200/80 bg-emerald-50/15 hover:border-emerald-300"
           }`}
           title="Click to filter Ready for Sale units"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-bold text-emerald-700 uppercase tracking-wider">Available</span>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[13px] font-semibold text-emerald-700">Available</span>
             {statusFilter === "AVAILABLE" && (
-              <span className="text-[9px] font-bold px-1.5 py-0.2 bg-emerald-600 text-white rounded-full">Active</span>
+              <span className="text-xs font-medium px-2 py-0.5 bg-emerald-600 text-white rounded-full">Active</span>
             )}
           </div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5">{stats.available}</div>
-          <span className="text-[10px] text-emerald-600/80 font-medium">Ready for Sale</span>
+          <div className="text-xl sm:text-2xl font-bold text-emerald-600 mt-1 tabular-nums">{stats.available}</div>
+          <span className="text-xs text-emerald-700/80 font-medium">Ready for Sale</span>
         </div>
 
         {/* 3. Reserved */}
@@ -474,21 +475,21 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             handleStatusChange("RESERVED");
             setCurrentPage(1);
           }}
-          className={`p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
             statusFilter === "RESERVED"
               ? "bg-amber-50/50 border-2 border-amber-400 ring-2 ring-amber-100"
               : "bg-white border-amber-200/80 bg-amber-50/15 hover:border-amber-300"
           }`}
           title="Click to filter Locked for Booking units"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-bold text-amber-700 uppercase tracking-wider">Reserved</span>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[13px] font-semibold text-amber-700">Reserved</span>
             {statusFilter === "RESERVED" && (
-              <span className="text-[9px] font-bold px-1.5 py-0.2 bg-amber-600 text-white rounded-full">Active</span>
+              <span className="text-xs font-medium px-2 py-0.5 bg-amber-600 text-white rounded-full">Active</span>
             )}
           </div>
-          <div className="text-xl sm:text-2xl font-black text-amber-600 mt-0.5">{stats.reserved}</div>
-          <span className="text-[10px] text-amber-600/80 font-medium">Locked for Booking</span>
+          <div className="text-xl sm:text-2xl font-bold text-amber-600 mt-1 tabular-nums">{stats.reserved}</div>
+          <span className="text-xs text-amber-700/80 font-medium">Locked for Booking</span>
         </div>
 
         {/* 4. In Transit */}
@@ -497,21 +498,21 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             handleStatusChange("IN_TRANSIT");
             setCurrentPage(1);
           }}
-          className={`p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
             statusFilter === "IN_TRANSIT"
               ? "bg-sky-50/50 border-2 border-sky-400 ring-2 ring-sky-100"
               : "bg-white border-blue-200/80 bg-blue-50/15 hover:border-blue-300"
           }`}
           title="Click to filter Inter-branch / Sub-dealer units"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-bold text-blue-700 uppercase tracking-wider">In Transit</span>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[13px] font-semibold text-blue-700">In Transit</span>
             {statusFilter === "IN_TRANSIT" && (
-              <span className="text-[9px] font-bold px-1.5 py-0.2 bg-blue-600 text-white rounded-full">Active</span>
+              <span className="text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full">Active</span>
             )}
           </div>
-          <div className="text-xl sm:text-2xl font-black text-blue-600 mt-0.5">{stats.inTransit}</div>
-          <span className="text-[10px] text-blue-600/80 font-medium">Inter-branch / Sub-dealer</span>
+          <div className="text-xl sm:text-2xl font-bold text-blue-600 mt-1 tabular-nums">{stats.inTransit}</div>
+          <span className="text-xs text-blue-700/80 font-medium">Inter-branch / Sub-dealer</span>
         </div>
 
         {/* 5. Sold / Delivered */}
@@ -520,21 +521,21 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             handleStatusChange("SOLD");
             setCurrentPage(1);
           }}
-          className={`p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
             statusFilter === "SOLD"
               ? "bg-slate-50 border-2 border-slate-300 ring-2 ring-slate-200"
               : "bg-white border-slate-200/90 hover:border-slate-300"
           }`}
           title="Click to filter Invoiced Handover units"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-bold text-slate-600 uppercase tracking-wider">Sold / Delivered</span>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[13px] font-semibold text-slate-600">Sold / Delivered</span>
             {statusFilter === "SOLD" && (
-              <span className="text-[9px] font-bold px-1.5 py-0.2 bg-slate-600 text-white rounded-full">Active</span>
+              <span className="text-xs font-medium px-2 py-0.5 bg-slate-600 text-white rounded-full">Active</span>
             )}
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-700 mt-0.5">{stats.sold}</div>
-          <span className="text-[10px] text-slate-400">Invoiced Handover</span>
+          <div className="text-xl sm:text-2xl font-bold text-slate-700 mt-1 tabular-nums">{stats.sold}</div>
+          <span className="text-xs text-slate-500">Invoiced Handover</span>
         </div>
       </div>
 
@@ -552,7 +553,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Search chassis number (VIN), engine, model, color, yard bay..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 pl-10 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-all"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 pl-10 pr-8 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-all"
             />
             {searchTerm && (
               <button
@@ -567,8 +568,8 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           {/* Right Controls: Showing Count | Date Tube | Field Filters Dropdown */}
           <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-end shrink-0 flex-wrap sm:flex-nowrap">
             {/* Showing Vehicle Count */}
-            <p className="text-xs text-slate-600 font-medium whitespace-nowrap">
-              Showing <span className="font-bold text-slate-900">{totalItems === 0 ? 0 : `${startIndex + 1}–${endIndex}`}</span> of <span className="font-bold text-slate-900">{totalItems}</span>
+            <p className="text-[13px] text-slate-600 font-normal whitespace-nowrap">
+              Showing <span className="font-semibold text-slate-900">{totalItems === 0 ? 0 : `${startIndex + 1}–${endIndex}`}</span> of <span className="font-semibold text-slate-900">{totalItems}</span>
             </p>
 
             <div className="h-4 w-px bg-slate-200 hidden md:block"></div>
@@ -581,7 +582,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                   setDateTubeOpen((prev) => !prev);
                   setFieldFiltersOpen(false);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
                   startDate || endDate || datePreset !== "all"
                     ? "bg-blue-50 text-blue-700 border-blue-400 hover:bg-blue-100 ring-2 ring-blue-100"
                     : "bg-white text-slate-700 border-slate-300 hover:border-blue-400 hover:text-blue-600 hover:bg-slate-50"
@@ -608,17 +609,17 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
               {/* DATE FILTER FLOATING POPOVER */}
               {dateTubeOpen && (
-                <div className="absolute right-0 top-full mt-2 z-40 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="fixed inset-x-3 top-20 max-h-[80dvh] overflow-y-auto sm:inset-x-auto sm:max-h-none sm:overflow-visible sm:absolute sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-blue-600" />
-                      <span className="text-xs font-bold text-slate-900">Date Range Filter</span>
+                      <span className="text-sm font-semibold text-slate-900">Date Range Filter</span>
                     </div>
                     {(startDate || endDate || datePreset !== "all") && (
                       <button
                         type="button"
                         onClick={() => applyDatePreset("all")}
-                        className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        className="text-xs font-medium text-rose-600 hover:underline cursor-pointer"
                       >
                         Reset
                       </button>
@@ -627,8 +628,8 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
                   {/* Quick Presets Grid */}
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                      Quick Presets:
+                    <span className="text-xs font-semibold text-slate-500 block mb-1.5">
+                      Quick Presets
                     </span>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
@@ -648,9 +649,9 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                               applyDatePreset(preset.id);
                               if (preset.id !== "custom") setDateTubeOpen(false);
                             }}
-                            className={`px-1.5 py-1 text-[10.5px] rounded-lg transition-all text-center cursor-pointer ${
+                            className={`px-1.5 py-1.5 text-xs rounded-lg transition-all text-center cursor-pointer ${
                               isActive
-                                ? "bg-blue-600 text-white font-bold shadow-xs"
+                                ? "bg-blue-600 text-white font-semibold shadow-xs"
                                 : "bg-slate-50 text-slate-700 hover:bg-slate-100 font-medium border border-slate-200"
                             }`}
                           >
@@ -663,12 +664,12 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
                   {/* Custom Date Range */}
                   <div className="pt-1.5 border-t border-slate-100 space-y-1.5">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Custom Date Range:
+                    <span className="text-xs font-semibold text-slate-500 block">
+                      Custom Date Range
                     </span>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 text-xs">
                       <div>
-                        <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">From Date</label>
+                        <label className="text-xs font-medium text-slate-600 block mb-0.5">From Date</label>
                         <input
                           type="date"
                           value={startDate}
@@ -677,11 +678,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                             setDatePreset("custom");
                             setCurrentPage(1);
                           }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-semibold text-slate-500 block mb-0.5">To Date</label>
+                        <label className="text-xs font-medium text-slate-600 block mb-0.5">To Date</label>
                         <input
                           type="date"
                           value={endDate}
@@ -690,20 +691,20 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                             setDatePreset("custom");
                             setCurrentPage(1);
                           }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
                         />
                       </div>
                     </div>
                   </div>
 
                   <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-xs text-slate-500">
                       {totalItems} matching vehicles
                     </span>
                     <button
                       type="button"
                       onClick={() => setDateTubeOpen(false)}
-                      className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] cursor-pointer transition-colors shadow-2xs"
+                      className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs cursor-pointer transition-colors shadow-2xs"
                     >
                       Done
                     </button>
@@ -720,7 +721,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                   setFieldFiltersOpen((prev) => !prev);
                   setDateTubeOpen(false);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
                   !isAllModelsSelected || activeFieldsCount > 0
                     ? "bg-blue-50 text-blue-900 border-blue-400 ring-2 ring-blue-100"
                     : "bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50"
@@ -730,7 +731,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                 <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                 <span>Vehicle Filters</span>
                 {(!isAllModelsSelected || activeFieldsCount > 0) && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-blue-600 text-white leading-tight">
+                  <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-blue-600 text-white leading-tight">
                     {(!isAllModelsSelected ? 1 : 0) + (activeFieldsCount > 0 ? activeFieldsCount : 0)}
                   </span>
                 )}
@@ -739,22 +740,22 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
               {/* VEHICLE FILTERS FLOATING POPOVER (MATCHING MMC EXACT SPEC) */}
               {fieldFiltersOpen && (
-                <div className="absolute right-0 top-full mt-2 z-40 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="fixed inset-x-3 top-20 max-h-[80dvh] overflow-y-auto sm:inset-x-auto sm:max-h-none sm:overflow-visible sm:absolute sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <div className="flex items-center gap-2">
                       <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
                         <SlidersHorizontal className="h-4 w-4" />
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-slate-900 block leading-tight">Vehicle Filters</span>
-                        <span className="text-[10px] text-slate-400 block">Toggle columns & series</span>
+                        <span className="text-sm font-semibold text-slate-900 block leading-tight">Vehicle Filters</span>
+                        <span className="text-xs text-slate-500 block">Toggle columns & series</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[10px]">
+                    <div className="flex items-center gap-1.5 text-xs">
                       <button
                         type="button"
                         onClick={handleCheckAll}
-                        className="font-bold text-blue-600 hover:underline cursor-pointer"
+                        className="font-semibold text-blue-600 hover:underline cursor-pointer"
                       >
                         Check All
                       </button>
@@ -762,7 +763,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                       <button
                         type="button"
                         onClick={handleReset}
-                        className="font-semibold text-slate-500 hover:underline cursor-pointer"
+                        className="font-medium text-slate-500 hover:underline cursor-pointer"
                       >
                         Reset
                       </button>
@@ -770,14 +771,14 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                   </div>
 
                   {/* Filter Type Tabs: Fields vs Series */}
-                  <div className="flex items-center p-0.5 bg-slate-100 rounded-lg text-xs font-bold">
+                  <div className="flex items-center p-0.5 bg-slate-100 rounded-lg text-[13px] font-medium">
                     <button
                       type="button"
                       onClick={() => setFilterTab("fields")}
                       className={`flex-1 py-1.5 rounded-md text-center transition-all cursor-pointer ${
                         filterTab === "fields"
-                          ? "bg-white text-blue-700 shadow-2xs font-extrabold"
-                          : "text-slate-600 hover:text-slate-900 font-semibold"
+                          ? "bg-white text-blue-700 shadow-2xs font-semibold"
+                          : "text-slate-600 hover:text-slate-900 font-medium"
                       }`}
                     >
                       Fields ({activeFieldsCount}/{FIELD_CONFIG.length})
@@ -787,8 +788,8 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                       onClick={() => setFilterTab("models")}
                       className={`flex-1 py-1.5 rounded-md text-center transition-all cursor-pointer ${
                         filterTab === "models"
-                          ? "bg-white text-blue-700 shadow-2xs font-extrabold"
-                          : "text-slate-600 hover:text-slate-900 font-semibold"
+                          ? "bg-white text-blue-700 shadow-2xs font-semibold"
+                          : "text-slate-600 hover:text-slate-900 font-medium"
                       }`}
                     >
                       Series ({activeModelsCount}/{modelOptions.length})
@@ -803,20 +804,20 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                         return (
                           <label
                             key={col.key}
-                            className={`flex items-center justify-between py-1.5 px-2.5 rounded-xl border text-xs cursor-pointer transition-colors select-none ${
+                            className={`flex items-center justify-between py-2 px-2.5 rounded-xl border text-sm cursor-pointer transition-colors select-none ${
                               isChecked
-                                ? "border-blue-400 bg-blue-50/70 text-blue-950 font-bold shadow-2xs"
+                                ? "border-blue-400 bg-blue-50/70 text-blue-950 font-semibold shadow-2xs"
                                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium"
                             }`}
                           >
                             <div className="min-w-0 pr-2">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-bold text-slate-400 font-mono w-3.5">
+                                <span className="text-xs font-medium text-slate-400 tabular-nums w-4">
                                   {idx + 1}.
                                 </span>
-                                <span className="text-xs font-bold text-slate-800 truncate">{col.label}</span>
+                                <span className="text-[13px] font-semibold text-slate-800 truncate">{col.label}</span>
                               </div>
-                              <span className="text-[10px] text-slate-400 block font-normal truncate pl-5">
+                              <span className="text-xs text-slate-500 block font-normal truncate pl-5">
                                 {col.desc}
                               </span>
                             </div>
@@ -840,23 +841,23 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                         return (
                           <label
                             key={opt.modelId}
-                            className={`flex items-center justify-between py-1.5 px-2.5 rounded-xl border text-xs cursor-pointer transition-colors select-none ${
+                            className={`flex items-center justify-between py-2 px-2.5 rounded-xl border text-sm cursor-pointer transition-colors select-none ${
                               isChecked
-                                ? "border-blue-400 bg-blue-50/70 text-blue-950 font-bold shadow-2xs"
+                                ? "border-blue-400 bg-blue-50/70 text-blue-950 font-semibold shadow-2xs"
                                 : "border-slate-200 bg-white text-slate-400 font-medium hover:bg-slate-50"
                             }`}
                           >
                             <div className="min-w-0 pr-2">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-bold text-slate-400 font-mono w-3.5">
+                                <span className="text-xs font-medium text-slate-400 tabular-nums w-4">
                                   {idx + 1}.
                                 </span>
-                                <span className="text-xs font-bold text-slate-800 truncate">{opt.modelName}</span>
-                                <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                                <span className="text-[13px] font-semibold text-slate-800 truncate">{opt.modelName}</span>
+                                <span className="text-xs font-medium px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
                                   {opt.available} Avail
                                 </span>
                               </div>
-                              <span className="text-[10px] text-slate-400 block font-normal truncate pl-5">
+                              <span className="text-xs text-slate-500 block font-normal truncate pl-5">
                                 {opt.count} total in stock
                               </span>
                             </div>
@@ -880,13 +881,13 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
                   {/* Popover Footer */}
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="text-[10.5px] text-slate-500 font-medium">
+                    <span className="text-xs text-slate-500 font-normal">
                       {filteredVehicles.length} of {vehicles.length} vehicles visible
                     </span>
                     <button
                       type="button"
                       onClick={() => setFieldFiltersOpen(false)}
-                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-2xs transition-all"
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs cursor-pointer shadow-2xs transition-all"
                     >
                       Done
                     </button>
@@ -900,26 +901,26 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
         {/* Active Filters Summary Pills */}
         {hasActiveFilters && (
           <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-medium text-slate-500">
               Active:
             </span>
 
             {searchTerm && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
                 Search: &quot;{searchTerm}&quot;
                 <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => handleSearchChange("")} />
               </span>
             )}
 
             {statusFilter !== "ALL" && statusFilter !== "TOTAL" && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium">
                 Status: {statusFilter === "SOLD" ? "Sold / Delivered" : statusFilter === "IN_TRANSIT" ? "In Transit" : statusFilter === "AVAILABLE" ? "Available" : statusFilter === "RESERVED" ? "Reserved" : statusFilter}
                 <X className="w-3 h-3 cursor-pointer hover:text-emerald-950" onClick={() => handleStatusChange("ALL")} />
               </span>
             )}
 
             {!isAllModelsSelected && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
                 Series: {activeModelsCount}/{modelOptions.length}
                 <X
                   className="w-3 h-3 cursor-pointer hover:text-blue-900"
@@ -933,7 +934,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             )}
 
             {activeFieldsCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
                 Fields: {activeFieldsCount} visible
                 <X
                   className="w-3 h-3 cursor-pointer hover:text-blue-900"
@@ -945,7 +946,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             )}
 
             {(startDate || endDate || datePreset !== "all") && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
                 <Calendar className="w-3 h-3 text-blue-600" />
                 Date: {startDate && endDate ? `${startDate} → ${endDate}` : startDate ? `From ${startDate}` : endDate ? `To ${endDate}` : datePreset}
                 <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => applyDatePreset("all")} />
@@ -954,7 +955,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
             <button
               onClick={handleResetAllFilters}
-              className="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline ml-1 cursor-pointer"
+              className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline ml-1 cursor-pointer"
             >
               Reset All
             </button>
@@ -965,10 +966,10 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       {/* Main Vehicle Table with Built-in Pagination */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <table className="w-full min-w-[680px] text-left text-sm">
+            <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600 [&>tr>th]:whitespace-nowrap">
               <tr>
-                <th className="py-3 px-3 text-center w-12 text-slate-400">S.No</th>
+                <th className="py-3 px-3 text-center w-12 text-slate-500">S.No</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4">Model & Variant</th>
                 {visibleFields.color && <th className="py-3 px-4">Color</th>}
@@ -996,7 +997,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                   >
                     <Bike className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                     <p className="font-semibold text-sm text-slate-600">No vehicles match your search or filter.</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Try resetting the search bar, date filters, or branch selection.</p>
+                    <p className="text-[13px] text-slate-400 mt-0.5">Try resetting the search bar, date filters, or branch selection.</p>
                   </td>
                 </tr>
               ) : (
@@ -1011,7 +1012,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                       className="hover:bg-blue-50/40 transition-colors group cursor-pointer"
                       onClick={() => onSelectVehicle(v)}
                     >
-                      <td className="py-3.5 px-3 text-center text-xs font-mono font-bold text-slate-400">
+                      <td className="py-3.5 px-3 text-center text-xs tabular-nums font-medium text-slate-500">
                         {serialNumber}
                       </td>
 
@@ -1019,10 +1020,10 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                         {getStatusBadge(v.status)}
                       </td>
 
-                      <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">
                         <div>{v.modelName}</div>
-                        <div className="text-[10px] font-semibold text-slate-400 flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono bg-slate-100 px-1 py-0.2 rounded">{v.modelCode || "YAMAHA"}</span>
+                        <div className="text-xs font-normal text-slate-500 flex items-center gap-1.5 mt-0.5">
+                          <span className="tabular-nums bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">{v.modelCode || "YAMAHA"}</span>
                           <span>•</span>
                           <span>₹{v.purchaseRate?.toLocaleString("en-IN")}</span>
                         </div>
@@ -1035,44 +1036,44 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                               className="w-3.5 h-3.5 rounded-full border border-slate-300 shadow-2xs shrink-0"
                               style={{ backgroundColor: v.colorCode || "#64748b" }}
                             />
-                            <span className="font-semibold text-slate-800">{v.colorName}</span>
+                            <span className="font-medium text-slate-800">{v.colorName}</span>
                           </div>
                         </td>
                       )}
 
                       {visibleFields.chassis && (
-                        <td className="py-3.5 px-4 font-mono font-bold whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums font-semibold whitespace-nowrap text-[13px]">
                           <span className="text-slate-400 font-normal">{chassisHead}</span>
-                          <span className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 font-black">
+                          <span className="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 font-bold">
                             {chassisTail}
                           </span>
                         </td>
                       )}
 
                       {visibleFields.engine && (
-                        <td className="py-3.5 px-4 font-mono text-slate-600 whitespace-nowrap">
+                        <td className="py-3.5 px-4 tabular-nums text-[13px] text-slate-600 whitespace-nowrap">
                           {v.engineNumber || "—"}
                         </td>
                       )}
 
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-slate-800">{v.locationName || "Main Showroom"}</div>
-                        <div className="text-[10px] text-blue-600 font-mono font-bold">
+                        <div className="font-medium text-slate-800">{v.locationName || "Main Showroom"}</div>
+                        <div className="text-xs text-blue-600 tabular-nums font-medium">
                           {v.binCode || "BAY-01"}
                         </div>
                       </td>
 
                       {visibleFields.key && (
-                        <td className="py-3.5 px-4 text-slate-700 font-mono whitespace-nowrap">
-                          <span className="bg-slate-100 px-2 py-0.5 rounded font-bold text-[11px] text-slate-800 border border-slate-200">
+                        <td className="py-3.5 px-4 text-slate-700 tabular-nums whitespace-nowrap">
+                          <span className="bg-slate-100 px-2 py-0.5 rounded font-medium text-xs text-slate-800 border border-slate-200">
                             {v.keyNumber || "KY-01"}
                           </span>
                         </td>
                       )}
 
                       {visibleFields.battery && (
-                        <td className="py-3.5 px-4 text-slate-700 font-mono whitespace-nowrap">
-                          <span className="bg-slate-100 px-2 py-0.5 rounded font-bold text-[11px] text-slate-800 border border-slate-200">
+                        <td className="py-3.5 px-4 text-slate-700 tabular-nums whitespace-nowrap">
+                          <span className="bg-slate-100 px-2 py-0.5 rounded font-medium text-xs text-slate-800 border border-slate-200">
                             {v.batteryNumber || "EXIDE"}
                           </span>
                         </td>
@@ -1082,8 +1083,9 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                         <div className="flex items-center justify-center gap-1.5">
                           {v.status === "AVAILABLE" && (
                             <button
+                              type="button"
                               onClick={() => onOpenTransfer(v)}
-                              className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-[11px] border border-slate-300 transition-colors cursor-pointer"
+                              className={`px-2.5 py-1 font-medium rounded-lg text-[13px] ${BUTTON_VARIANTS.secondary}`}
                               title="Transfer to Branch or Sub-Dealer"
                             >
                               Transfer
@@ -1098,7 +1100,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                                 onSelectVehicle(v);
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-semibold rounded-lg text-[11px] border border-blue-200 hover:border-blue-600 transition-all cursor-pointer shadow-2xs group"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-medium rounded-lg text-[13px] border border-blue-200 hover:border-blue-600 transition-all cursor-pointer shadow-2xs group"
                             title="View in Model Masters Dashboard"
                           >
                             <Eye className="w-3.5 h-3.5 text-blue-600 group-hover:text-white transition-colors" />
@@ -1115,24 +1117,24 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
         </div>
 
         {/* Enhanced Interactive Pagination Bar */}
-        <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+        <div className="p-3.5 sm:p-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-[13px] text-slate-600">
           {/* Left: Total counts & Page size selector */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
             <span>
-              Showing <span className="font-bold text-slate-900">{totalItems > 0 ? startIndex + 1 : 0}</span> to{" "}
-              <span className="font-bold text-slate-900">{endIndex}</span> of{" "}
-              <span className="font-bold text-slate-900">{totalItems}</span> vehicles
+              Showing <span className="font-semibold text-slate-900">{totalItems > 0 ? startIndex + 1 : 0}</span> to{" "}
+              <span className="font-semibold text-slate-900">{endIndex}</span> of{" "}
+              <span className="font-semibold text-slate-900">{totalItems}</span> vehicles
             </span>
 
             <div className="flex items-center gap-1.5 border-l border-slate-300 pl-3">
-              <span className="text-[11px] text-slate-400">Rows:</span>
+              <span className="text-xs text-slate-500">Rows:</span>
               <select
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white border border-slate-300 text-slate-800 font-bold rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -1143,11 +1145,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           </div>
 
           {/* Right: Previous / Page Numbers / Next */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={safeCurrentPage <= 1}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium text-[13px] hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Prev</span>
@@ -1165,7 +1167,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                     <button
                       key={pageNum}
                       onClick={() => setCurrentPage(pageNum)}
-                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         safeCurrentPage === pageNum
                           ? "bg-blue-600 text-white shadow-xs"
                           : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -1187,7 +1189,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={safeCurrentPage >= totalPages}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium text-[13px] hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />

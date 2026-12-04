@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import {
   SubDealerLedgerEntry,
   YbcDealerSummary,
@@ -319,9 +320,9 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setSelectedDealerId(null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 font-bold text-xs rounded-xl transition-colors shrink-0 shadow-2xs"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-sm rounded-xl shrink-0 ${BUTTON_VARIANTS.secondary}`}
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 text-blue-600" />
               <span>Back to YBC Master</span>
             </button>
 
@@ -331,10 +332,10 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
+                <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight truncate">
                   {selectedDealer.dealerName}
                 </h1>
-                <span className="font-mono bg-blue-50 text-blue-700 font-bold text-xs px-2 py-0.5 rounded-md border border-blue-200/60">
+                <span className="tabular-nums bg-blue-50 text-blue-700 font-semibold text-xs px-2 py-0.5 rounded-md border border-blue-200/60">
                   {selectedDealer.dealerCode}
                 </span>
               </div>
@@ -349,10 +350,10 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
             <button
               onClick={() => handleOpenReceiptModal(selectedDealer.subDealerId)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.success}`}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>+ Add Receipt / Loan Payout</span>
@@ -360,71 +361,71 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
             <button
               onClick={() => handleOpenAdjustmentModal(selectedDealer.subDealerId)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 transition-colors shadow-2xs"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
             >
-              <Wrench className="w-3.5 h-3.5" />
+              <Wrench className="w-3.5 h-3.5 text-blue-600" />
               <span>+ Add Spares (SSI)</span>
             </button>
 
             <button
               onClick={() => setIsPrintStatementOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 transition-colors shadow-2xs"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5 text-blue-600" />
               <span>Print Statement</span>
             </button>
 
             <button
               onClick={() => YbcLedgerService.exportSubDealerStatementCsv(selectedDealer.subDealerId)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-xs rounded-xl border border-slate-200 transition-colors shadow-2xs"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
               title="Download Statement as CSV"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5 text-blue-600" />
               <span>CSV</span>
             </button>
           </div>
         </div>
 
         {/* Financial Balance & Stock Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar text-sm">
           {/* Card 1: Closing Financial Balance */}
-          <div className={`p-4 rounded-2xl border shadow-xs ${
+          <div className={`min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 rounded-2xl border shadow-xs ${
             isDue
               ? "bg-amber-50/60 border-amber-200 text-amber-950"
               : isAdvance
               ? "bg-emerald-50/60 border-emerald-200 text-emerald-950"
               : "bg-slate-50 border-slate-200 text-slate-900"
           }`}>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold text-slate-600">
                 Closing Account Balance
               </span>
-              <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+              <span className={`px-2 py-0.5 rounded-full font-semibold text-xs ${
                 isDue ? "bg-amber-200 text-amber-900" : isAdvance ? "bg-emerald-200 text-emerald-900" : "bg-slate-200 text-slate-700"
               }`}>
-                {isDue ? "RECEIVABLE DUE" : isAdvance ? "ADVANCE CREDIT" : "SETTLED"}
+                {isDue ? "Receivable Due" : isAdvance ? "Advance Credit" : "Settled"}
               </span>
             </div>
-            <div className="text-2xl font-black mt-1 font-mono tracking-tight">
+            <div className="text-2xl font-bold mt-1.5 tabular-nums tracking-tight">
               ₹{Math.abs(selectedDealer.balance).toLocaleString("en-IN")}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1">
+            <div className="text-xs text-slate-500 mt-1">
               {isDue ? "Sub-dealer owes Maruthi Motors" : isAdvance ? "Advance credit balance held by dealer" : "Account fully settled"}
             </div>
           </div>
 
           {/* Card 2: Ground Stock at Sub-Dealer */}
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <div className="min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[13px] font-semibold text-slate-500">
                 Ground Stock on Hand
               </span>
               <Boxes className="w-4 h-4 text-blue-600" />
             </div>
-            <div className="text-2xl font-black mt-1 text-slate-900 font-mono">
+            <div className="text-2xl font-bold mt-1.5 text-slate-900 tabular-nums">
               {selectedDealer.stockSales.stock} <span className="text-sm font-normal text-slate-500">Units</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-2">
+            <div className="text-xs text-slate-500 mt-1 flex items-center gap-2">
               <span>Open: {selectedDealer.stockSales.openStock}</span>
               <span>•</span>
               <span>Transfers In: +{selectedDealer.stockSales.tra}</span>
@@ -434,17 +435,17 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           </div>
 
           {/* Card 3: Pending RTO Registrations */}
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <div className="min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[13px] font-semibold text-slate-500">
                 Pending RTO Registrations
               </span>
               <AlertTriangle className={`w-4 h-4 ${selectedDealer.registration.closing > 0 ? "text-amber-500" : "text-emerald-500"}`} />
             </div>
-            <div className="text-2xl font-black mt-1 text-slate-900 font-mono">
+            <div className="text-2xl font-bold mt-1.5 text-slate-900 tabular-nums">
               {selectedDealer.registration.closing} <span className="text-sm font-normal text-slate-500">Pending</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
+            <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
               <span>RTO Completed: {selectedDealer.registration.regDone} units</span>
               {selectedDealer.registration.closing > 0 && (
                 <button
@@ -453,7 +454,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                     toast.success("1 RTO registration marked as completed!");
                     loadData();
                   }}
-                  className="text-blue-600 hover:text-blue-800 font-bold text-[10px] underline"
+                  className="text-blue-600 hover:text-blue-800 font-semibold text-xs underline"
                 >
                   +1 Reg Done
                 </button>
@@ -462,17 +463,17 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           </div>
 
           {/* Card 4: Ledger Audit Stats */}
-          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <div className="min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[13px] font-semibold text-slate-500">
                 Total Ledger Activity
               </span>
               <Receipt className="w-4 h-4 text-indigo-600" />
             </div>
-            <div className="text-2xl font-black mt-1 text-slate-900 font-mono">
+            <div className="text-2xl font-bold mt-1.5 text-slate-900 tabular-nums">
               {ledgerEntries.length} <span className="text-sm font-normal text-slate-500">Entries</span>
             </div>
-            <div className="text-[11px] text-slate-500 mt-1">
+            <div className="text-xs text-slate-500 mt-1">
               Live automated passbook record
             </div>
           </div>
@@ -489,12 +490,12 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                 placeholder="Search particular, chassis, bill no..."
                 value={ledgerSearch}
                 onChange={(e) => setLedgerSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
             </div>
 
             {/* Type Filters */}
-            <div className="flex flex-wrap items-center gap-1.5 text-xs w-full md:w-auto">
+            <div className="flex items-center gap-1.5 text-sm w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0 md:overflow-visible md:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
               {[
                 { id: "ALL", label: "All Transactions" },
                 { id: "VEHICLES", label: "Vehicles" },
@@ -504,9 +505,9 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                 <button
                   key={t.id}
                   onClick={() => setTypeFilter(t.id)}
-                  className={`px-3 py-1 rounded-lg font-bold text-xs transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg font-medium text-[13px] transition-colors ${
                     typeFilter === t.id
-                      ? "bg-blue-600 text-white shadow-2xs"
+                      ? "bg-blue-600 text-white shadow-2xs font-semibold"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
@@ -518,8 +519,8 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
           {/* Statement Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[950px]">
-              <thead className="bg-slate-50/80 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+            <table className="w-full text-left text-sm min-w-[950px]">
+              <thead className="bg-slate-50/80 text-xs font-semibold text-slate-600 border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-3 text-center w-12">S.No</th>
                   <th className="py-3 px-3 w-28">Date</th>
@@ -543,56 +544,56 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                     const isBalNegative = e.runningBalance < 0;
                     return (
                       <tr key={e.entryId} className="hover:bg-blue-50/30 transition-colors">
-                        <td className="py-3 px-3 text-center text-slate-400 font-mono font-bold">
+                        <td className="py-3 px-3 text-center text-slate-400 tabular-nums font-medium text-xs">
                           {idx + 1}
                         </td>
-                        <td className="py-3 px-3 text-slate-600 font-mono whitespace-nowrap">
+                        <td className="py-3 px-3 text-slate-600 tabular-nums text-[13px] whitespace-nowrap">
                           {e.date}
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900 leading-snug">
+                          <div className="font-semibold text-slate-900 leading-snug">
                             {e.particular}
                           </div>
                           {e.notes && (
-                            <div className="text-[11px] text-slate-400 mt-0.5">
+                            <div className="text-xs text-slate-500 mt-0.5">
                               {e.notes}
                             </div>
                           )}
                           {e.financierName && (
-                            <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/50">
+                            <span className="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/50">
                               {e.financierName} {e.customerName ? `• ${e.customerName}` : ""}
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-3 font-mono">
+                        <td className="py-3 px-3 tabular-nums">
                           {e.chassisNumber ? (
                             <div>
-                              <span className="font-bold text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded text-[11px] border border-blue-200/60">
+                              <span className="font-semibold text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded text-xs border border-blue-200/60">
                                 {e.chassisNumber}
                               </span>
                               {e.modelCode && (
-                                <span className="ml-1 text-[10px] text-slate-400 font-sans">
+                                <span className="ml-1 text-xs text-slate-400 font-sans">
                                   ({e.modelCode})
                                 </span>
                               )}
                             </div>
                           ) : e.modelCode ? (
-                            <span className="font-bold text-slate-700">{e.modelCode}</span>
+                            <span className="font-semibold text-slate-700 text-[13px]">{e.modelCode}</span>
                           ) : (
                             <span className="text-slate-300">—</span>
                           )}
                         </td>
-                        <td className="py-3 px-3 font-mono text-slate-600 text-[11px]">
+                        <td className="py-3 px-3 tabular-nums text-slate-600 text-[13px]">
                           {e.billNo || "—"}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold text-emerald-600 whitespace-nowrap">
                           {e.debit > 0 ? `₹${e.debit.toLocaleString("en-IN")}` : "—"}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-slate-800 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold text-slate-800 whitespace-nowrap">
                           {e.credit > 0 ? `₹${e.credit.toLocaleString("en-IN")}` : "—"}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-black whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-xs ${
+                        <td className="py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded text-[13px] ${
                             isBalNegative
                               ? "bg-amber-100 text-amber-900"
                               : "bg-emerald-100 text-emerald-900"
@@ -611,20 +612,20 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
         {/* Printable Official Statement Modal */}
         {isPrintStatementOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-2xs p-4 overflow-y-auto">
-            <div className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-8">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-2xs p-3 sm:p-4 overflow-y-auto">
+            <div className="bg-white rounded-3xl max-w-3xl w-full p-4 sm:p-8 space-y-5 sm:space-y-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-4 sm:my-8 max-h-[92dvh] overflow-y-auto">
               {/* Modal Actions */}
-              <div className="flex items-center justify-between border-b pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
                 <div className="flex items-center gap-2">
                   <Printer className="w-5 h-5 text-blue-600" />
-                  <span className="font-black text-slate-900 text-base">
+                  <span className="font-semibold text-slate-900 text-lg">
                     Official Sub-Dealer Account Statement
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleTriggerPrint}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs"
+                    className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-xs"
                   >
                     Print Document
                   </button>
@@ -638,45 +639,46 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </div>
 
               {/* Printable Body */}
-              <div className="space-y-6 text-xs text-slate-800 font-sans print:p-0">
+              <div className="space-y-6 text-sm text-slate-800 font-sans print:p-0">
                 {/* Dealership Letterhead */}
                 <div className="text-center pb-4 border-b border-slate-200">
-                  <h2 className="text-xl font-black text-blue-900 uppercase tracking-tight">
-                    MARUTHI MOTORS YAMAHA
+                  <h2 className="text-xl font-bold text-blue-900 tracking-tight">
+                    Maruthi Motors Yamaha
                   </h2>
-                  <p className="text-slate-500 text-[11px] mt-0.5">
+                  <p className="text-slate-500 text-xs mt-0.5">
                     Authorized Main Dealer: India Yamaha Motor Pvt. Ltd.
                   </p>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-xs">
                     #1/10, Don Bosco Nagar, Vaniyambadi Main Road, Tirupattur - 635601 | GSTIN: 33AAHPJ3257M1ZH
                   </p>
                 </div>
 
                 {/* Sub-Dealer Statement Header */}
-                <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Sub-Dealer / YBC</span>
-                    <strong className="text-sm font-black text-slate-900 block mt-0.5">
+                    <span className="text-xs font-semibold text-slate-500 block">Sub-Dealer / YBC</span>
+                    <strong className="text-base font-semibold text-slate-900 block mt-0.5">
                       {selectedDealer.dealerName}
                     </strong>
-                    <div className="text-slate-500 mt-1">
+                    <div className="text-xs text-slate-500 mt-1">
                       Location: {selectedDealer.city} ({selectedDealer.dealerCode})
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Statement Date</span>
-                    <strong className="text-sm font-black text-slate-900 block mt-0.5">
+                  <div className="sm:text-right">
+                    <span className="text-xs font-semibold text-slate-500 block">Statement Date</span>
+                    <strong className="text-base font-semibold text-slate-900 block mt-0.5">
                       {new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                     </strong>
-                    <div className="text-slate-500 mt-1 font-mono font-bold">
+                    <div className="text-xs text-slate-500 mt-1 tabular-nums font-semibold">
                       Closing Balance: ₹{selectedDealer.balance.toLocaleString("en-IN")} ({selectedDealer.balance >= 0 ? "Advance" : "Due"})
                     </div>
                   </div>
                 </div>
 
                 {/* Print Statement Table */}
-                <table className="w-full text-left border-collapse border border-slate-200 text-[11px]">
-                  <thead className="bg-slate-100 font-bold text-slate-700">
+                <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-left border-collapse border border-slate-200 text-xs">
+                  <thead className="bg-slate-100 font-semibold text-slate-700">
                     <tr>
                       <th className="border p-2 text-center">S.No</th>
                       <th className="border p-2">Date</th>
@@ -690,28 +692,29 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                   <tbody>
                     {ledgerEntries.map((e, idx) => (
                       <tr key={e.entryId} className="border-b">
-                        <td className="border p-1.5 text-center font-mono">{idx + 1}</td>
-                        <td className="border p-1.5 font-mono">{e.date}</td>
+                        <td className="border p-1.5 text-center tabular-nums">{idx + 1}</td>
+                        <td className="border p-1.5 tabular-nums">{e.date}</td>
                         <td className="border p-1.5 font-medium">{e.particular}</td>
-                        <td className="border p-1.5 font-mono">{e.chassisNumber || e.billNo || "—"}</td>
-                        <td className="border p-1.5 text-right font-mono text-emerald-700">{e.debit ? `₹${e.debit.toLocaleString("en-IN")}` : "—"}</td>
-                        <td className="border p-1.5 text-right font-mono">{e.credit ? `₹${e.credit.toLocaleString("en-IN")}` : "—"}</td>
-                        <td className="border p-1.5 text-right font-mono font-bold">₹{e.runningBalance.toLocaleString("en-IN")}</td>
+                        <td className="border p-1.5 tabular-nums">{e.chassisNumber || e.billNo || "—"}</td>
+                        <td className="border p-1.5 text-right tabular-nums text-emerald-700">{e.debit ? `₹${e.debit.toLocaleString("en-IN")}` : "—"}</td>
+                        <td className="border p-1.5 text-right tabular-nums">{e.credit ? `₹${e.credit.toLocaleString("en-IN")}` : "—"}</td>
+                        <td className="border p-1.5 text-right tabular-nums font-semibold">₹{e.runningBalance.toLocaleString("en-IN")}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                </div>
 
                 {/* Bank Account Details for RTGS & Signatory */}
-                <div className="pt-4 grid grid-cols-2 gap-4 border-t border-slate-200">
-                  <div className="bg-slate-50 p-3 rounded-lg border text-[11px]">
-                    <span className="font-bold text-slate-700 block">Bank Details for RTGS/NEFT:</span>
+                <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-200">
+                  <div className="bg-slate-50 p-3 rounded-lg border text-xs">
+                    <span className="font-semibold text-slate-700 block">Bank Details for RTGS/NEFT:</span>
                     <span>Bank: Indian Bank (I.BANK) | Current A/c No: 66291002931</span><br />
                     <span>IFSC: IDIB000T041 | Branch: Tirupattur Main</span>
                   </div>
                   <div className="text-right flex flex-col justify-end">
-                    <span className="font-bold text-slate-800">For MARUTHI MOTORS YAMAHA</span>
-                    <span className="text-slate-400 text-[10px] mt-6">Authorized Signatory / Accounts Manager</span>
+                    <span className="font-semibold text-slate-800 text-xs">For Maruthi Motors Yamaha</span>
+                    <span className="text-slate-400 text-xs mt-6">Authorized Signatory / Accounts Manager</span>
                   </div>
                 </div>
               </div>
@@ -728,22 +731,22 @@ export const YbcAccountsLedgerDashboardView: React.FC<
   return (
     <div className="space-y-4 animate-fadeIn pb-8">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
             <Landmark className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">
               YBC & Sub-Dealer Accounts Ledger
             </h1>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-auto justify-end">
+        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
           <button
             onClick={() => handleOpenReceiptModal()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.success}`}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>+ Record Receipt / Loan Payout</span>
@@ -751,85 +754,85 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
           <button
             onClick={() => handleOpenAdjustmentModal()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 transition-colors shadow-2xs"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
           >
-            <Wrench className="w-3.5 h-3.5" />
+            <Wrench className="w-3.5 h-3.5 text-blue-600" />
             <span>+ Record Spares (SSI)</span>
           </button>
 
           <button
             onClick={() => YbcLedgerService.exportYbcMasterCsv()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition-colors shadow-2xs"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
             title="Download Full Consolidated YBC Report as CSV"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-blue-600" />
             <span>Export CSV</span>
           </button>
         </div>
       </div>
 
       {/* Top 5 High-Level KPI Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+      <div className="flex overflow-x-auto pb-1 gap-2.5 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:pb-0 no-scrollbar text-sm">
         {/* Card 1: Outlets */}
-        <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">
+        <div className="min-w-[185px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <span className="text-[13px] font-semibold text-slate-500 block">
             YBC Outlets
           </span>
-          <div className="text-xl font-black text-slate-900 mt-1 font-mono">
+          <div className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
             {masterStats.totalOutlets} <span className="text-xs font-normal text-slate-500">Active</span>
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5">Ambur, SVM, Hosur, etc.</div>
+          <div className="text-xs text-slate-400 mt-0.5">Ambur, SVM, Hosur, etc.</div>
         </div>
 
         {/* Card 2: Total Receivables Due */}
-        <div className="p-3.5 bg-amber-50/50 rounded-2xl border border-amber-200 shadow-xs">
-          <span className="text-[10px] font-bold uppercase text-amber-700 block tracking-wider">
+        <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-amber-50/50 rounded-2xl border border-amber-200 shadow-xs">
+          <span className="text-[13px] font-semibold text-amber-800 block">
             Sub-Dealer Receivables Due
           </span>
-          <div className="text-xl font-black text-amber-950 mt-1 font-mono">
+          <div className="text-xl font-bold text-amber-950 mt-1 tabular-nums">
             ₹{masterStats.totalDue.toLocaleString("en-IN")}
           </div>
-          <div className="text-[10px] text-amber-700 mt-0.5">Owed to Maruthi Motors</div>
+          <div className="text-xs text-amber-700 mt-0.5">Owed to Maruthi Motors</div>
         </div>
 
         {/* Card 3: Total Advance Credits */}
-        <div className="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-200 shadow-xs">
-          <span className="text-[10px] font-bold uppercase text-emerald-700 block tracking-wider">
+        <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-200 shadow-xs">
+          <span className="text-[13px] font-semibold text-emerald-800 block">
             Sub-Dealer Advance Held
           </span>
-          <div className="text-xl font-black text-emerald-950 mt-1 font-mono">
+          <div className="text-xl font-bold text-emerald-950 mt-1 tabular-nums">
             ₹{masterStats.totalAdvance.toLocaleString("en-IN")}
           </div>
-          <div className="text-[10px] text-emerald-700 mt-0.5">Advance deposits & credits</div>
+          <div className="text-xs text-emerald-700 mt-0.5">Advance deposits & credits</div>
         </div>
 
         {/* Card 4: Net Balance Position */}
-        <div className="p-3.5 bg-blue-50/50 rounded-2xl border border-blue-200 shadow-xs">
-          <span className="text-[10px] font-bold uppercase text-blue-700 block tracking-wider">
+        <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-blue-50/50 rounded-2xl border border-blue-200 shadow-xs">
+          <span className="text-[13px] font-semibold text-blue-800 block">
             Net Dealership Balance
           </span>
-          <div className="text-xl font-black text-blue-950 mt-1 font-mono">
+          <div className="text-xl font-bold text-blue-950 mt-1 tabular-nums">
             ₹{masterStats.netBalance.toLocaleString("en-IN")}
           </div>
-          <div className="text-[10px] text-blue-700 mt-0.5">Exact match with Report.xlsx</div>
+          <div className="text-xs text-blue-700 mt-0.5">Exact match with Report.xlsx</div>
         </div>
 
         {/* Card 5: Live Ground Stock */}
-        <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs col-span-2 lg:col-span-1">
-          <span className="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">
+        <div className="min-w-[185px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <span className="text-[13px] font-semibold text-slate-500 block">
             Network Ground Stock
           </span>
-          <div className="text-xl font-black text-slate-900 mt-1 font-mono">
+          <div className="text-xl font-bold text-slate-900 mt-1 tabular-nums">
             {masterStats.totalStock} <span className="text-xs font-normal text-slate-500">Units</span>
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5">
+          <div className="text-xs text-slate-400 mt-0.5">
             Pending RTO: {masterStats.totalPendingReg} units
           </div>
         </div>
       </div>
 
       {/* Filter and Quick Chips Bar */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
+      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-sm">
         <div className="relative w-full md:w-80">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -837,12 +840,12 @@ export const YbcAccountsLedgerDashboardView: React.FC<
             placeholder="Search sub-dealer by name, code, city..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+        <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0 md:overflow-visible md:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+          <span className="text-xs font-semibold text-slate-500 mr-1">
             Balance:
           </span>
           {[
@@ -854,9 +857,9 @@ export const YbcAccountsLedgerDashboardView: React.FC<
             <button
               key={f.id}
               onClick={() => setBalanceFilter(f.id as any)}
-              className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors ${
+              className={`px-3 py-1.5 rounded-lg font-medium text-[13px] transition-colors ${
                 balanceFilter === f.id
-                  ? "bg-blue-600 text-white shadow-2xs"
+                  ? "bg-blue-600 text-white shadow-2xs font-semibold"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
@@ -869,28 +872,28 @@ export const YbcAccountsLedgerDashboardView: React.FC<
       {/* 4-in-1 Synchronized Consolidated Master Table (Matching Report.xlsx) */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-center text-xs min-w-[1200px] border-collapse">
+          <table className="w-full text-center text-sm min-w-[1200px] border-collapse">
             {/* Top Super-Headers matching Report.xlsx */}
-            <thead className="bg-slate-900 text-white font-bold text-[11px] tracking-wide border-b border-slate-800">
+            <thead className="bg-slate-900 text-white font-semibold text-xs tracking-wide border-b border-slate-800">
               <tr>
                 <th colSpan={3} className="py-2.5 px-3 border-r border-slate-700 bg-slate-900 text-left pl-4">
-                  1. SUB-DEALER &amp; LIVE BALANCE
+                  1. Sub-Dealer &amp; Live Balance
                 </th>
                 <th colSpan={6} className="py-2.5 px-3 border-r border-slate-700 bg-blue-950 text-blue-200">
-                  2. STOCK &amp; SALES PIPELINE (GROUND VEHICLES)
+                  2. Stock &amp; Sales Pipeline (Ground Vehicles)
                 </th>
                 <th colSpan={4} className="py-2.5 px-3 border-r border-slate-700 bg-slate-900">
-                  3. RTO REGISTRATION TRACKER
+                  3. RTO Registration Tracker
                 </th>
                 <th colSpan={2} className="py-2.5 px-3 border-r border-slate-700 bg-amber-950/80 text-amber-200">
-                  4. TODAY
+                  4. Today
                 </th>
                 <th className="py-2.5 px-3 bg-slate-900">
-                  ACTION
+                  Action
                 </th>
               </tr>
               {/* Sub-Headers */}
-              <tr className="bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200">
+              <tr className="bg-slate-100 text-slate-700 text-xs font-semibold border-b border-slate-200">
                 <th className="py-2 px-2 text-center w-10 border-r border-slate-200">S.No</th>
                 <th className="py-2 px-3 text-left border-r border-slate-200">Dealer Name / Code</th>
                 <th className="py-2 px-3 text-right border-r border-slate-300">Balance (₹)</th>
@@ -901,13 +904,13 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                 <th className="py-2 px-2 border-r border-slate-200 text-blue-700">Tra</th>
                 <th className="py-2 px-2 border-r border-slate-200 text-amber-700">Ret</th>
                 <th className="py-2 px-2 border-r border-slate-200 text-purple-700">Sale</th>
-                <th className="py-2 px-3 border-r border-slate-300 bg-emerald-50 text-emerald-900 font-black">Stock</th>
+                <th className="py-2 px-3 border-r border-slate-300 bg-emerald-50 text-emerald-900 font-bold">Stock</th>
 
                 {/* RTO Registration Columns */}
                 <th className="py-2 px-2 border-r border-slate-200">Open</th>
                 <th className="py-2 px-2 border-r border-slate-200">Sale</th>
                 <th className="py-2 px-2 border-r border-slate-200 text-emerald-700">Reg Done</th>
-                <th className="py-2 px-2 border-r border-slate-300 font-bold text-amber-800">Closing</th>
+                <th className="py-2 px-2 border-r border-slate-300 font-semibold text-amber-800">Closing</th>
 
                 {/* Today Columns */}
                 <th className="py-2 px-2 border-r border-slate-200">Sale</th>
@@ -935,17 +938,17 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                       className="hover:bg-blue-50/40 transition-colors cursor-pointer group"
                     >
                       {/* S.No */}
-                      <td className="py-2.5 px-2 font-mono font-bold text-slate-400 border-r border-slate-100">
+                      <td className="py-2.5 px-2 tabular-nums font-medium text-slate-400 text-xs border-r border-slate-100">
                         {s.sNo}
                       </td>
 
                       {/* Dealer Name */}
                       <td className="py-2.5 px-3 text-left border-r border-slate-100">
-                        <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
+                        <div className="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
                           {s.dealerName}
                         </div>
-                        <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono bg-slate-100 px-1 py-0.2 rounded font-bold text-slate-700">
+                        <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
+                          <span className="tabular-nums bg-slate-100 px-1.5 py-0.5 rounded font-medium text-slate-700">
                             {s.dealerCode}
                           </span>
                           <span>•</span>
@@ -954,8 +957,8 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                       </td>
 
                       {/* Balance (Matches Report.xlsx) */}
-                      <td className="py-2.5 px-3 text-right font-mono font-black border-r border-slate-200 whitespace-nowrap">
-                        <span className={`inline-block px-2 py-0.5 rounded text-xs ${
+                      <td className="py-2.5 px-3 text-right tabular-nums font-bold border-r border-slate-200 whitespace-nowrap">
+                        <span className={`inline-block px-2 py-0.5 rounded text-[13px] ${
                           isDue
                             ? "bg-amber-100 text-amber-900 border border-amber-200/60"
                             : isAdvance
@@ -967,32 +970,32 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                       </td>
 
                       {/* Stock & Sales Columns */}
-                      <td className="py-2.5 px-2 font-mono text-slate-600 border-r border-slate-100">{s.stockSales.openStock || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono text-slate-600 border-r border-slate-100">{s.stockSales.pur || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono font-bold text-blue-700 border-r border-slate-100">{s.stockSales.tra || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono text-amber-700 border-r border-slate-100">{s.stockSales.ret || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono text-purple-700 border-r border-slate-100">{s.stockSales.sale || "—"}</td>
-                      <td className="py-2.5 px-3 font-mono font-black text-emerald-800 bg-emerald-50/50 border-r border-slate-200">
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] text-slate-600 border-r border-slate-100">{s.stockSales.openStock || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] text-slate-600 border-r border-slate-100">{s.stockSales.pur || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] font-semibold text-blue-700 border-r border-slate-100">{s.stockSales.tra || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] text-amber-700 border-r border-slate-100">{s.stockSales.ret || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] text-purple-700 border-r border-slate-100">{s.stockSales.sale || "—"}</td>
+                      <td className="py-2.5 px-3 tabular-nums font-bold text-emerald-800 bg-emerald-50/50 border-r border-slate-200">
                         {s.stockSales.stock}
                       </td>
 
                       {/* Registration Columns */}
-                      <td className="py-2.5 px-2 font-mono text-slate-600 border-r border-slate-100">{s.registration.open || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono text-slate-600 border-r border-slate-100">{s.registration.sale || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono font-bold text-emerald-600 border-r border-slate-100">{s.registration.regDone || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono font-black text-amber-900 border-r border-slate-200">
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] text-slate-600 border-r border-slate-100">{s.registration.open || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] text-slate-600 border-r border-slate-100">{s.registration.sale || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] font-semibold text-emerald-600 border-r border-slate-100">{s.registration.regDone || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums font-bold text-amber-900 border-r border-slate-200">
                         {s.registration.closing}
                       </td>
 
                       {/* Today Columns */}
-                      <td className="py-2.5 px-2 font-mono text-slate-600 border-r border-slate-100">{s.today.sal || "—"}</td>
-                      <td className="py-2.5 px-2 font-mono font-bold text-emerald-600 border-r border-slate-200">{s.today.regDone || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] text-slate-600 border-r border-slate-100">{s.today.sal || "—"}</td>
+                      <td className="py-2.5 px-2 tabular-nums text-[13px] font-semibold text-emerald-600 border-r border-slate-200">{s.today.regDone || "—"}</td>
 
                       {/* Action */}
                       <td className="py-2.5 px-2" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => setSelectedDealerId(s.subDealerId)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-bold text-[11px] rounded-lg border border-blue-200 transition-colors shadow-2xs group-hover:border-blue-600"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-medium text-[13px] rounded-lg border border-blue-200 transition-colors shadow-2xs group-hover:border-blue-600"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View</span>
@@ -1004,30 +1007,30 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               )}
             </tbody>
             {/* Grand Total Row Matching Client's Report.xlsx */}
-            <tfoot className="bg-slate-100 font-black text-slate-900 border-t-2 border-slate-300 text-[11px]">
+            <tfoot className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300 text-[13px]">
               <tr>
-                <td colSpan={2} className="py-3 px-3 text-left font-black uppercase tracking-wider pl-4 border-r border-slate-300">
-                  NETWORK CONSOLIDATED TOTAL ({summaries.length} OUTLETS)
+                <td colSpan={2} className="py-3 px-3 text-left font-bold pl-4 border-r border-slate-300">
+                  Network Consolidated Total ({summaries.length} Outlets)
                 </td>
-                <td className="py-3 px-3 text-right font-mono text-amber-900 border-r border-slate-300 whitespace-nowrap">
+                <td className="py-3 px-3 text-right tabular-nums text-amber-900 border-r border-slate-300 whitespace-nowrap">
                   ₹{masterStats.netBalance.toLocaleString("en-IN")}
                 </td>
-                <td className="py-3 px-2 font-mono border-r border-slate-200">215</td>
-                <td className="py-3 px-2 font-mono border-r border-slate-200">1</td>
-                <td className="py-3 px-2 font-mono text-blue-800 border-r border-slate-200">159</td>
-                <td className="py-3 px-2 font-mono text-amber-800 border-r border-slate-200">15</td>
-                <td className="py-3 px-2 font-mono text-purple-800 border-r border-slate-200">223</td>
-                <td className="py-3 px-3 font-mono text-emerald-900 bg-emerald-100 border-r border-slate-300">
+                <td className="py-3 px-2 tabular-nums border-r border-slate-200">215</td>
+                <td className="py-3 px-2 tabular-nums border-r border-slate-200">1</td>
+                <td className="py-3 px-2 tabular-nums text-blue-800 border-r border-slate-200">159</td>
+                <td className="py-3 px-2 tabular-nums text-amber-800 border-r border-slate-200">15</td>
+                <td className="py-3 px-2 tabular-nums text-purple-800 border-r border-slate-200">223</td>
+                <td className="py-3 px-3 tabular-nums text-emerald-900 bg-emerald-100 border-r border-slate-300">
                   {masterStats.totalStock}
                 </td>
-                <td className="py-3 px-2 font-mono border-r border-slate-200">45</td>
-                <td className="py-3 px-2 font-mono border-r border-slate-200">223</td>
-                <td className="py-3 px-2 font-mono text-emerald-800 border-r border-slate-200">203</td>
-                <td className="py-3 px-2 font-mono text-amber-900 border-r border-slate-300">
+                <td className="py-3 px-2 tabular-nums border-r border-slate-200">45</td>
+                <td className="py-3 px-2 tabular-nums border-r border-slate-200">223</td>
+                <td className="py-3 px-2 tabular-nums text-emerald-800 border-r border-slate-200">203</td>
+                <td className="py-3 px-2 tabular-nums text-amber-900 border-r border-slate-300">
                   {masterStats.totalPendingReg}
                 </td>
-                <td className="py-3 px-2 font-mono border-r border-slate-200">7</td>
-                <td className="py-3 px-2 font-mono text-emerald-800 border-r border-slate-300">27</td>
+                <td className="py-3 px-2 tabular-nums border-r border-slate-200">7</td>
+                <td className="py-3 px-2 tabular-nums text-emerald-800 border-r border-slate-300">27</td>
                 <td className="py-3 px-2"></td>
               </tr>
             </tfoot>
@@ -1037,12 +1040,12 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
       {/* ==================== MODAL 1: RECORD RECEIPT / LOAN PAYOUT ==================== */}
       {isReceiptModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-4 sm:my-8">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
                 <Wallet className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-black text-slate-900 text-base">
+                <h3 className="font-semibold text-slate-900 text-lg">
                   Record Sub-Dealer Payment / Financier Payout
                 </h3>
               </div>
@@ -1054,14 +1057,14 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReceipt} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmitReceipt} className="space-y-4 text-sm">
               {/* Sub-Dealer Selection */}
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Select Sub-Dealer (YBC) *</label>
+                <label className="text-sm font-semibold text-slate-700 block mb-1">Select Sub-Dealer (YBC) *</label>
                 <select
                   value={receiptForm.subDealerId}
                   onChange={(e) => setReceiptForm({ ...receiptForm, subDealerId: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-normal focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                   required
                 >
                   <option value="">-- Choose Sub-Dealer --</option>
@@ -1074,7 +1077,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </div>
 
               {/* Receipt Type */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
                   { id: "FINANCE_PAYOUT", label: "Financier Loan Payout" },
                   { id: "BANK_RECEIPT", label: "Direct Bank RTGS" },
@@ -1084,9 +1087,9 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                     type="button"
                     key={t.id}
                     onClick={() => setReceiptForm({ ...receiptForm, receiptType: t.id as any })}
-                    className={`py-2 px-2 text-center rounded-xl font-bold border transition-colors ${
+                    className={`py-2 px-2 text-center text-[13px] rounded-xl font-medium border transition-colors ${
                       receiptForm.receiptType === t.id
-                        ? "bg-emerald-50 border-emerald-500 text-emerald-900"
+                        ? "bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold"
                         : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                     }`}
                   >
@@ -1096,25 +1099,25 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </div>
 
               {/* Date & Amount */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Receipt Date *</label>
+                  <label className="text-sm font-semibold text-slate-700 block mb-1">Receipt Date *</label>
                   <input
                     type="date"
                     value={receiptForm.date}
                     onChange={(e) => setReceiptForm({ ...receiptForm, date: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-medium"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-normal"
                     required
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Amount Credited (₹) *</label>
+                  <label className="text-sm font-semibold text-slate-700 block mb-1">Amount Credited (₹) *</label>
                   <input
                     type="number"
                     placeholder="e.g. 100000"
                     value={receiptForm.amount}
                     onChange={(e) => setReceiptForm({ ...receiptForm, amount: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-emerald-700"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl tabular-nums font-semibold text-emerald-700"
                     required
                   />
                 </div>
@@ -1122,13 +1125,13 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
               {/* Conditional Fields: Financier or Bank */}
               {receiptForm.receiptType === "FINANCE_PAYOUT" ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">Approved Financier</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Approved Financier</label>
                     <select
                       value={receiptForm.financierName}
                       onChange={(e) => setReceiptForm({ ...receiptForm, financierName: e.target.value })}
-                      className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl"
                     >
                       {DEFAULT_FINANCIERS.map((f) => (
                         <option key={f} value={f}>{f}</option>
@@ -1136,23 +1139,23 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                     </select>
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">Customer Name (End-Buyer)</label>
+                    <label className="text-sm font-semibold text-slate-700 block mb-1">Customer Name (End-Buyer)</label>
                     <input
                       type="text"
                       placeholder="e.g. Adnan Khan"
                       value={receiptForm.customerName}
                       onChange={(e) => setReceiptForm({ ...receiptForm, customerName: e.target.value })}
-                      className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl"
                     />
                   </div>
                 </div>
               ) : receiptForm.receiptType === "BANK_RECEIPT" ? (
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Deposited Into Bank Account</label>
+                  <label className="text-sm font-semibold text-slate-700 block mb-1">Deposited Into Bank Account</label>
                   <select
                     value={receiptForm.bankName}
                     onChange={(e) => setReceiptForm({ ...receiptForm, bankName: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl"
                   >
                     {DEFAULT_BANKS.map((b) => (
                       <option key={b} value={b}>{b}</option>
@@ -1163,25 +1166,25 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
               {/* Reference / UTR */}
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Reference / UTR / Cheque No (Optional)</label>
+                <label className="text-sm font-semibold text-slate-700 block mb-1">Reference / UTR / Cheque No (Optional)</label>
                 <input
                   type="text"
                   placeholder="e.g. RTGS-HDFC-99120 or LT-DISB-44"
                   value={receiptForm.referenceNo}
                   onChange={(e) => setReceiptForm({ ...receiptForm, referenceNo: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-mono"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl tabular-nums"
                 />
               </div>
 
               {/* Notes */}
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Notes / Narration</label>
+                <label className="text-sm font-semibold text-slate-700 block mb-1">Notes / Narration</label>
                 <input
                   type="text"
                   placeholder="e.g. Sub-dealer advance payment received"
                   value={receiptForm.notes}
                   onChange={(e) => setReceiptForm({ ...receiptForm, notes: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl"
                 />
               </div>
 
@@ -1190,13 +1193,13 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                 <button
                   type="button"
                   onClick={() => setIsReceiptModalOpen(false)}
-                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-bold"
+                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-medium text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-xs"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-sm shadow-xs"
                 >
                   Post Receipt (Debit Entry)
                 </button>
@@ -1208,13 +1211,13 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
       {/* ==================== MODAL 2: RECORD SPARES (SSI) / ADJUSTMENT ==================== */}
       {isAdjustmentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-4 sm:my-8">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
                 <Wrench className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-black text-slate-900 text-base">
-                  Record Spares (`SSI`) Bill or Ledger Adjustment
+                <h3 className="font-semibold text-slate-900 text-lg">
+                  Record Spares (SSI) Bill or Ledger Adjustment
                 </h3>
               </div>
               <button
@@ -1225,14 +1228,14 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </button>
             </div>
 
-            <form onSubmit={handleSubmitAdjustment} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmitAdjustment} className="space-y-4 text-sm">
               {/* Sub-Dealer Selection */}
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Select Sub-Dealer (YBC) *</label>
+                <label className="text-sm font-semibold text-slate-700 block mb-1">Select Sub-Dealer (YBC) *</label>
                 <select
                   value={adjustmentForm.subDealerId}
                   onChange={(e) => setAdjustmentForm({ ...adjustmentForm, subDealerId: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-medium"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-normal"
                   required
                 >
                   <option value="">-- Choose Sub-Dealer --</option>
@@ -1245,55 +1248,55 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </div>
 
               {/* Adjustment Nature */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setAdjustmentForm({ ...adjustmentForm, nature: "CREDIT" })}
-                  className={`py-2 px-3 text-center rounded-xl font-bold border transition-colors ${
+                  className={`py-2.5 px-3 text-center text-sm rounded-xl font-semibold border transition-colors ${
                     adjustmentForm.nature === "CREDIT"
                       ? "bg-slate-900 text-white border-slate-900 shadow-xs"
                       : "bg-slate-50 border-slate-200 text-slate-600"
                   }`}
                 >
                   Charge to Dealer (Credit)
-                  <span className="block text-[10px] font-normal opacity-80 mt-0.5">Spares bill, charges (increases due)</span>
+                  <span className="block text-xs font-normal opacity-80 mt-0.5">Spares bill, charges (increases due)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setAdjustmentForm({ ...adjustmentForm, nature: "DEBIT" })}
-                  className={`py-2 px-3 text-center rounded-xl font-bold border transition-colors ${
+                  className={`py-2.5 px-3 text-center text-sm rounded-xl font-semibold border transition-colors ${
                     adjustmentForm.nature === "DEBIT"
                       ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
                       : "bg-slate-50 border-slate-200 text-slate-600"
                   }`}
                 >
                   Credit to Dealer (Debit)
-                  <span className="block text-[10px] font-normal opacity-80 mt-0.5">Incentive, discount (reduces due)</span>
+                  <span className="block text-xs font-normal opacity-80 mt-0.5">Incentive, discount (reduces due)</span>
                 </button>
               </div>
 
               {/* Bill No & Amount */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Bill / Invoice No (SSI No) *</label>
+                  <label className="text-sm font-semibold text-slate-700 block mb-1">Bill / Invoice No (SSI No) *</label>
                   <input
                     type="text"
                     placeholder="e.g. SSI 355"
                     value={adjustmentForm.billNo}
                     onChange={(e) => setAdjustmentForm({ ...adjustmentForm, billNo: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl tabular-nums font-medium"
                     required
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Amount (₹) *</label>
+                  <label className="text-sm font-semibold text-slate-700 block mb-1">Amount (₹) *</label>
                   <input
                     type="number"
                     placeholder="e.g. 13629"
                     value={adjustmentForm.amount}
                     onChange={(e) => setAdjustmentForm({ ...adjustmentForm, amount: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl tabular-nums font-medium"
                     required
                   />
                 </div>
@@ -1301,38 +1304,38 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
               {/* Date */}
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Entry Date *</label>
+                <label className="text-sm font-semibold text-slate-700 block mb-1">Entry Date *</label>
                 <input
                   type="date"
                   value={adjustmentForm.date}
                   onChange={(e) => setAdjustmentForm({ ...adjustmentForm, date: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-medium"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-normal"
                   required
                 />
               </div>
 
               {/* Particular */}
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Particular / Description *</label>
+                <label className="text-sm font-semibold text-slate-700 block mb-1">Particular / Description *</label>
                 <input
                   type="text"
                   placeholder="e.g. SPARES - Yamaha Genuine Parts Consignment"
                   value={adjustmentForm.particular}
                   onChange={(e) => setAdjustmentForm({ ...adjustmentForm, particular: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-medium"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-normal"
                   required
                 />
               </div>
 
               {/* Notes */}
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Notes / Remarks</label>
+                <label className="text-sm font-semibold text-slate-700 block mb-1">Notes / Remarks</label>
                 <input
                   type="text"
                   placeholder="e.g. Monthly consumables delivery via van"
                   value={adjustmentForm.notes}
                   onChange={(e) => setAdjustmentForm({ ...adjustmentForm, notes: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl"
                 />
               </div>
 
@@ -1341,13 +1344,13 @@ export const YbcAccountsLedgerDashboardView: React.FC<
                 <button
                   type="button"
                   onClick={() => setIsAdjustmentModalOpen(false)}
-                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-bold"
+                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-medium text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-slate-900 hover:bg-black text-white rounded-xl font-bold shadow-xs"
+                  className="px-5 py-2 bg-slate-900 hover:bg-black text-white rounded-xl font-medium text-sm shadow-xs"
                 >
                   Post Entry
                 </button>

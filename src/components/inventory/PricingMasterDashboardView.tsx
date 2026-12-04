@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import { VehiclePricingMaster } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import {
   IndianRupee,
   Printer,
@@ -186,16 +187,16 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
       {/* Official Customer Quotation Sheet View (When Triggered) */}
       {showQuotationSheet ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs print:hidden">
             <button
               onClick={() => setShowQuotationSheet(false)}
-              className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 cursor-pointer"
+              className={`px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
             >
               ← Back to Pricing Master
             </button>
             <button
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+              className={`flex items-center gap-2 px-4 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.primary}`}
             >
               <Printer className="w-4 h-4" />
               <span>Print Customer Price List (A4)</span>
@@ -218,18 +219,18 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                   />
                 </div>
               </div>
-              <div className="text-left sm:text-right text-[11px] text-slate-600">
-                <div className="font-black text-slate-900 text-sm">MARUTHI MOTORS YAMAHA</div>
-                <div className="text-blue-700 font-bold">Official Dealership On-Road Price Quotation Sheet</div>
+              <div className="text-left sm:text-right text-xs text-slate-600">
+                <div className="font-bold text-slate-900 text-sm">Maruthi Motors Yamaha</div>
+                <div className="text-blue-700 font-semibold">Official Dealership On-Road Price Quotation Sheet</div>
                 <div className="text-slate-500">Tirupattur • Vaniyambadi • Natrampalli • Kandhili • Ambur</div>
-                <div className="font-mono text-slate-800 font-bold">GSTIN: 33AAACM1234F1Z5 | State: 33 (TN)</div>
+                <div className="tabular-nums text-slate-800 font-semibold">GSTIN: 33AAACM1234F1Z5 | State: 33 (TN)</div>
               </div>
             </div>
 
             {/* Price Matrix Table */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-left text-xs min-w-[900px]">
-                <thead className="bg-slate-100 font-extrabold text-[10.5px] text-slate-700 uppercase">
+            <div className="border border-slate-200 rounded-xl overflow-x-auto">
+              <table className="w-full text-left text-sm min-w-[900px]">
+                <thead className="bg-slate-100 font-semibold text-xs text-slate-700">
                   <tr>
                     <th className="py-2.5 px-3 text-center min-w-[50px]">S.No</th>
                     <th className="py-2.5 px-3">Vehicle Model & Code</th>
@@ -238,35 +239,35 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                     <th className="py-2.5 px-3 text-right">Insurance 1+5 (₹)</th>
                     <th className="py-2.5 px-3 text-right">Accessories (₹)</th>
                     <th className="py-2.5 px-3 text-right">Warranty 5Y (₹)</th>
-                    <th className="py-2.5 px-3 text-right font-black text-emerald-900 bg-emerald-50">On-Road Total (₹)</th>
+                    <th className="py-2.5 px-3 text-right font-bold text-emerald-900 bg-emerald-50">On-Road Total (₹)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {pricingList.map((p, idx) => (
                     <tr key={p.pricingId} className="hover:bg-slate-50/50">
-                      <td className="py-2.5 px-3 text-center font-bold text-slate-400 font-mono">
+                      <td className="py-2.5 px-3 text-center font-medium text-slate-400 tabular-nums text-xs">
                         {idx + 1}
                       </td>
-                      <td className="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">
+                      <td className="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">
                         {p.modelName}
-                        <span className="block text-[10px] text-slate-400 font-mono">{p.modelCode} • {p.vehicleType}</span>
+                        <span className="block text-xs text-slate-400 font-normal tabular-nums">{p.modelCode} • {p.vehicleType}</span>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-800 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-slate-800 whitespace-nowrap">
                         ₹{p.exShowroomPrice.toLocaleString("en-IN")}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-600 whitespace-nowrap">
                         ₹{(p.rtoRoadTax + p.rtoSmartCardPlate).toLocaleString("en-IN")}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-600 whitespace-nowrap">
                         ₹{p.insurance1Plus5.toLocaleString("en-IN")}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-600 whitespace-nowrap">
                         ₹{p.mandatoryAccessories.toLocaleString("en-IN")}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-600 whitespace-nowrap">
                         ₹{p.extendedWarranty5Yr.toLocaleString("en-IN")}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700 bg-emerald-50/60 text-sm whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right tabular-nums font-bold text-emerald-700 bg-emerald-50/60 text-sm whitespace-nowrap">
                         ₹{p.totalOnRoadPrice.toLocaleString("en-IN")}
                       </td>
                     </tr>
@@ -275,7 +276,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
               </table>
             </div>
 
-            <div className="text-[10px] text-slate-500 pt-2 border-t border-slate-200 leading-relaxed">
+            <div className="text-xs text-slate-500 pt-2 border-t border-slate-200 leading-relaxed">
               * Note: Prices are subject to prevailing Tamil Nadu RTO tax notifications and India Yamaha Motor factory revisions. On-Road prices include 1 Year Own Damage + 5 Years Third Party Insurance, Life Time Road Tax, Smart Card RC, HSRP number plates, ISI Helmet, and 5 Years Yamaha Shield Extended Warranty.
             </div>
           </div>
@@ -283,26 +284,26 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
       ) : (
         <>
           {/* Top Header Banner */}
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white px-5 py-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-4 bg-white px-4 py-3.5 sm:px-5 sm:py-4 rounded-xl border border-slate-200 shadow-xs">
             <div className="min-w-0">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">Vehicle Pricing & On-Road Allocation Masters</h1>
+              <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">Vehicle Pricing & On-Road Allocation Masters</h1>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0 self-end md:self-auto">
+            <div className="flex items-center gap-2.5 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0 md:overflow-visible no-scrollbar shrink-0 [&>button]:shrink-0">
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl border border-slate-700 transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                className={`inline-flex items-center gap-1.5 h-9.5 px-3.5 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
                 title="Download Price Master CSV"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <Download className="w-3.5 h-3.5 text-blue-600" />
                 <span>Export CSV</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowQuotationSheet(true)}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs shadow-emerald-600/25 transition-all cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 h-9.5 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-xs shadow-emerald-600/25 transition-all cursor-pointer whitespace-nowrap"
                 title="View Customer Price Quotation Sheet"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -312,51 +313,51 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
           </div>
 
           {/* KPI Summary Cards (Uniform Symmetric Layout) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
+          <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar text-sm">
+            <div className="min-w-[195px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
               <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                 <Bike className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block truncate">Active Yamaha Models</span>
-                <span className="text-base sm:text-lg font-black text-slate-900">{totalModels} Models</span>
+                <span className="text-[13px] font-semibold text-slate-500 block truncate">Active Yamaha Models</span>
+                <span className="text-lg sm:text-xl font-bold text-slate-900">{totalModels} Models</span>
               </div>
             </div>
 
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
+            <div className="min-w-[195px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
               <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
                 <Percent className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block truncate">Statutory GST Rate</span>
+                <span className="text-[13px] font-semibold text-slate-500 block truncate">Statutory GST Rate</span>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-base sm:text-lg font-black text-emerald-900 font-mono">28.00%</span>
-                  <span className="text-[10px] font-bold text-slate-400 font-mono">HSN 8711</span>
+                  <span className="text-lg sm:text-xl font-bold text-emerald-900 tabular-nums">28.00%</span>
+                  <span className="text-xs font-medium text-slate-400 tabular-nums">HSN 8711</span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
+            <div className="min-w-[195px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
               <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl shrink-0">
                 <TrendingUp className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block truncate">Avg Dealer Margin</span>
+                <span className="text-[13px] font-semibold text-slate-500 block truncate">Avg Dealer Margin</span>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-base sm:text-lg font-black text-amber-900 font-mono">₹{avgMargin.toLocaleString("en-IN")}</span>
-                  <span className="text-[10px] font-semibold text-slate-400">/unit</span>
+                  <span className="text-lg sm:text-xl font-bold text-amber-900 tabular-nums">₹{avgMargin.toLocaleString("en-IN")}</span>
+                  <span className="text-xs font-normal text-slate-400">/unit</span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
+            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
               <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block truncate">Sub-Dealer Margin</span>
+                <span className="text-[13px] font-semibold text-slate-500 block truncate">Sub-Dealer Margin</span>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-sm sm:text-base font-black text-indigo-900 font-mono">₹2,500 – ₹4,500</span>
+                  <span className="text-base sm:text-lg font-bold text-indigo-900 tabular-nums">₹2,500 – ₹4,500</span>
                 </div>
               </div>
             </div>
@@ -371,7 +372,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search model name, model code, segment..."
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                className="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
               />
               {searchQuery && (
                 <button
@@ -414,7 +415,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                 <button
                   type="button"
                   onClick={() => setSeriesFilterOpen((prev) => !prev)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
                     selectedCategory !== "ALL"
                       ? "bg-blue-50 text-blue-900 border-blue-400 ring-2 ring-blue-100"
                       : "bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50"
@@ -424,7 +425,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                   <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                   <span>Vehicle Series Filter</span>
                   {selectedCategory !== "ALL" && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-blue-600 text-white leading-tight">
+                    <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-blue-600 text-white leading-tight">
                       1
                     </span>
                   )}
@@ -435,19 +436,19 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                   />
                 </button>
 
-                {/* Floating Popover (Compact, Small Cards, Zero Subtitles) */}
+                {/* Floating Popover */}
                 {seriesFilterOpen && (
-                  <div className="absolute right-0 top-full mt-2 z-40 w-56 sm:w-60 bg-white rounded-xl shadow-xl border border-slate-200 p-2.5 space-y-2 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="fixed inset-x-3 top-20 max-h-[75dvh] overflow-y-auto sm:inset-x-auto sm:max-h-none sm:overflow-visible sm:absolute sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-60 bg-white rounded-xl shadow-xl border border-slate-200 p-2.5 space-y-2 animate-in fade-in zoom-in-95 duration-150">
                     <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                       <div className="flex items-center gap-1.5">
                         <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
-                        <span className="text-xs font-bold text-slate-900">Vehicle Series</span>
+                        <span className="text-sm font-semibold text-slate-900">Vehicle Series</span>
                       </div>
                       {selectedCategory !== "ALL" && (
                         <button
                           type="button"
                           onClick={() => setSelectedCategory("ALL")}
-                          className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          className="text-xs font-medium text-rose-600 hover:underline cursor-pointer"
                         >
                           Reset
                         </button>
@@ -469,15 +470,15 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                               setSelectedCategory(seg.id);
                               setSeriesFilterOpen(false);
                             }}
-                            className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer border transition-all ${
+                            className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] cursor-pointer border transition-all ${
                               isSelected
-                                ? "bg-blue-50 border-blue-400 text-blue-900 font-bold"
+                                ? "bg-blue-50 border-blue-400 text-blue-900 font-semibold"
                                 : "bg-slate-50/60 hover:bg-slate-100 border-slate-200 text-slate-700 font-medium"
                             }`}
                           >
                             <span className="leading-tight">{seg.label}</span>
                             <div className="flex items-center gap-1.5">
-                              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-white border border-slate-200 text-slate-600">
+                              <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-white border border-slate-200 text-slate-600">
                                 {seg.count}
                               </span>
                               {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
@@ -488,13 +489,13 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                     </div>
 
                     <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-slate-400">
                         {filteredList.length} models
                       </span>
                       <button
                         type="button"
                         onClick={() => setSeriesFilterOpen(false)}
-                        className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] cursor-pointer shadow-2xs"
+                        className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs cursor-pointer shadow-2xs"
                       >
                         Done
                       </button>
@@ -508,15 +509,15 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
           {/* Pricing Allocation Master Table (Clean, Aligned, Zero-Wrapping) */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <IndianRupee className="w-4 h-4 text-emerald-600" />
                 <span>Configured Model Pricing & Tax Allocations ({filteredList.length})</span>
               </h3>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[1100px] border-collapse">
-                <thead className="bg-slate-50 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+              <table className="w-full text-left text-sm min-w-[1140px] border-collapse">
+                <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                   <tr>
                     <th className="py-3 px-3.5 text-center min-w-[55px] whitespace-nowrap">S.No</th>
                     <th className="py-3 px-4 min-w-[220px] whitespace-nowrap">Model & Variant</th>
@@ -526,7 +527,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                     <th className="py-3 px-3.5 text-right min-w-[110px] whitespace-nowrap">Insurance 1+5</th>
                     <th className="py-3 px-3.5 text-right min-w-[110px] whitespace-nowrap">Kit & Fitments</th>
                     <th className="py-3 px-3.5 text-right min-w-[100px] whitespace-nowrap">Warranty 5Y</th>
-                    <th className="py-3 px-4 text-right min-w-[135px] whitespace-nowrap font-black text-emerald-900 bg-emerald-50/90 border-x border-emerald-100">
+                    <th className="py-3 px-4 text-right min-w-[135px] whitespace-nowrap font-bold text-emerald-900 bg-emerald-50/90 border-x border-emerald-100">
                       On-Road Total
                     </th>
                     <th className="py-3 px-3.5 text-right min-w-[115px] whitespace-nowrap">Sub-Dealer Rate</th>
@@ -536,53 +537,53 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                 <tbody className="divide-y divide-slate-100">
                   {paginatedList.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="py-8 text-center text-slate-400 text-xs font-medium">
+                      <td colSpan={11} className="py-8 text-center text-slate-400 text-sm font-medium">
                         No models match the selected series or search filter.
                       </td>
                     </tr>
                   ) : (
                     paginatedList.map((p, index) => (
                       <tr key={p.pricingId} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3.5 px-3.5 text-center font-bold text-slate-400 whitespace-nowrap font-mono">
+                        <td className="py-3.5 px-3.5 text-center font-medium text-slate-400 whitespace-nowrap tabular-nums text-xs">
                           {startIndex + index + 1}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="font-bold text-slate-900">{p.modelName}</div>
-                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                            {p.modelCode} • <span className="text-blue-600 font-semibold">{p.vehicleType}</span>
+                          <div className="font-semibold text-slate-900">{p.modelName}</div>
+                          <div className="text-xs tabular-nums text-slate-500 mt-0.5">
+                            {p.modelCode} • <span className="text-blue-600 font-medium">{p.vehicleType}</span>
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-3.5 text-right font-mono text-slate-600 whitespace-nowrap font-medium">
+                        <td className="py-3.5 px-3.5 text-right tabular-nums text-slate-600 whitespace-nowrap font-medium">
                           ₹{p.oemPurchaseCost.toLocaleString("en-IN")}
                         </td>
 
                         <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
-                          <div className="font-mono font-bold text-slate-900">₹{p.exShowroomPrice.toLocaleString("en-IN")}</div>
-                          <span className="block text-[9.5px] text-slate-400 font-mono">Base: ₹{p.exShowroomBase.toLocaleString("en-IN")}</span>
+                          <div className="tabular-nums font-semibold text-slate-900">₹{p.exShowroomPrice.toLocaleString("en-IN")}</div>
+                          <span className="block text-xs text-slate-400 tabular-nums">Base: ₹{p.exShowroomBase.toLocaleString("en-IN")}</span>
                         </td>
 
-                        <td className="py-3.5 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                           ₹{(p.rtoRoadTax + p.rtoSmartCardPlate).toLocaleString("en-IN")}
                         </td>
 
-                        <td className="py-3.5 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                           ₹{p.insurance1Plus5.toLocaleString("en-IN")}
                         </td>
 
-                        <td className="py-3.5 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                           ₹{p.mandatoryAccessories.toLocaleString("en-IN")}
                         </td>
 
-                        <td className="py-3.5 px-3.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                           ₹{p.extendedWarranty5Yr.toLocaleString("en-IN")}
                         </td>
 
-                        <td className="py-3.5 px-4 text-right font-mono font-black text-emerald-700 bg-emerald-50/50 border-x border-emerald-100/70 text-sm whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right tabular-nums font-bold text-emerald-700 bg-emerald-50/50 border-x border-emerald-100/70 text-sm whitespace-nowrap">
                           ₹{p.totalOnRoadPrice.toLocaleString("en-IN")}
                         </td>
 
-                        <td className="py-3.5 px-3.5 text-right font-mono font-semibold text-indigo-700 whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right tabular-nums font-semibold text-indigo-700 whitespace-nowrap">
                           ₹{p.subDealerWholesaleRate.toLocaleString("en-IN")}
                         </td>
 
@@ -591,9 +592,9 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                             <button
                               type="button"
                               onClick={() => setEditingPricing({ ...p })}
-                              className="inline-flex items-center justify-center gap-1.5 h-7 px-3 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-bold rounded-lg border border-blue-200 hover:border-blue-600 transition-all cursor-pointer shadow-2xs group"
+                              className="inline-flex items-center justify-center gap-1.5 h-8 px-3 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-[13px] font-medium rounded-lg border border-blue-200 hover:border-blue-600 transition-all cursor-pointer shadow-2xs group"
                             >
-                              <Edit3 className="w-3 h-3 text-blue-600 group-hover:text-white transition-colors" />
+                              <Edit3 className="w-3.5 h-3.5 text-blue-600 group-hover:text-white transition-colors" />
                               <span>Edit</span>
                             </button>
                           </div>
@@ -606,24 +607,24 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
             </div>
 
             {/* Pagination Controls Matching MMC System Pattern */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+            <div className="p-4 border-t border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-slate-600">
               {/* Left: Total counts & Page size selector */}
               <div className="flex items-center gap-3">
                 <span>
-                  Showing <span className="font-bold text-slate-900">{totalItems > 0 ? startIndex + 1 : 0}</span> to{" "}
-                  <span className="font-bold text-slate-900">{endIndex}</span> of{" "}
-                  <span className="font-bold text-slate-900">{totalItems}</span> models
+                  Showing <span className="font-semibold text-slate-900">{totalItems > 0 ? startIndex + 1 : 0}</span> to{" "}
+                  <span className="font-semibold text-slate-900">{endIndex}</span> of{" "}
+                  <span className="font-semibold text-slate-900">{totalItems}</span> models
                 </span>
 
                 <div className="flex items-center gap-1.5 border-l border-slate-300 pl-3">
-                  <span className="text-[11px] text-slate-400">Rows:</span>
+                  <span className="text-xs text-slate-500">Rows:</span>
                   <select
                     value={pageSize}
                     onChange={(e) => {
                       setPageSize(Number(e.target.value));
                       setCurrentPage(1);
                     }}
-                    className="bg-white border border-slate-300 text-slate-800 font-bold rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                    className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                   >
                     <option value={5}>5</option>
                     <option value={10}>10</option>
@@ -638,7 +639,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safeCurrentPage <= 1}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Prev</span>
@@ -650,7 +651,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                       key={pageNum}
                       type="button"
                       onClick={() => setCurrentPage(pageNum)}
-                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         safeCurrentPage === pageNum
                           ? "bg-blue-600 text-white shadow-xs"
                           : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -665,7 +666,7 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={safeCurrentPage >= totalPages}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <span>Next</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -676,33 +677,33 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
 
           {/* Edit Pricing Allocation Modal */}
           {editingPricing && (
-            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-              <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto backdrop-blur-xs">
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full p-4 sm:p-6 space-y-5 max-h-[92dvh] overflow-y-auto my-auto animate-in fade-in zoom-in-95 duration-150">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <IndianRupee className="w-5 h-5 text-emerald-600" />
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-lg font-semibold text-slate-900">
                         Edit Price Allocation: {editingPricing.modelName}
                       </h3>
-                      <span className="text-[11px] text-slate-400 font-mono">
+                      <span className="text-xs text-slate-500 tabular-nums">
                         Model Code: {editingPricing.modelCode} | Segment: {editingPricing.vehicleType}
                       </span>
                     </div>
                   </div>
                   <button
                     onClick={() => setEditingPricing(null)}
-                    className="text-xs font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="text-sm font-semibold text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     ✕
                   </button>
                 </div>
 
                 <form onSubmit={handleSaveEdit} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                        Ex-Showroom Taxable Base (₹):
+                      <label className="text-sm font-semibold text-slate-700 block mb-1">
+                        Ex-Showroom Taxable Base (₹)
                       </label>
                       <input
                         type="number"
@@ -713,17 +714,17 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                             exShowroomBase: Number(e.target.value),
                           })
                         }
-                        className="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                        className="w-full text-sm tabular-nums font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                         required
                       />
-                      <span className="text-[10.5px] text-slate-400 block mt-0.5">
-                        GST 28% Auto: <strong className="font-mono text-slate-700">₹{Math.round(editingPricing.exShowroomBase * 0.28).toLocaleString("en-IN")}</strong>
+                      <span className="text-xs text-slate-500 block mt-1">
+                        GST 28% Auto: <strong className="tabular-nums text-slate-700">₹{Math.round(editingPricing.exShowroomBase * 0.28).toLocaleString("en-IN")}</strong>
                       </span>
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                        TN RTO Life Time Road Tax (LTT) (₹):
+                      <label className="text-sm font-semibold text-slate-700 block mb-1">
+                        TN RTO Life Time Road Tax (LTT) (₹)
                       </label>
                       <input
                         type="number"
@@ -734,14 +735,14 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                             rtoRoadTax: Number(e.target.value),
                           })
                         }
-                        className="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                        className="w-full text-sm tabular-nums font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                        Insurance 1+5 Yrs Comprehensive (₹):
+                      <label className="text-sm font-semibold text-slate-700 block mb-1">
+                        Insurance 1+5 Yrs Comprehensive (₹)
                       </label>
                       <input
                         type="number"
@@ -752,14 +753,14 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                             insurance1Plus5: Number(e.target.value),
                           })
                         }
-                        className="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                        className="w-full text-sm tabular-nums font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                        Mandatory Accessories & Helmet (₹):
+                      <label className="text-sm font-semibold text-slate-700 block mb-1">
+                        Mandatory Accessories & Helmet (₹)
                       </label>
                       <input
                         type="number"
@@ -770,14 +771,14 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                             mandatoryAccessories: Number(e.target.value),
                           })
                         }
-                        className="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                        className="w-full text-sm tabular-nums font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                        Yamaha Shield Extended Warranty (₹):
+                      <label className="text-sm font-semibold text-slate-700 block mb-1">
+                        Yamaha Shield Extended Warranty (₹)
                       </label>
                       <input
                         type="number"
@@ -788,14 +789,14 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                             extendedWarranty5Yr: Number(e.target.value),
                           })
                         }
-                        className="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                        className="w-full text-sm tabular-nums font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                        Sub-Dealer Wholesale Rate (₹):
+                      <label className="text-sm font-semibold text-slate-700 block mb-1">
+                        Sub-Dealer Wholesale Rate (₹)
                       </label>
                       <input
                         type="number"
@@ -806,24 +807,24 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                             subDealerWholesaleRate: Number(e.target.value),
                           })
                         }
-                        className="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                        className="w-full text-sm tabular-nums font-medium bg-slate-50 border border-slate-300 rounded-xl p-2.5"
                         required
                       />
                     </div>
                   </div>
 
                   {/* Real-time Calculation Summary */}
-                  <div className="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-center justify-between text-xs">
+                  <div className="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-center justify-between text-sm">
                     <div>
-                      <span className="font-bold text-emerald-950 block">Calculated Ex-Showroom:</span>
-                      <span className="font-mono text-emerald-800">
+                      <span className="font-semibold text-emerald-950 block">Calculated Ex-Showroom</span>
+                      <span className="tabular-nums text-emerald-800">
                         ₹{(editingPricing.exShowroomBase + Math.round(editingPricing.exShowroomBase * 0.28)).toLocaleString("en-IN")}
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <span className="font-bold text-emerald-950 block">Net On-Road Price:</span>
-                      <span className="font-mono text-base font-black text-emerald-700">
+                      <span className="font-semibold text-emerald-950 block">Net On-Road Price</span>
+                      <span className="tabular-nums text-lg font-bold text-emerald-700">
                         ₹{(
                           editingPricing.exShowroomBase +
                           Math.round(editingPricing.exShowroomBase * 0.28) +
@@ -841,13 +842,13 @@ export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProp
                     <button
                       type="button"
                       onClick={() => setEditingPricing(null)}
-                      className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 cursor-pointer"
+                      className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs shadow-emerald-600/30 cursor-pointer"
+                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-xs shadow-emerald-600/30 cursor-pointer"
                     >
                       Save Pricing Allocation
                     </button>

@@ -171,7 +171,7 @@ export const ModelMasterModal: React.FC<ModelMasterModalProps> = ({
                     type="text"
                     value={modelCode}
                     onChange={(e) => setModelCode(e.target.value)}
-                    className="w-full text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl p-2.5"
+                    className="w-full text-xs tabular-nums font-bold bg-white border border-slate-300 rounded-xl p-2.5"
                     placeholder="e.g. B891"
                   />
                 </div>
@@ -282,7 +282,7 @@ export const ModelMasterModal: React.FC<ModelMasterModalProps> = ({
                 <div className="flex justify-between items-start">
                   <div>
                     <h4 className="font-bold text-slate-900 text-sm">{m.modelName}</h4>
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 mt-0.5">
+                    <div className="flex items-center gap-2 text-[11px] tabular-nums text-slate-500 mt-0.5">
                       <span className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold text-blue-700">
                         {m.modelCode}
                       </span>
@@ -299,13 +299,13 @@ export const ModelMasterModal: React.FC<ModelMasterModalProps> = ({
                 <div className="grid grid-cols-2 gap-2 text-xs bg-white p-2.5 rounded-xl border border-slate-200/60">
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase">Purchase Rate:</span>
-                    <div className="font-mono font-bold text-slate-800">
+                    <div className="tabular-nums font-bold text-slate-800">
                       ₹{m.purchaseRate?.toLocaleString("en-IN")}
                     </div>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase">Standard Sales Rate:</span>
-                    <div className="font-mono font-bold text-emerald-700">
+                    <div className="tabular-nums font-bold text-emerald-700">
                       ₹{m.salesRate?.toLocaleString("en-IN")}
                     </div>
                   </div>

@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { StockMovement } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import {
   History,
   Download,
@@ -224,28 +225,24 @@ export const MovementAuditDashboardView: React.FC = () => {
   }, [typeFilter]);
 
   return (
-    <div className="space-y-3 animate-fadeIn">
+    <div className="space-y-3 animate-fadeIn font-sans">
       {/* Top Header Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-              Stock Movement Audit Ledger
-            </h1>
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full border border-blue-200/60 uppercase">
-              Immutable Audit Trail
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Real-time chronological log of manufacturer inwards, branch transfers, customer deliveries, and stock adjustments.
-          </p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">
+            Stock Movement Audit Ledger
+          </h1>
+          <span className="text-xs font-medium px-2.5 py-0.5 bg-blue-50 text-blue-700 rounded-full border border-blue-200/60">
+            Immutable Audit Trail
+          </span>
         </div>
 
         <button
+          type="button"
           onClick={handleExport}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors shrink-0"
+          className={`w-full sm:w-auto justify-center flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl shrink-0 ${BUTTON_VARIANTS.secondary}`}
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-4 h-4 text-blue-600" />
           <span>Export CSV</span>
         </button>
       </div>
@@ -255,14 +252,14 @@ export const MovementAuditDashboardView: React.FC = () => {
         {/* Row 1: Search & Filter Dropdowns */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
           {/* Search Input - Full Breathing Room */}
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by Chassis No (VIN), Reference Document, Operator..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+              className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
             />
             {searchTerm && (
               <button
@@ -275,14 +272,14 @@ export const MovementAuditDashboardView: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-col min-[400px]:flex-row items-stretch min-[400px]:items-center gap-2 w-full sm:w-auto shrink-0">
             {/* Filter 1: Date Range Filter */}
             <div className="relative flex items-center">
               <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
               <select
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
-                className="pl-7 pr-6 py-1.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-2xs"
+                className="w-full min-[400px]:w-auto pl-8 pr-6 py-2 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-2xs"
               >
                 <option value="ALL">All Time</option>
                 <option value="TODAY">Today</option>
@@ -296,7 +293,7 @@ export const MovementAuditDashboardView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen((prev) => !prev)}
-                className={`inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs min-w-[175px] select-none ${
+                className={`w-full min-[400px]:w-auto min-[400px]:min-w-[175px] inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all shadow-2xs select-none ${
                   isDropdownOpen
                     ? "bg-white border-2 border-blue-500 ring-2 ring-blue-500/20 text-slate-900"
                     : "bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700"
@@ -315,10 +312,10 @@ export const MovementAuditDashboardView: React.FC = () => {
 
               {/* Floating Dropdown Menu Card with Perfect Alignment */}
               {isDropdownOpen && (
-                <div className="absolute right-0 mt-1.5 w-76 sm:w-84 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 animate-fadeIn space-y-1">
-                  <div className="px-3 py-1.5 border-b border-slate-100 flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <div className="fixed inset-x-3 top-20 max-h-[75dvh] overflow-y-auto sm:inset-x-auto sm:max-h-none sm:overflow-visible sm:absolute sm:right-0 sm:top-full sm:mt-1.5 sm:w-84 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 animate-fadeIn space-y-1">
+                  <div className="px-3 py-1.5 border-b border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
                     <span>Filter by Event Type</span>
-                    <span className="font-mono text-slate-400">{EVENT_TYPE_OPTIONS.length} Options</span>
+                    <span className="tabular-nums text-slate-400">{EVENT_TYPE_OPTIONS.length} Options</span>
                   </div>
 
                   <div className="py-0.5 space-y-1">
@@ -332,9 +329,9 @@ export const MovementAuditDashboardView: React.FC = () => {
                             setTypeFilter(opt.value);
                             setIsDropdownOpen(false);
                           }}
-                          className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl text-xs transition-all text-left ${
+                          className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl text-[13px] transition-all text-left ${
                             isSelected
-                              ? "bg-blue-50 text-blue-900 font-bold border border-blue-200/80 shadow-2xs"
+                              ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200/80 shadow-2xs"
                               : "hover:bg-slate-50 text-slate-700 font-medium border border-transparent"
                           }`}
                         >
@@ -342,7 +339,7 @@ export const MovementAuditDashboardView: React.FC = () => {
                           <div className="flex items-center gap-2 min-w-0">
                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${opt.dotColor}`} />
                             <span
-                              className={`font-mono text-[10px] font-bold px-1.5 py-0.2 rounded border shrink-0 ${opt.badgeBg} ${opt.badgeText} ${opt.badgeBorder}`}
+                              className={`text-xs font-semibold px-1.5 py-0.5 rounded border shrink-0 tabular-nums ${opt.badgeBg} ${opt.badgeText} ${opt.badgeBorder}`}
                             >
                               {opt.code}
                             </span>
@@ -350,7 +347,7 @@ export const MovementAuditDashboardView: React.FC = () => {
 
                           {/* Right Column: Clean Description & Checkmark */}
                           <div className="flex items-center gap-2 shrink-0 ml-auto">
-                            <span className="text-[11px] text-slate-500 font-medium">
+                            <span className="text-xs text-slate-500 font-normal">
                               {opt.description}
                             </span>
                             <div className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
@@ -369,8 +366,8 @@ export const MovementAuditDashboardView: React.FC = () => {
 
         {/* Row 2: Compact Quick Filter Chips & Reset */}
         <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+            <span className="text-xs font-medium text-slate-500 mr-1">
               Quick Filter:
             </span>
 
@@ -391,15 +388,15 @@ export const MovementAuditDashboardView: React.FC = () => {
                   key={chip.value}
                   type="button"
                   onClick={() => setTypeFilter(chip.value)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     isActive
-                      ? "bg-blue-600 text-white shadow-2xs font-bold"
-                      : "bg-slate-100 hover:bg-slate-200/80 text-slate-600 border border-slate-200/70"
+                      ? "bg-blue-600 text-white shadow-2xs font-semibold"
+                      : "bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200/70"
                   }`}
                 >
                   <span>{chip.label}</span>
                   <span
-                    className={`font-mono text-[9px] px-1 py-0.2 rounded ${
+                    className={`text-xs px-1.5 py-0.2 rounded tabular-nums ${
                       isActive ? "bg-blue-700 text-white" : "bg-white text-slate-700 border border-slate-200"
                     }`}
                   >
@@ -415,7 +412,7 @@ export const MovementAuditDashboardView: React.FC = () => {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset Filters</span>
@@ -427,23 +424,23 @@ export const MovementAuditDashboardView: React.FC = () => {
       {/* Ledger Table with Pagination Card */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {/* Header Summary */}
-        <div className="p-3.5 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500 bg-slate-50/50">
-          <span className="font-bold text-slate-800">
-            Showing <span className="text-blue-600 font-extrabold">{totalItems > 0 ? startIndex + 1 : 0}</span> to{" "}
-            <span className="text-blue-600 font-extrabold">{endIndex}</span> of{" "}
-            <span className="text-slate-900 font-extrabold">{totalItems}</span> logged stock events
+        <div className="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 bg-slate-50/50">
+          <span className="font-medium text-slate-700">
+            Showing <span className="text-blue-600 font-semibold">{totalItems > 0 ? startIndex + 1 : 0}</span> to{" "}
+            <span className="text-blue-600 font-semibold">{endIndex}</span> of{" "}
+            <span className="text-slate-900 font-semibold">{totalItems}</span> logged stock events
           </span>
-          <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200/60 uppercase tracking-wide">
+          <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200/60">
             Dealership Movement Log
           </span>
         </div>
 
         {/* Scrollable Table Area */}
-        <div className="w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          <table className="w-full text-center text-xs">
-            <thead className="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[820px] text-center text-sm">
+            <thead className="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-600">
               <tr>
-                <th className="py-3 px-2 text-center whitespace-nowrap align-middle w-10 font-bold text-slate-600 uppercase">
+                <th className="py-3 px-2 text-center whitespace-nowrap align-middle w-10 font-semibold text-slate-600">
                   S.No
                 </th>
                 <th className="py-3 px-2.5 text-center whitespace-nowrap align-middle">Event Type</th>
@@ -455,15 +452,15 @@ export const MovementAuditDashboardView: React.FC = () => {
                 <th className="py-3 px-2.5 text-center whitespace-nowrap align-middle">Timestamp</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+            <tbody className="divide-y divide-slate-100 text-[13px]">
               {paginatedMovements.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400 font-sans">
+                  <td colSpan={8} className="py-12 text-center text-slate-400 text-sm">
                     <Filter className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                     <div>No matching stock movement events found.</div>
                     <button
                       onClick={handleResetFilters}
-                      className="mt-2 text-xs font-bold text-blue-600 hover:underline"
+                      className="mt-2 text-sm font-medium text-blue-600 hover:underline"
                     >
                       Clear all filters
                     </button>
@@ -479,14 +476,14 @@ export const MovementAuditDashboardView: React.FC = () => {
                   return (
                     <tr key={m.movementId} className="hover:bg-blue-50/30 transition-colors">
                       {/* S.No */}
-                      <td className="py-3 px-2 text-center whitespace-nowrap font-mono font-bold text-slate-500 text-xs align-middle">
+                      <td className="py-3 px-2 text-center whitespace-nowrap font-medium tabular-nums text-slate-500 text-xs align-middle">
                         {startIndex + idx + 1}
                       </td>
 
                       {/* Event Type */}
                       <td className="py-3 px-2.5 text-center whitespace-nowrap align-middle">
                         <span
-                          className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-bold tracking-wide uppercase shadow-2xs ${
+                          className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-semibold shadow-2xs ${
                             isPurchase
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : isSale
@@ -512,20 +509,20 @@ export const MovementAuditDashboardView: React.FC = () => {
                       </td>
 
                       {/* Chassis Number */}
-                      <td className="py-3 px-2.5 text-center whitespace-nowrap font-mono align-middle">
-                        <span className="font-bold text-slate-900 bg-slate-50 border border-slate-200/80 px-2 py-0.5 rounded-lg inline-flex items-center justify-center text-xs">
+                      <td className="py-3 px-2.5 text-center whitespace-nowrap align-middle">
+                        <span className="font-semibold text-slate-900 bg-slate-50 border border-slate-200/80 px-2.5 py-0.5 rounded-lg inline-flex items-center justify-center text-[13px] tabular-nums tracking-wide">
                           {m.chassisNumber}
                         </span>
                       </td>
 
                       {/* Movement Trail */}
-                      <td className="py-3 px-2.5 text-center align-middle font-sans text-xs whitespace-nowrap">
-                        <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
-                          <span className="font-semibold text-slate-700">
+                      <td className="py-3 px-2.5 text-center align-middle text-[13px] whitespace-nowrap">
+                        <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 bg-slate-50 border border-slate-200 rounded-lg text-[13px]">
+                          <span className="font-medium text-slate-700">
                             {m.fromBranchName || "Factory Inward"}
                           </span>
                           <ArrowRight className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                          <span className="font-bold text-slate-900">
+                          <span className="font-semibold text-slate-900">
                             {m.toBranchName || "Customer Delivery"}
                           </span>
                         </div>
@@ -533,26 +530,26 @@ export const MovementAuditDashboardView: React.FC = () => {
 
                       {/* Reference Document */}
                       <td className="py-3 px-2.5 text-center whitespace-nowrap align-middle">
-                        <span className="font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-lg text-xs inline-flex items-center justify-center">
+                        <span className="font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-lg text-[13px] tabular-nums inline-flex items-center justify-center">
                           {m.referenceId}
                         </span>
                       </td>
 
                       {/* Notes / Reason */}
-                      <td className="py-3 px-2.5 text-center align-middle font-sans text-xs text-slate-600 max-w-xs truncate">
+                      <td className="py-3 px-2.5 text-center align-middle text-sm text-slate-600 max-w-xs truncate">
                         {m.notes || "—"}
                       </td>
 
                       {/* Operator */}
-                      <td className="py-3 px-2.5 text-center whitespace-nowrap align-middle font-sans text-xs">
+                      <td className="py-3 px-2.5 text-center whitespace-nowrap align-middle text-[13px]">
                         <span className="font-medium text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md inline-flex items-center justify-center text-center">
                           {m.createdBy}
                         </span>
                       </td>
 
                       {/* Timestamp */}
-                      <td className="py-3 px-2.5 text-center whitespace-nowrap align-middle font-mono text-[11px] text-slate-500">
-                        <span className="font-mono text-[11px] font-semibold text-slate-600 bg-slate-50/80 border border-slate-200/80 px-2 py-0.5 rounded-lg inline-flex items-center justify-center">
+                      <td className="py-3 px-2.5 text-center whitespace-nowrap align-middle text-xs text-slate-500">
+                        <span className="text-xs font-medium tabular-nums text-slate-600 bg-slate-50/80 border border-slate-200/80 px-2 py-0.5 rounded-lg inline-flex items-center justify-center">
                           {m.movementDate ? m.movementDate.replace("T", " ").slice(0, 19) : "—"}
                         </span>
                       </td>
@@ -565,24 +562,24 @@ export const MovementAuditDashboardView: React.FC = () => {
         </div>
 
         {/* Enhanced Interactive Pagination Bar */}
-        <div className="p-3.5 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+        <div className="p-3.5 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-slate-600">
           {/* Left: Total counts & Rows per page selector */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
             <span>
-              Showing <strong className="font-bold text-slate-900">{totalItems > 0 ? startIndex + 1 : 0}</strong> to{" "}
-              <strong className="font-bold text-slate-900">{endIndex}</strong> of{" "}
-              <strong className="font-bold text-slate-900">{totalItems}</strong> events
+              Showing <strong className="font-semibold text-slate-900">{totalItems > 0 ? startIndex + 1 : 0}</strong> to{" "}
+              <strong className="font-semibold text-slate-900">{endIndex}</strong> of{" "}
+              <strong className="font-semibold text-slate-900">{totalItems}</strong> events
             </span>
 
             <div className="flex items-center gap-1.5 border-l border-slate-300 pl-3">
-              <span className="text-[11px] text-slate-400 font-semibold">Rows:</span>
+              <span className="text-xs text-slate-500 font-medium">Rows:</span>
               <select
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white border border-slate-300 text-slate-800 font-bold rounded-lg px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
+                className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -593,11 +590,11 @@ export const MovementAuditDashboardView: React.FC = () => {
           </div>
 
           {/* Right: Prev / Page Numbers / Next */}
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-center gap-1">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={safeCurrentPage <= 1}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-xs"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-[13px]"
               title="Previous Page"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -616,7 +613,7 @@ export const MovementAuditDashboardView: React.FC = () => {
                     <button
                       key={pageNum}
                       onClick={() => setCurrentPage(pageNum)}
-                      className={`w-6.5 h-6.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                         safeCurrentPage === pageNum
                           ? "bg-blue-600 text-white shadow-xs"
                           : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -642,7 +639,7 @@ export const MovementAuditDashboardView: React.FC = () => {
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={safeCurrentPage >= totalPages}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-xs"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs text-[13px]"
               title="Next Page"
             >
               <span>Next</span>

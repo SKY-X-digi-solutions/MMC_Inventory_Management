@@ -1,21 +1,21 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
-  Layers,
+  Warehouse,
   UploadCloud,
   FileSpreadsheet,
   ArrowRightLeft,
   ReceiptText,
   Landmark,
+  IndianRupee,
   Bike,
   History,
-  ChevronLeft,
-  ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
-  IndianRupee,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 
 export type ActiveTab =
@@ -35,6 +35,27 @@ interface SidebarProps {
   inTransitCount?: number;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
+  mobileReturnFocusRef?: React.RefObject<HTMLButtonElement | null>;
+}
+
+interface SidebarMenuItem {
+  id: ActiveTab;
+  label: string;
+  icon: LucideIcon;
+  badge: string | null;
+  badgeTone?: "blue" | "emerald";
+  countBadge?: number;
+}
+
+interface TooltipState {
+  targetId: string;
+  label: string;
+  badge?: string | null;
+  badgeTone?: "blue" | "emerald";
+  top: number;
+  left: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -43,220 +64,565 @@ export const Sidebar: React.FC<SidebarProps> = ({
   inTransitCount = 0,
   isCollapsed = false,
   onToggleCollapse,
+  isMobileOpen = false,
+  onCloseMobile,
+  mobileReturnFocusRef,
 }) => {
-  const menuItems = [
+  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const asideRef = useRef<HTMLElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const mobileCloseBtnRef = useRef<HTMLButtonElement>(null);
+  const wasMobileOpenRef = useRef(false);
+  const onCloseMobileRef = useRef(onCloseMobile);
+
+  useEffect(() => {
+    onCloseMobileRef.current = onCloseMobile;
+  }, [onCloseMobile]);
+
+  const menuItems: SidebarMenuItem[] = [
     {
-      id: "stock-yard" as ActiveTab,
+      id: "stock-yard",
       label: "Stock Yard (Current Stock)",
-      icon: Layers,
+      icon: Warehouse,
       badge: null,
     },
     {
-      id: "inward-upload" as ActiveTab,
+      id: "inward-upload",
       label: "Bulk Inward Invoices",
       icon: UploadCloud,
       badge: null,
     },
     {
-      id: "purchase-voucher" as ActiveTab,
+      id: "purchase-voucher",
       label: "Purchase Vouchers",
       icon: FileSpreadsheet,
       badge: null,
     },
     {
-      id: "transfers" as ActiveTab,
+      id: "transfers",
       label: "Stock Transfers",
       icon: ArrowRightLeft,
       badge: inTransitCount > 0 ? `${inTransitCount} In Transit` : null,
-      badgeColor: "bg-blue-100 text-blue-700",
+      badgeTone: "blue",
+      countBadge: inTransitCount > 0 ? inTransitCount : undefined,
     },
     {
-      id: "sales-invoicing" as ActiveTab,
+      id: "sales-invoicing",
       label: "Sales & Gate Pass",
       icon: ReceiptText,
       badge: null,
     },
     {
-      id: "ybc-ledger" as ActiveTab,
+      id: "ybc-ledger",
       label: "YBC & Sub-Dealer Accounts",
       icon: Landmark,
       badge: "Ledger",
-      badgeColor: "bg-emerald-100 text-emerald-800",
+      badgeTone: "emerald",
     },
     {
-      id: "pricing-master" as ActiveTab,
+      id: "pricing-master",
       label: "Pricing & On-Road Masters",
       icon: IndianRupee,
       badge: "GST 28%",
-      badgeColor: "bg-emerald-100 text-emerald-800",
+      badgeTone: "emerald",
     },
     {
-      id: "model-masters" as ActiveTab,
+      id: "model-masters",
       label: "Model Masters",
       icon: Bike,
       badge: null,
     },
     {
-      id: "movement-audit" as ActiveTab,
+      id: "movement-audit",
       label: "Movement Audit Log",
       icon: History,
       badge: null,
     },
   ];
 
-  return (
-    <aside
-      className={`border-r border-slate-200 bg-white text-slate-800 flex flex-col h-screen shrink-0 font-sans shadow-xs select-none transition-all duration-300 ease-in-out ${
-        isCollapsed ? "w-[72px]" : "w-64"
+  // Clear floating tooltip whenever sidebar layout state changes
+  useEffect(() => {
+    setTooltip(null);
+  }, [isCollapsed, isMobileOpen]);
+
+  // Dismiss desktop tooltip on Escape (WCAG 1.4.13)
+  useEffect(() => {
+    if (!tooltip || isMobileOpen) return;
+    const handleTooltipEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setTooltip(null);
+      }
+    };
+    document.addEventListener("keydown", handleTooltipEscape);
+    return () => document.removeEventListener("keydown", handleTooltipEscape);
+  }, [tooltip, isMobileOpen]);
+
+  // Close mobile drawer automatically if resized up to desktop breakpoint
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    if (mediaQuery.matches) {
+      onCloseMobileRef.current?.();
+      return;
+    }
+    const handleViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        onCloseMobileRef.current?.();
+      }
+    };
+    mediaQuery.addEventListener("change", handleViewportChange);
+    return () => mediaQuery.removeEventListener("change", handleViewportChange);
+  }, [isMobileOpen]);
+
+  // Manage mobile drawer Escape key, focus trap, and focus restoration
+  useEffect(() => {
+    if (isMobileOpen) {
+      wasMobileOpenRef.current = true;
+      const frame = requestAnimationFrame(() => {
+        mobileCloseBtnRef.current?.focus();
+      });
+
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onCloseMobileRef.current?.();
+          return;
+        }
+
+        if (e.key === "Tab" && mobileDrawerRef.current) {
+          const focusable = mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          );
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+
+          if (!mobileDrawerRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+            return;
+          }
+
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      };
+
+      document.addEventListener("keydown", handleKeyDown);
+      return () => {
+        cancelAnimationFrame(frame);
+        document.removeEventListener("keydown", handleKeyDown);
+      };
+    } else if (wasMobileOpenRef.current) {
+      wasMobileOpenRef.current = false;
+      const frame = requestAnimationFrame(() => {
+        mobileReturnFocusRef?.current?.focus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [isMobileOpen, mobileReturnFocusRef]);
+
+  const showTooltipForElement = (
+    targetId: string,
+    el: HTMLElement,
+    label: string,
+    badge?: string | null,
+    badgeTone?: "blue" | "emerald"
+  ) => {
+    const rect = el.getBoundingClientRect();
+    const asideRight = asideRef.current?.getBoundingClientRect().right;
+    setTooltip({
+      targetId,
+      label,
+      badge,
+      badgeTone,
+      top: rect.top + rect.height / 2,
+      left: (asideRight ?? rect.right) + 10,
+    });
+  };
+
+  const handleExpandedItemHoverOrFocus = (
+    buttonEl: HTMLButtonElement,
+    item: SidebarMenuItem
+  ) => {
+    const labelEl = buttonEl.querySelector<HTMLElement>("[data-nav-label]");
+    if (labelEl && labelEl.scrollWidth > labelEl.clientWidth + 1) {
+      showTooltipForElement(item.id, buttonEl, item.label, item.badge, item.badgeTone);
+    }
+  };
+
+  const renderBadgePill = (
+    badge: string,
+    tone: "blue" | "emerald" | undefined,
+    isActive: boolean
+  ) => {
+    if (isActive) {
+      return "bg-blue-600 text-white border-transparent";
+    }
+    if (tone === "emerald") {
+      return "bg-emerald-50 text-emerald-700 border-emerald-200/80";
+    }
+    return "bg-blue-50 text-blue-700 border-blue-200/80";
+  };
+
+  const renderNavigationItems = (collapsed: boolean, isMobileDrawer: boolean) => (
+    <nav
+      id={isMobileDrawer ? "mobile-sidebar-nav" : "desktop-sidebar-nav"}
+      aria-label="Inventory navigation"
+      onScroll={() => setTooltip(null)}
+      className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain sidebar-scroll ${
+        collapsed ? "px-2 py-2.5" : "px-3 py-2"
       }`}
     >
-      {/* Top Header: Logo strictly (No Close Toggle above) */}
-      <div className="h-16 px-4 border-b border-slate-200 flex items-center shrink-0 bg-white">
-        {!isCollapsed ? (
-          <div className="flex items-center overflow-hidden">
-            <Image
-              src="/logo.png"
-              alt="Maruthi Motors Yamaha"
-              width={160}
-              height={40}
-              className="h-8 sm:h-8.5 w-auto object-contain"
-              priority
-            />
-          </div>
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Image
-              src="/mm-emblem.png"
-              alt="Maruthi Motors Yamaha"
-              width={70}
-              height={50}
-              className="h-9 sm:h-9.5 w-auto max-w-[46px] object-contain"
-              priority
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Section Header */}
-      {!isCollapsed ? (
-        <div className="px-3.5 py-2.5 bg-gradient-to-r from-blue-50/90 via-slate-50 to-white border-b border-blue-100/80 flex items-center gap-2 shrink-0">
-          <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse shrink-0" />
-          <span className="text-[11px] font-black text-blue-900 uppercase tracking-wider truncate">
-            Inventory Workflows
-          </span>
-        </div>
-      ) : (
-        <div className="py-2 border-b border-blue-100/80 flex items-center justify-center bg-blue-50/40 shrink-0" title="Inventory Workflows">
-          <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse" />
-        </div>
-      )}
-
-      {/* Navigation Cards: Reduced Size Cards and Icons */}
-      <nav className={`space-y-1.5 flex-1 overflow-y-auto ${isCollapsed ? "p-2" : "p-2.5"}`}>
+      <ul className="space-y-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
 
-          if (isCollapsed) {
+          if (collapsed) {
             return (
-              <div key={item.id} className="relative group flex items-center justify-center">
+              <li key={item.id} className="flex justify-center">
                 <button
                   type="button"
                   onClick={() => onTabChange(item.id)}
-                  className={`h-9.5 w-9.5 rounded-xl flex items-center justify-center transition-all cursor-pointer border-2 ${
-                    isActive
-                      ? "bg-blue-600 border-blue-700 text-white shadow-md ring-2 ring-blue-500/30"
-                      : "bg-white hover:bg-blue-50/60 text-blue-900 hover:text-blue-950 border-blue-900 hover:border-blue-950 shadow-xs"
-                  }`}
-                  aria-label={item.label}
+                  onMouseEnter={(e) =>
+                    showTooltipForElement(
+                      item.id,
+                      e.currentTarget,
+                      item.label,
+                      item.badge,
+                      item.badgeTone
+                    )
+                  }
+                  onMouseLeave={() => setTooltip(null)}
+                  onFocus={(e) =>
+                    showTooltipForElement(
+                      item.id,
+                      e.currentTarget,
+                      item.label,
+                      item.badge,
+                      item.badgeTone
+                    )
+                  }
+                  onBlur={() => setTooltip(null)}
+                  aria-label={item.badge ? `${item.label} (${item.badge})` : item.label}
+                  aria-describedby={
+                    tooltip?.targetId === item.id ? "sidebar-floating-tooltip" : undefined
+                  }
+                  aria-current={isActive ? "page" : undefined}
+                  className="group relative h-11 w-11 rounded-xl flex items-center justify-center focus:outline-none"
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-blue-900 group-hover:text-blue-950"}`} />
+                  <span
+                    className={`relative h-9 w-9 rounded-xl flex items-center justify-center transition-colors duration-150 motion-reduce:transition-none group-focus-visible:ring-2 group-focus-visible:ring-blue-600 group-focus-visible:ring-offset-2 ${
+                      isActive
+                        ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25 group-hover:bg-blue-700"
+                        : "bg-[#F8F9FA] text-slate-700 ring-1 ring-inset ring-slate-200/70 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:ring-blue-200/75 group-focus-visible:bg-blue-50 group-focus-visible:text-blue-600"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                    {item.countBadge ? (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ${
+                          isActive
+                            ? "bg-white text-blue-700 ring-blue-600"
+                            : "bg-blue-600 text-white ring-white"
+                        }`}
+                      >
+                        {item.countBadge > 99 ? "99+" : item.countBadge}
+                      </span>
+                    ) : item.badge ? (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ${
+                          isActive
+                            ? "bg-white ring-blue-600"
+                            : "bg-emerald-500 ring-white"
+                        }`}
+                      />
+                    ) : null}
+                  </span>
                 </button>
-
-                {/* Floating tooltip on hover when collapsed */}
-                <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2.5 px-3 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-xl whitespace-nowrap shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50 flex items-center gap-1.5">
-                  <span>{item.label}</span>
-                  {item.badge && (
-                    <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-blue-500 text-white">
-                      {item.badge}
-                    </span>
-                  )}
-                </div>
-              </div>
+              </li>
             );
           }
 
           return (
-            <button
-              key={item.id}
-              onClick={() => onTabChange(item.id)}
-              className={`w-full flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs transition-all text-left cursor-pointer border ${
-                isActive
-                  ? "bg-blue-50/90 border-blue-500 shadow-xs ring-1 ring-blue-500/20"
-                  : "bg-slate-50/90 hover:bg-slate-100 border-slate-200/80 hover:border-slate-300 text-slate-700"
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <div
-                  className={`flex items-center justify-center h-7 w-7 rounded-lg shrink-0 transition-colors ${
-                    isActive
-                      ? "bg-blue-600 text-white shadow-xs"
-                      : "bg-blue-50 text-blue-600 border border-blue-100"
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? "text-white" : "text-blue-600"}`} />
-                </div>
-                <span
-                  className={`text-[11.5px] font-bold leading-snug truncate ${
-                    isActive ? "text-blue-950 font-extrabold" : "text-slate-800"
-                  }`}
-                >
-                  {item.label}
-                </span>
-              </div>
+            <li key={item.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onTabChange(item.id);
+                  if (isMobileDrawer) {
+                    onCloseMobile?.();
+                  }
+                }}
+                onMouseEnter={(e) =>
+                  !isMobileDrawer && handleExpandedItemHoverOrFocus(e.currentTarget, item)
+                }
+                onMouseLeave={() => setTooltip(null)}
+                onFocus={(e) =>
+                  !isMobileDrawer && handleExpandedItemHoverOrFocus(e.currentTarget, item)
+                }
+                onBlur={() => setTooltip(null)}
+                title={item.label}
+                aria-describedby={
+                  !isMobileDrawer && tooltip?.targetId === item.id
+                    ? "sidebar-floating-tooltip"
+                    : undefined
+                }
+                aria-current={isActive ? "page" : undefined}
+                className={`group relative w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-1 text-left border transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+                  isActive
+                    ? "bg-blue-50/90 border-blue-200 text-blue-950 shadow-2xs"
+                    : "bg-transparent border-transparent text-slate-700 hover:bg-slate-50/80 hover:border-slate-200/80 hover:text-slate-900"
+                }`}
+              >
+                {/* Left active accent bar */}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-blue-600"
+                  />
+                )}
 
-              {item.badge && (
-                <span
-                  className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0 ml-1.5 ${
-                    isActive
-                      ? "bg-blue-600 text-white"
-                      : item.badgeColor || "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
+                <div className="flex items-center gap-3 min-w-0 flex-1 pl-0.5">
+                  <span
+                    aria-hidden="true"
+                    className={`flex items-center justify-center h-9 w-9 rounded-xl shrink-0 transition-colors duration-150 motion-reduce:transition-none ${
+                      isActive
+                        ? "bg-blue-600 text-white shadow-xs shadow-blue-600/20"
+                        : "bg-[#F8F9FA] text-slate-700 ring-1 ring-inset ring-slate-200/70 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:ring-blue-200/75 group-focus-visible:bg-blue-50 group-focus-visible:text-blue-600"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" strokeWidth={1.85} />
+                  </span>
+
+                  <span
+                    data-nav-label
+                    className={`text-sm leading-snug truncate ${
+                      isActive ? "font-semibold text-blue-950" : "font-medium text-slate-700 group-hover:text-slate-900"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+
+                {item.badge && (
+                  <span
+                    className={`text-xs font-medium px-2 py-0.5 rounded-full border shrink-0 tabular-nums whitespace-nowrap ${renderBadgePill(
+                      item.badge,
+                      item.badgeTone,
+                      isActive
+                    )}`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            </li>
           );
         })}
-      </nav>
+      </ul>
+    </nav>
+  );
 
-      {/* Bottom Footer: Open and Close Drawer Toggle below options */}
-      {onToggleCollapse && (
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        ref={asideRef}
+        aria-label="Primary sidebar"
+        className={`hidden lg:flex flex-col h-dvh shrink-0 bg-white text-slate-800 border-r border-slate-200/90 select-none overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none ${
+          isCollapsed ? "w-[74px]" : "w-[288px]"
+        }`}
+      >
+        {/* Brand Header */}
         <div
-          className={`border-t border-slate-200/80 bg-white shrink-0 ${
-            isCollapsed ? "p-2 flex items-center justify-center" : "p-2.5 flex items-center justify-end"
+          className={`h-16 border-b border-slate-200 flex items-center shrink-0 bg-white ${
+            isCollapsed ? "justify-center px-2" : "px-4"
           }`}
         >
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className={`flex items-center justify-center rounded-xl transition-all cursor-pointer shadow-2xs group ${
-              isCollapsed
-                ? "h-9.5 w-9.5 text-blue-900 bg-white hover:bg-blue-50/60 border-2 border-blue-900 hover:border-blue-950"
-                : "h-8.5 w-8.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 border border-slate-200/80"
-            }`}
-            title={isCollapsed ? "Expand sidebar menu" : "Collapse sidebar menu"}
-            aria-label={isCollapsed ? "Expand sidebar menu" : "Collapse sidebar menu"}
-          >
-            {isCollapsed ? (
-              <PanelLeftOpen className="w-4 h-4 text-blue-900 group-hover:text-blue-950" />
-            ) : (
-              <PanelLeftClose className="w-4 h-4 text-slate-500 group-hover:text-blue-600 transition-colors" />
-            )}
-          </button>
+          {!isCollapsed ? (
+            <div className="flex items-center min-w-0">
+              <Image
+                src="/logo.png"
+                alt="Maruthi Motors Yamaha"
+                width={160}
+                height={40}
+                className="h-8 w-auto object-contain"
+                priority
+              />
+            </div>
+          ) : (
+            <div className="flex items-center justify-center w-full">
+              <Image
+                src="/mm-emblem.png"
+                alt="Maruthi Motors Yamaha"
+                width={48}
+                height={40}
+                className="h-9 w-auto max-w-[44px] object-contain"
+                priority
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Section Heading */}
+        {!isCollapsed ? (
+          <div className="px-4 pt-3.5 pb-1 shrink-0 flex items-center justify-between">
+            <span className="text-xs font-semibold tracking-wide text-slate-400 truncate">
+              Inventory Workflows
+            </span>
+          </div>
+        ) : (
+          <div className="px-3 pt-2.5 pb-0.5 shrink-0" aria-hidden="true">
+            <div className="h-px bg-slate-100" />
+          </div>
+        )}
+
+        {/* Scrollable Navigation Section */}
+        {renderNavigationItems(isCollapsed, false)}
+
+        {/* Footer Collapse / Expand Toggle */}
+        {onToggleCollapse && (
+          <div className="border-t border-slate-200/90 bg-white p-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              onMouseEnter={(e) =>
+                showTooltipForElement(
+                  "collapse-toggle",
+                  e.currentTarget,
+                  isCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                )
+              }
+              onMouseLeave={() => setTooltip(null)}
+              onFocus={(e) =>
+                showTooltipForElement(
+                  "collapse-toggle",
+                  e.currentTarget,
+                  isCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                )
+              }
+              onBlur={() => setTooltip(null)}
+              aria-expanded={!isCollapsed}
+              aria-controls="desktop-sidebar-nav"
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-describedby={
+                tooltip?.targetId === "collapse-toggle" ? "sidebar-floating-tooltip" : undefined
+              }
+              className={`group h-11 w-11 flex items-center justify-center rounded-xl focus:outline-none ${
+                isCollapsed ? "mx-auto" : "ml-auto"
+              }`}
+            >
+              <span className="h-9 w-9 rounded-xl flex items-center justify-center bg-[#F8F9FA] ring-1 ring-inset ring-slate-200/80 text-slate-700 transition-colors duration-150 motion-reduce:transition-none group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:ring-blue-200/80 group-focus-visible:bg-blue-50 group-focus-visible:text-blue-600 group-focus-visible:ring-2 group-focus-visible:ring-blue-600 group-focus-visible:ring-offset-2">
+                {isCollapsed ? (
+                  <PanelLeftOpen className="w-5 h-5 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                ) : (
+                  <PanelLeftClose className="w-5 h-5 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                )}
+              </span>
+            </button>
+          </div>
+        )}
+      </aside>
+
+      {/* Mobile & Tablet Off-Canvas Drawer */}
+      <div
+        id="mobile-sidebar-drawer"
+        inert={!isMobileOpen || undefined}
+        aria-hidden={!isMobileOpen}
+        className={`fixed inset-0 z-[60] lg:hidden ${
+          isMobileOpen ? "visible" : "invisible pointer-events-none"
+        }`}
+      >
+        {/* Backdrop */}
+        <div
+          onClick={onCloseMobile}
+          aria-hidden="true"
+          className={`fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+            isMobileOpen ? "opacity-100" : "opacity-0"
+          }`}
+        />
+
+        {/* Drawer Panel */}
+        <div
+          ref={mobileDrawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className={`relative z-10 flex flex-col w-[296px] max-w-[85vw] h-dvh bg-white border-r border-slate-200 shadow-2xl select-none transition-transform duration-200 ease-out motion-reduce:transition-none ${
+            isMobileOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          {/* Drawer Brand Header + Close Button */}
+          <div className="h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-white">
+            <div className="flex items-center min-w-0">
+              <Image
+                src="/logo.png"
+                alt="Maruthi Motors Yamaha"
+                width={156}
+                height={38}
+                className="h-8 w-auto object-contain"
+                priority
+              />
+            </div>
+
+            <button
+              ref={mobileCloseBtnRef}
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation menu"
+              className="flex items-center justify-center h-9 w-9 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Drawer Section Label */}
+          <div className="px-4 pt-3.5 pb-1 shrink-0">
+            <span className="text-xs font-semibold tracking-wide text-slate-400">
+              Inventory Workflows
+            </span>
+          </div>
+
+          {/* Drawer Scrollable Navigation */}
+          {renderNavigationItems(false, true)}
+        </div>
+      </div>
+
+      {/* Fixed Floating Tooltip for Collapsed / Truncated Items (Never Clipped by Overflow) */}
+      {tooltip && (
+        <div
+          id="sidebar-floating-tooltip"
+          role="tooltip"
+          style={{ top: tooltip.top, left: tooltip.left }}
+          className="fixed z-[70] -translate-y-1/2 pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-xl whitespace-nowrap"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-slate-900"
+          />
+          <span>{tooltip.label}</span>
+          {tooltip.badge && (
+            <span
+              className={`text-xs font-medium px-1.5 py-0.5 rounded-full tabular-nums ${
+                tooltip.badgeTone === "emerald"
+                  ? "bg-emerald-500/20 text-emerald-200"
+                  : "bg-blue-500 text-white"
+              }`}
+            >
+              {tooltip.badge}
+            </span>
+          )}
         </div>
       )}
-    </aside>
+    </>
   );
 };

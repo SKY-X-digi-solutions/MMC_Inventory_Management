@@ -67,20 +67,20 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-5">
+    <form onSubmit={handleSubmit} className="bg-white p-4 sm:p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-5">
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <FileSpreadsheet className="w-5 h-5 text-blue-600" />
-          <h3 className="text-sm font-bold text-slate-900">New Single Purchase Voucher &amp; Vehicle Entry</h3>
+          <h3 className="text-lg font-semibold text-slate-900">New Single Purchase Voucher &amp; Vehicle Entry</h3>
         </div>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="text-xs font-semibold text-slate-500 hover:text-slate-800">
+          <button type="button" onClick={onCancel} className="text-sm font-medium text-slate-500 hover:text-slate-800">
             Cancel
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
         <CustomDropdown
           label="Destination Branch"
           value={branchId}
@@ -89,28 +89,28 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         />
         <SupplierPlantSelect value={plantId} onChange={setPlantId} />
         <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Voucher Number</label>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Voucher Number</label>
           <input
             type="text"
             value={voucherNumber}
             onChange={(e) => setVoucherNumber(e.target.value)}
-            className="w-full h-9.5 text-xs font-bold font-mono bg-white border border-slate-300 rounded-xl px-3"
+            className="w-full h-10 text-sm font-medium tabular-nums bg-white border border-slate-300 rounded-xl px-3"
           />
         </div>
         <div>
-          <label className="text-[11px] font-bold text-slate-700 block mb-1">Yamaha Invoice No &amp; Date</label>
-          <div className="grid grid-cols-2 gap-1.5">
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Yamaha Invoice No &amp; Date</label>
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-1.5">
             <input
               type="text"
               value={supplierInvoiceNo}
               onChange={(e) => setSupplierInvoiceNo(e.target.value)}
-              className="w-full h-9.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl px-2.5"
+              className="w-full h-10 text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl px-2.5"
             />
             <input
               type="date"
               value={invoiceDate}
               onChange={(e) => setInvoiceDate(e.target.value)}
-              className="w-full h-9.5 text-xs bg-white border border-slate-300 rounded-xl px-2"
+              className="w-full h-10 text-sm bg-white border border-slate-300 rounded-xl px-2"
             />
           </div>
         </div>
@@ -137,11 +137,11 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
 
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-700 uppercase">Vehicle Chassis &amp; Engine Grid ({units.length})</span>
+          <span className="text-sm font-semibold text-slate-800">Vehicle Chassis &amp; Engine Grid ({units.length})</span>
           <button
             type="button"
             onClick={() => setUnits([...units, { chassisNumber: "", engineNumber: "", keyNumber: "", batteryNumber: "" }])}
-            className="flex items-center gap-1 px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold rounded-xl cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-800 text-sm font-medium rounded-xl cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Unit</span>
@@ -149,21 +149,21 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         </div>
 
         <div className="border border-slate-200 rounded-2xl overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100 text-[10px] font-bold text-slate-600 uppercase">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="bg-slate-100 text-xs font-semibold text-slate-600">
               <tr>
-                <th className="py-2 px-3">#</th>
-                <th className="py-2 px-3">Chassis No (VIN)</th>
-                <th className="py-2 px-3">Engine No</th>
-                <th className="py-2 px-3">Key No</th>
-                <th className="py-2 px-3">Battery No</th>
-                <th className="py-2 px-3 text-right">Action</th>
+                <th className="py-2.5 px-3">#</th>
+                <th className="py-2.5 px-3">Chassis No (VIN)</th>
+                <th className="py-2.5 px-3">Engine No</th>
+                <th className="py-2.5 px-3">Key No</th>
+                <th className="py-2.5 px-3">Battery No</th>
+                <th className="py-2.5 px-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-mono">
+            <tbody className="divide-y divide-slate-100 tabular-nums">
               {units.map((u, idx) => (
                 <tr key={idx}>
-                  <td className="py-2 px-3 text-slate-400">{idx + 1}</td>
+                  <td className="py-2 px-3 text-slate-400 text-xs">{idx + 1}</td>
                   <td className="py-2 px-3">
                     <input
                       type="text"
@@ -175,7 +175,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].chassisNumber = e.target.value.toUpperCase();
                         setUnits(copy);
                       }}
-                      className="w-full text-xs font-mono font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                      className="w-full text-sm tabular-nums font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -189,7 +189,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].engineNumber = e.target.value.toUpperCase();
                         setUnits(copy);
                       }}
-                      className="w-full text-xs font-mono bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                      className="w-full text-sm tabular-nums bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -201,7 +201,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].keyNumber = e.target.value;
                         setUnits(copy);
                       }}
-                      className="w-24 text-xs font-mono bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                      className="w-24 text-sm tabular-nums bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -213,7 +213,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].batteryNumber = e.target.value;
                         setUnits(copy);
                       }}
-                      className="w-28 text-xs font-mono bg-white border border-slate-200 rounded-lg px-2 py-1.5"
+                      className="w-28 text-sm tabular-nums bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
                     />
                   </td>
                   <td className="py-2 px-3 text-right">
@@ -237,19 +237,19 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
           value={invoiceDocumentUrl}
           onChange={(e) => setInvoiceDocumentUrl(e.target.value)}
           placeholder="Supplier Invoice Document URL or Reference (linked for MMC Insurance PDF)"
-          className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
+          className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-        <div className="text-xs text-slate-600">
+        <div className="text-sm text-slate-600">
           Net per unit: <strong className="text-slate-900">₹{formatInr(unitNet)}</strong> &bull; Total ({units.length}):{" "}
-          <strong className="text-blue-700 font-mono">₹{formatInr(unitNet * units.length)}</strong>
+          <strong className="text-blue-700 tabular-nums">₹{formatInr(unitNet * units.length)}</strong>
         </div>
         <button
           type="submit"
           disabled={isSaving}
-          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-xl cursor-pointer"
+          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl cursor-pointer"
         >
           {isSaving ? "Saving..." : "Post Purchase Voucher & Add Stock"}
         </button>

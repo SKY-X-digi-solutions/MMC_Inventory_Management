@@ -69,7 +69,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   return (
     <div ref={containerRef} className={`relative w-full ${className}`}>
       {label && (
-        <label className="text-[11px] font-bold text-slate-700 block mb-1">
+        <label className="text-sm font-semibold text-slate-700 block mb-1">
           {label} {required && <span className="text-blue-600">*</span>}
         </label>
       )}
@@ -78,15 +78,15 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full h-9.5 px-3 bg-white rounded-xl text-xs font-bold text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none ${
+        className={`w-full h-10 px-3 bg-white rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none ${
           isOpen
             ? "border-2 border-slate-900 ring-2 ring-slate-900/10"
             : "border border-slate-300 hover:border-slate-400"
         }`}
       >
         <span
-          className={`truncate pr-2 text-xs ${
-            hasSelection ? "font-bold text-slate-800" : "font-semibold text-slate-500"
+          className={`truncate pr-2 text-sm ${
+            hasSelection ? "font-medium text-slate-800" : "font-normal text-slate-500"
           }`}
         >
           {displayLabel}
@@ -101,7 +101,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
 
       {/* Floating Popover List */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 z-50 min-w-full w-max max-w-[320px] bg-white rounded-xl shadow-xl border border-slate-200 p-1 space-y-0.5 max-h-48 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 top-full mt-1 z-50 w-full sm:w-max sm:min-w-full sm:max-w-[320px] max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-200 p-1 space-y-0.5 max-h-48 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
           {normalizedOptions.length === 0 ? (
             <div className="px-3 py-2 text-xs text-slate-400 font-medium text-center">
               No options available
@@ -117,9 +117,9 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                     onChange(opt.value);
                     setIsOpen(false);
                   }}
-                  className={`w-full flex items-center px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-left ${
+                  className={`w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer text-left ${
                     isSelected
-                      ? "bg-blue-50 text-blue-700"
+                      ? "bg-blue-50 text-blue-700 font-semibold"
                       : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
@@ -131,7 +131,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                     />
                     <span className="truncate">{opt.label}</span>
                     {opt.subLabel && (
-                      <span className="text-[10px] text-slate-400 font-normal truncate">
+                      <span className="text-xs text-slate-400 font-normal truncate">
                         ({opt.subLabel})
                       </span>
                     )}

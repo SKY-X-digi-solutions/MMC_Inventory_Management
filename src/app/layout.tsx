@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 
-const poppins = Poppins({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-poppins",
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
@@ -21,11 +21,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${poppins.variable} ${poppins.className}`}>
+    <html lang="en" className={`${inter.variable} ${inter.className}`}>
       <head>
         <link rel="icon" href="/logo.png" />
       </head>
-      <body className={`${poppins.className} font-sans antialiased bg-slate-50 text-slate-900 min-h-screen`}>
+      <body className={`${inter.className} font-sans antialiased bg-slate-50 text-slate-900 min-h-screen`}>
         <Toaster
           position="top-right"
           toastOptions={{
@@ -33,7 +33,8 @@ export default function RootLayout({
             style: {
               background: "#1e293b",
               color: "#f8fafc",
-              fontSize: "13px",
+              fontSize: "14px",
+              fontFamily: "var(--font-sans)",
               borderRadius: "8px",
             },
             success: {

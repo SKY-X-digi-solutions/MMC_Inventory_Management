@@ -56,12 +56,12 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
       </div>
 
       <div>
-        <label className="text-[11px] font-bold text-blue-900 block mb-1">Spec Code</label>
+        <label className="text-sm font-semibold text-blue-900 block mb-1">Spec Code</label>
         <input
           type="text"
           value={specCode}
           onChange={(e) => onSpecCodeChange(e.target.value.toUpperCase())}
-          className="w-full h-9.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-xl px-3"
+          className="w-full h-10 text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl px-3"
         />
       </div>
 
@@ -73,30 +73,30 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
       />
 
       <div>
-        <label className="text-[11px] font-bold text-blue-900 block mb-1">Gross Price (₹)</label>
+        <label className="text-sm font-semibold text-blue-900 block mb-1">Gross Price (₹)</label>
         <input
           type="number"
           step="0.01"
           value={grossAmount}
           onChange={(e) => onGrossChange(Number(e.target.value))}
-          className="w-full h-9.5 text-xs font-mono bg-white border border-slate-300 rounded-xl px-3"
+          className="w-full h-10 text-sm tabular-nums bg-white border border-slate-300 rounded-xl px-3"
         />
       </div>
 
       <div>
-        <label className="text-[11px] font-bold text-blue-900 block mb-1">GST % / CESS</label>
+        <label className="text-sm font-semibold text-blue-900 block mb-1">GST % / CESS</label>
         <div className="grid grid-cols-2 gap-1.5">
           <input
             type="number"
             value={gstPercent}
             onChange={(e) => onGstPercentChange(Number(e.target.value))}
-            className="w-full h-9.5 text-xs font-mono bg-white border border-slate-300 rounded-xl px-2"
+            className="w-full h-10 text-sm tabular-nums bg-white border border-slate-300 rounded-xl px-2"
           />
           <input
             type="number"
             value={cessAmount}
             onChange={(e) => onCessChange(Number(e.target.value))}
-            className="w-full h-9.5 text-xs font-mono bg-white border border-slate-300 rounded-xl px-2"
+            className="w-full h-10 text-sm tabular-nums bg-white border border-slate-300 rounded-xl px-2"
           />
         </div>
       </div>

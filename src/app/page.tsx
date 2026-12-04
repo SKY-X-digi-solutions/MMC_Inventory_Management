@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -38,6 +38,8 @@ export default function InventoryDashboardPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("stock-yard");
   const [selectedBranch, setSelectedBranch] = useState<string>("ALL");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [kpiStatusFilter, setKpiStatusFilter] = useState<string>("ALL");
 
   // Core Data State
@@ -79,7 +81,7 @@ export default function InventoryDashboardPage() {
   const inTransitCount = transfers.filter((t) => t.status === "IN_TRANSIT").length;
 
   // Handle Tab Switch directly without opening popup modals
-  const handleTabChange = (tab: ActiveTab) => {
+  const handleTabChange = useCallback((tab: ActiveTab) => {
     setActiveTab(tab);
     if (tab !== "stock-yard") {
       setKpiStatusFilter("ALL");
@@ -87,7 +89,19 @@ export default function InventoryDashboardPage() {
     if (tab !== "model-masters") {
       setSelectedModelIdForDetails(null);
     }
-  };
+  }, []);
+
+  const handleToggleCollapse = useCallback(() => {
+    setIsSidebarCollapsed((prev) => !prev);
+  }, []);
+
+  const handleCloseMobile = useCallback(() => {
+    setIsMobileSidebarOpen(false);
+  }, []);
+
+  const handleToggleMobileMenu = useCallback(() => {
+    setIsMobileSidebarOpen((prev) => !prev);
+  }, []);
 
   // Derive dynamic breadcrumb folder sub-path from active KPI filter
   const getKpiSubPath = (): string | null => {
@@ -156,16 +170,16 @@ export default function InventoryDashboardPage() {
             <ShieldCheck className="h-6 w-6 text-blue-600 animate-pulse" />
           </div>
           <div className="space-y-1.5">
-            <h3 className="text-sm font-black tracking-tight text-slate-900">
+            <h3 className="text-base font-semibold tracking-tight text-slate-900">
               Dealership Session Check
             </h3>
-            <p className="text-xs font-medium text-slate-500 leading-relaxed">
+            <p className="text-[13px] font-normal text-slate-500 leading-relaxed">
               Verifying authorized credentials...
             </p>
           </div>
           <div className="flex items-center gap-2 pt-2">
             <div className="h-4 w-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-medium text-slate-500">
               Loading...
             </span>
           </div>
@@ -175,7 +189,7 @@ export default function InventoryDashboardPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans antialiased text-slate-900">
+    <div className="flex h-dvh overflow-hidden bg-slate-50 font-sans antialiased text-slate-900">
       <OneHourAutoLogout onLogout={AuthService.logout} />
       {/* Straight Vertical Sidebar with Company Logo at Top */}
       <Sidebar
@@ -183,14 +197,24 @@ export default function InventoryDashboardPage() {
         onTabChange={handleTabChange}
         inTransitCount={inTransitCount}
         isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onToggleCollapse={handleToggleCollapse}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={handleCloseMobile}
+        mobileReturnFocusRef={mobileMenuButtonRef}
       />
 
       {/* Main Viewport Area: Header at Top + Scrollable Content Below */}
-      <div className="flex flex-1 flex-col h-screen overflow-hidden min-w-0">
+      <div
+        inert={isMobileSidebarOpen || undefined}
+        aria-hidden={isMobileSidebarOpen || undefined}
+        className="flex flex-1 flex-col h-dvh overflow-hidden min-w-0"
+      >
         <Header
           selectedBranch={selectedBranch}
           onBranchChange={(b) => setSelectedBranch(b)}
+          isMobileMenuOpen={isMobileSidebarOpen}
+          onToggleMobileMenu={handleToggleMobileMenu}
+          mobileMenuButtonRef={mobileMenuButtonRef}
           activeTabTitle={
             activeTab === "stock-yard"
               ? "Stock Yard (Current Stock)"
@@ -216,8 +240,8 @@ export default function InventoryDashboardPage() {
         />
 
         {/* Dynamic Full Dashboard Workspace View */}
-        <main className="flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
-          <div className="max-w-7xl mx-auto space-y-4">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
+          <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
               <StockYardView
                 vehicles={vehicles}
