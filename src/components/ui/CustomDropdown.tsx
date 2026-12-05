@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
+import { matchesFlexibleQuery } from "@/shared/utils/search";
 
 export interface CustomDropdownOption {
   value: string;
@@ -100,12 +101,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         pinned.push(opt);
         return;
       }
-      if (
-        !q ||
-        opt.label.toLowerCase().includes(q) ||
-        (opt.subLabel && opt.subLabel.toLowerCase().includes(q)) ||
-        opt.value.toLowerCase().includes(q)
-      ) {
+      if (matchesFlexibleQuery(q, opt.label, opt.subLabel, opt.value)) {
         regular.push(opt);
       }
     });

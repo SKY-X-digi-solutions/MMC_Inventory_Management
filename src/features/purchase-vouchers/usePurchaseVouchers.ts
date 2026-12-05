@@ -157,6 +157,7 @@ export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => voi
   };
 
   return {
+    allVouchers: vouchers,
     vouchers: filteredVouchers,
     databaseId: FIREBASE_DATABASE_ID,
     stats,
