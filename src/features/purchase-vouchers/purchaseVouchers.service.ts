@@ -68,6 +68,27 @@ export function groupUnitsIntoVoucherItems(
   return Array.from(map.values());
 }
 
+export function buildSequentialVoucherNumber(
+  branchCode: string,
+  invoiceDate: string,
+  existingVouchers: { voucherNumber: string }[],
+  offset: number = 0
+): string {
+  const ym = /^\d{4}-\d{2}/.test(invoiceDate)
+    ? invoiceDate.slice(0, 7).replace("-", "")
+    : new Date().toISOString().slice(0, 7).replace("-", "");
+  const prefix = `MMC/${branchCode}/PV/${ym}/`;
+  let maxSeq = 0;
+  existingVouchers.forEach((v) => {
+    if (v.voucherNumber?.startsWith(prefix)) {
+      const tail = Number(v.voucherNumber.slice(prefix.length));
+      if (!Number.isNaN(tail) && tail > maxSeq) maxSeq = tail;
+    }
+  });
+  const nextSeq = String(maxSeq + 1 + offset).padStart(4, "0");
+  return `${prefix}${nextSeq}`;
+}
+
 export function buildCommittedInwardPayload(params: {
   units: NormalizedInwardUnit[];
   branchId: string;
@@ -80,6 +101,7 @@ export function buildCommittedInwardPayload(params: {
   partyCode?: string;
   partyName?: string;
   createdBy: string;
+  batchIndex?: number;
 }): CommittedInwardPayload {
   const { units, branchId, plantId, entryMode, createdBy } = params;
   if (!units.length) {
@@ -90,12 +112,16 @@ export function buildCommittedInwardPayload(params: {
   const plant = getSupplierPlantById(plantId);
   const now = new Date().toISOString();
   const stamp = Date.now().toString().slice(-6);
+  const seqTag = String((params.batchIndex ?? 0) + 1).padStart(2, "0");
 
   const invoiceNo =
     (params.supplierInvoiceNo || units[0].invoiceNo || `YMH-INV-${stamp}`).trim();
+  const cleanInvTag = invoiceNo.replace(/[^A-Z0-9]/gi, "").toUpperCase().slice(-8) || stamp;
   const invoiceDate = params.invoiceDate || units[0].invoiceDate || now.split("T")[0];
-  const purchaseId = `PV-${branch.branchCode}-${stamp}`;
-  const voucherNumber = (params.voucherNumber || `MMC/${branch.branchCode}/PV/${stamp}`).trim();
+  const purchaseId = `PV-${branch.branchCode}-${cleanInvTag}-${stamp}-${seqTag}`;
+  const voucherNumber = (
+    params.voucherNumber || `MMC/${branch.branchCode}/PV/${stamp}-${seqTag}`
+  ).trim();
 
   const items = groupUnitsIntoVoucherItems(units);
   const subtotal = roundInr(items.reduce((s, it) => s + it.grossAmount, 0));
@@ -180,7 +206,7 @@ export function buildCommittedInwardPayload(params: {
   const legacyMovements: StockMovement[] = [];
 
   units.forEach((u, idx) => {
-    const vehicleId = `VEH-${Date.now()}-${idx + 1}`;
+    const vehicleId = `VEH-${purchaseId}-${idx + 1}`;
     legacyVehicles.push({
       vehicleId,
       chassisNumber: u.chassisNumber,
@@ -210,7 +236,7 @@ export function buildCommittedInwardPayload(params: {
     });
 
     legacyMovements.push({
-      movementId: `MOV-${Date.now()}-${idx + 1}`,
+      movementId: `MOV-${purchaseId}-${idx + 1}`,
       vehicleId,
       chassisNumber: u.chassisNumber,
       movementType: "PURCHASE",

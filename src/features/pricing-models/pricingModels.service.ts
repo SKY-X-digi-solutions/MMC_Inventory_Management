@@ -1,5 +1,6 @@
 import { roundInr } from "@/shared/utils/currency";
-import { buildSafeCsvContent } from "@/shared/utils/csvExport";
+import { exportSingleSheetExcel } from "@/shared/utils/excelExport";
+import { exportTablePdf, formatPdfInr } from "@/shared/utils/pdfExport";
 import {
   ComputedPricingBreakdown,
   PricingModelInput,
@@ -266,7 +267,7 @@ export function buildDefaultYamahaPricingModels(
   return seeds.map((s) => buildPricingModelRecord(s, createdBy));
 }
 
-export function exportPricingCatalogCsv(models: PricingModelRecord[]): void {
+export function exportPricingCatalogExcel(models: PricingModelRecord[]): void {
   const headers = [
     "Model ID",
     "Model Code",
@@ -307,13 +308,55 @@ export function exportPricingCatalogCsv(models: PricingModelRecord[]): void {
     m.subDealerWholesaleRate,
     m.subDealerMargin,
   ]);
-  const csv = buildSafeCsvContent(headers, rows);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `MMC_Yamaha_Pricing_OnRoad_${new Date().toISOString().split("T")[0]}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  exportSingleSheetExcel(
+    `MMC_Yamaha_Pricing_OnRoad_${new Date().toISOString().split("T")[0]}.xlsx`,
+    "Pricing & On-Road",
+    headers,
+    rows
+  );
+}
+
+export async function exportPricingCatalogPdf(models: PricingModelRecord[]): Promise<void> {
+  await exportTablePdf({
+    fileName: `MMC_Yamaha_Pricing_OnRoad_${new Date().toISOString().split("T")[0]}.pdf`,
+    title: "Yamaha Pricing & TN On-Road Rate Card",
+    subtitle: `${models.length} Active Models`,
+    orientation: "landscape",
+    meta: [
+      { label: "Total Models", value: String(models.length) },
+      { label: "Catalog Source", value: "Live Firestore (pricingModels)" },
+    ],
+    headers: [
+      "Model / Code / Spec",
+      "Category",
+      "OEM Cost",
+      "Ex-Showroom",
+      "TN RTO",
+      "Ins (1+5)",
+      "Acc",
+      "Total On-Road",
+      "YBC Wholesale",
+    ],
+    rows: models.map((m) => [
+      `${m.modelName} (${m.modelCode}/${m.specCode})`,
+      m.category,
+      formatPdfInr(m.oemPurchaseCost),
+      formatPdfInr(m.exShowroomPrice),
+      formatPdfInr(m.rtoRoadTax),
+      formatPdfInr(m.insurance1Plus5),
+      formatPdfInr(m.mandatoryAccessories),
+      formatPdfInr(m.totalOnRoadPrice),
+      formatPdfInr(m.subDealerWholesaleRate),
+    ]),
+    columnStyles: {
+      2: { halign: "right" },
+      3: { halign: "right" },
+      4: { halign: "right" },
+      5: { halign: "right" },
+      6: { halign: "right" },
+      7: { halign: "right", fontStyle: "bold" },
+      8: { halign: "right" },
+    },
+  });
 }
 

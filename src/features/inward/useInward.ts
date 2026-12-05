@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { DEALERSHIP_BRANCHES, getSupplierPlantById } from "@/core/config";
+import { DEALERSHIP_BRANCHES, getBranchById, getSupplierPlantById } from "@/core/config";
 import { roundInr } from "@/shared/utils/currency";
 import { AuthService } from "@/services/auth.service";
-import { buildCommittedInwardPayload } from "../purchase-vouchers/purchaseVouchers.service";
+import {
+  buildCommittedInwardPayload,
+  buildSequentialVoucherNumber,
+} from "../purchase-vouchers/purchaseVouchers.service";
 import { SprintVoucherRecord } from "../purchase-vouchers/purchaseVouchers.schema";
 import { PurchaseVouchersRepo } from "../purchase-vouchers/purchaseVouchers.repo";
 import { InwardRepo } from "./inward.repo";
@@ -34,6 +37,7 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
   const [session, setSession] = useState<InwardStagingSession | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeVoucher, setActiveVoucher] = useState<SprintVoucherRecord | null>(null);
+  const [generatedBatchVouchers, setGeneratedBatchVouchers] = useState<SprintVoucherRecord[]>([]);
 
   const loadInwardRecords = useCallback(async () => {
     setIsLoadingRecords(true);
@@ -113,24 +117,36 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
       const byInvoice = InwardService.splitValidUnitsByInvoice(session, invoiceNo, invoiceDate);
       const plant = getSupplierPlantById(plantId);
 
-      let firstVoucher: SprintVoucherRecord | null = null;
+      const branch = getBranchById(branchId);
+      const generated: SprintVoucherRecord[] = [];
       let totalAdded = 0;
       let totalDocs = 0;
       let postedBranchName = "";
       let postedDbId = "tests";
 
-      for (const [invNo, units] of byInvoice.entries()) {
+      const invoiceEntries = Array.from(byInvoice.entries());
+      for (let idx = 0; idx < invoiceEntries.length; idx++) {
+        const [invNo, units] = invoiceEntries[idx];
+        const effectiveDate = invoiceDate || units[0].invoiceDate;
+        const autoVoucherNo = buildSequentialVoucherNumber(
+          branch.branchCode,
+          effectiveDate,
+          inwardRecords,
+          idx
+        );
         const bundle = buildCommittedInwardPayload({
           units,
           branchId,
           plantId,
           entryMode: "BULK_DISPATCH",
+          voucherNumber: autoVoucherNo,
           supplierInvoiceNo: invNo,
-          invoiceDate,
+          invoiceDate: effectiveDate,
           invoiceDocumentUrl: invoiceDocumentUrl.trim() || undefined,
           partyCode: units[0].partyCode || plant.defaultPartyCode,
           partyName: units[0].partyName || plant.supplierName,
           createdBy: currentUser?.name || "Inventory Staff",
+          batchIndex: idx,
         });
 
         const res = await InwardRepo.commitInwardBundle(bundle);
@@ -140,21 +156,22 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
           );
           return;
         }
-        if (!firstVoucher) firstVoucher = bundle.voucher;
+        generated.push(bundle.voucher);
         totalAdded += res.postedVehicles;
         totalDocs += res.writtenOps;
         postedBranchName = res.branchName;
         postedDbId = res.databaseId;
       }
 
-      if (firstVoucher) setActiveVoucher(firstVoucher);
+      setGeneratedBatchVouchers(generated);
+      if (generated[0]) setActiveVoucher(generated[0]);
       setSession(null);
       setPlantId("");
       setPlantAutoDetected(false);
       await loadInwardRecords();
       onRefresh();
       toast.success(
-        `Posted ${totalAdded} bikes as AVAILABLE in ${postedBranchName} (Firestore ${postedDbId}: ${totalDocs} docs).`
+        `Auto-generated ${generated.length} Purchase Voucher(s) for ${totalAdded} AVAILABLE bikes in ${postedBranchName} (Firestore ${postedDbId}: ${totalDocs} docs).`
       );
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to commit inward batch");
@@ -190,6 +207,12 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
       const net = roundInr(gross + gst + cess);
 
       const currentUser = AuthService.getCurrentUser();
+      const singleBranch = getBranchById(input.branchId);
+      const autoSingleVoucherNo = buildSequentialVoucherNumber(
+        singleBranch.branchCode,
+        input.invoiceDate,
+        inwardRecords
+      );
       const bundle = buildCommittedInwardPayload({
         units: [
           {
@@ -213,6 +236,7 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
         branchId: input.branchId,
         plantId: input.plantId,
         entryMode: "SINGLE_ENTRY",
+        voucherNumber: autoSingleVoucherNo,
         supplierInvoiceNo: input.supplierInvoiceNo,
         invoiceDate: input.invoiceDate,
         invoiceDocumentUrl: input.invoiceDocumentUrl,
@@ -226,6 +250,7 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
         );
         return false;
       }
+      setGeneratedBatchVouchers([bundle.voucher]);
       setActiveVoucher(bundle.voucher);
       await loadInwardRecords();
       onRefresh();
@@ -269,8 +294,12 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
     },
     isProcessing,
     activeVoucher,
+    generatedBatchVouchers,
     setActiveVoucher,
-    clearActiveVoucher: () => setActiveVoucher(null),
+    clearActiveVoucher: () => {
+      setActiveVoucher(null);
+      setGeneratedBatchVouchers([]);
+    },
     handleFileSelected,
     handleLoadSample,
     commitBulkImport,

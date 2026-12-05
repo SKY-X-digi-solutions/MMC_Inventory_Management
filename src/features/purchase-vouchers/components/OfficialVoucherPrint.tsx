@@ -1,13 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, Download, Printer, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Download, FileSpreadsheet, FileText, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { formatInr } from "@/shared/utils/currency";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { SprintVoucherRecord } from "../purchaseVouchers.schema";
-import { downloadSafeVoucherCsv } from "../purchaseVouchers.mapper";
+import { downloadVoucherExcel } from "../purchaseVouchers.mapper";
+import { downloadOfficialVoucherPdf } from "../purchaseVouchers.pdf";
 
 interface OfficialVoucherPrintProps {
   voucher: SprintVoucherRecord;
@@ -18,9 +19,21 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
   voucher,
   onBack,
 }) => {
-  const handleCsvDownload = () => {
-    downloadSafeVoucherCsv(voucher);
-    toast.success(`Downloaded safe CSV for ${voucher.voucherNumber}`);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+
+  const handleExcelDownload = () => {
+    downloadVoucherExcel(voucher);
+    toast.success(`Downloaded Excel (.xlsx) for ${voucher.voucherNumber}`);
+  };
+
+  const handlePdfDownload = async () => {
+    setIsExportingPdf(true);
+    try {
+      await downloadOfficialVoucherPdf(voucher);
+      toast.success(`Downloaded PDF for ${voucher.voucherNumber}`);
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
 
   return (
@@ -45,19 +58,24 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
         <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
           <button
             type="button"
-            onClick={handleCsvDownload}
+            onClick={handleExcelDownload}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
           >
-            <Download className="w-4 h-4 text-blue-600" />
-            <span>Export CSV</span>
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Export Excel (.xlsx)</span>
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => void handlePdfDownload()}
+            disabled={isExportingPdf}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
           >
-            <Printer className="w-4 h-4" />
-            <span>Print Official Voucher</span>
+            {isExportingPdf ? (
+              <Download className="w-4 h-4 animate-bounce" />
+            ) : (
+              <FileText className="w-4 h-4" />
+            )}
+            <span>{isExportingPdf ? "Generating PDF..." : "Download PDF"}</span>
           </button>
         </div>
       </div>

@@ -37,7 +37,9 @@ src/
 │       ├── currency.ts                  # INR formatting & rounding helpers
 │       ├── date.ts                      # Safe DD/MM/YYYY <-> YYYY-MM-DD parsing ('20/11/2026' -> ISO)
 │       ├── excelParser.ts               # SheetJS (.xlsx/.xls/.csv) workbook reader with trimmed headers
-│       └── csvExport.ts                 # Formula-safe CSV builder (= + - @ sanitization)
+│       ├── excelExport.ts               # Programmatic multi-sheet .xlsx workbook generator (SheetJS)
+│       ├── pdfExport.ts                 # Programmatic vector PDF report generator (jsPDF + autoTable)
+│       └── csvExport.ts                 # Formula-safe cell sanitization helper (= + - @)
 │
 ├── features/                            # Modular business slices (<= 300 lines/file, small components)
 │   ├── _template/                       # Standard copy starter (schema, repo, service, hook, index)
@@ -87,8 +89,9 @@ src/
 │   │
 │   ├── purchase-vouchers/               # [Sprint 1] Automated Bulk Vouchers & Manual Single Purchase Vouchers
 │   │   ├── purchaseVouchers.schema.ts   # Purchase Voucher types (Gross, 18% GST, CESS, Net, Invoice Ref)
-│   │   ├── purchaseVouchers.mapper.ts   # Legacy record adapter & sanitized CSV export
-│   │   ├── purchaseVouchers.repo.ts     # Branch-scoped voucher read & create repository
+│   │   ├── purchaseVouchers.mapper.ts   # Legacy record adapter & multi-sheet Excel (.xlsx) exporter
+│   │   ├── purchaseVouchers.pdf.ts      # Programmatic Official Voucher & Register PDF generator (jsPDF)
+│   │   ├── purchaseVouchers.repo.ts     # Branch-scoped live Firestore voucher repository & subscription
 │   │   ├── purchaseVouchers.service.ts  # Invoice grouping by Model Code + Spec Code + Color Code & tax math
 │   │   ├── usePurchaseVouchers.ts       # Filter state, manual voucher creation & preview selection
 │   │   ├── components/

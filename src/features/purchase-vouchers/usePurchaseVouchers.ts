@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
+import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { AuthService } from "@/services/auth.service";
 import {
   CreateSingleVoucherInput,
@@ -9,43 +10,83 @@ import {
 } from "./purchaseVouchers.schema";
 import {
   buildCommittedInwardPayload,
+  buildSequentialVoucherNumber,
   buildSingleVoucherUnits,
 } from "./purchaseVouchers.service";
 import { PurchaseVouchersRepo } from "./purchaseVouchers.repo";
+import { getBranchById } from "@/core/config";
+
+export type VoucherModeFilter = "ALL" | "BULK_DISPATCH" | "SINGLE_ENTRY";
 
 export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => void) {
   const [vouchers, setVouchers] = useState<SprintVoucherRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [modeFilter, setModeFilter] = useState<VoucherModeFilter>("ALL");
   const [selectedVoucher, setSelectedVoucher] = useState<SprintVoucherRecord | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
   const loadVouchers = useCallback(async () => {
     setIsLoading(true);
+    setDbError(null);
     try {
       const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
       setVouchers(list);
+    } catch (err: unknown) {
+      setDbError(err instanceof Error ? err.message : "Failed to load vouchers");
     } finally {
       setIsLoading(false);
     }
   }, [selectedBranch]);
 
   useEffect(() => {
-    loadVouchers();
-  }, [loadVouchers]);
+    setIsLoading(true);
+    setDbError(null);
+
+    const unsubscribe = PurchaseVouchersRepo.subscribeVouchers(
+      selectedBranch,
+      (list) => {
+        setVouchers(list);
+        setIsLoading(false);
+      },
+      (err) => {
+        setDbError(err.message || "Live vouchers sync failed");
+        void loadVouchers();
+      }
+    );
+
+    return () => unsubscribe();
+  }, [selectedBranch, loadVouchers]);
+
+  const stats = useMemo(() => {
+    const bulkCount = vouchers.filter((v) => v.entryMode === "BULK_DISPATCH").length;
+    const singleCount = vouchers.filter((v) => v.entryMode === "SINGLE_ENTRY").length;
+    const totalUnits = vouchers.reduce((s, v) => s + (v.totalQuantity || 0), 0);
+    const totalValue = vouchers.reduce((s, v) => s + (v.grandTotal || 0), 0);
+    return {
+      totalCount: vouchers.length,
+      bulkCount,
+      singleCount,
+      totalUnits,
+      totalValue,
+    };
+  }, [vouchers]);
 
   const filteredVouchers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return vouchers;
-    return vouchers.filter(
-      (v) =>
+    return vouchers.filter((v) => {
+      if (modeFilter !== "ALL" && v.entryMode !== modeFilter) return false;
+      if (!q) return true;
+      return (
         v.voucherNumber.toLowerCase().includes(q) ||
         v.supplierInvoiceNo.toLowerCase().includes(q) ||
         v.supplierName.toLowerCase().includes(q) ||
         v.branchName.toLowerCase().includes(q)
-    );
-  }, [vouchers, searchTerm]);
+      );
+    });
+  }, [vouchers, searchTerm, modeFilter]);
 
   const createSingleVoucher = async (input: CreateSingleVoucherInput): Promise<boolean> => {
     if (isSaving) return false;
@@ -76,12 +117,17 @@ export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => voi
 
       const currentUser = AuthService.getCurrentUser();
       const normalizedUnits = buildSingleVoucherUnits(input);
+      const branch = getBranchById(input.branchId);
+      const cleanVoucherNo =
+        input.voucherNumber.trim() ||
+        buildSequentialVoucherNumber(branch.branchCode, input.invoiceDate, vouchers);
+
       const bundle = buildCommittedInwardPayload({
         units: normalizedUnits,
         branchId: input.branchId,
         plantId: input.plantId,
         entryMode: "SINGLE_ENTRY",
-        voucherNumber: input.voucherNumber,
+        voucherNumber: cleanVoucherNo,
         supplierInvoiceNo: input.supplierInvoiceNo,
         invoiceDate: input.invoiceDate,
         invoiceDocumentUrl: input.invoiceDocumentUrl,
@@ -97,7 +143,6 @@ export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => voi
       }
       setSelectedVoucher(bundle.voucher);
       setIsCreating(false);
-      await loadVouchers();
       onRefresh();
       toast.success(
         `Voucher ${res.voucherNumber} & ${res.postedVehicles} AVAILABLE unit(s) posted to ${res.branchName} (Firestore ${res.databaseId}).`
@@ -113,16 +158,22 @@ export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => voi
 
   return {
     vouchers: filteredVouchers,
-    totalCount: vouchers.length,
+    databaseId: FIREBASE_DATABASE_ID,
+    stats,
     isLoading,
     isSaving,
+    dbError,
     searchTerm,
     setSearchTerm,
+    modeFilter,
+    setModeFilter,
     selectedVoucher,
     setSelectedVoucher,
     isCreating,
     setIsCreating,
     createSingleVoucher,
+    reloadVouchers: loadVouchers,
   };
 }
+
 

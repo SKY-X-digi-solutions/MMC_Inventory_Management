@@ -3,16 +3,21 @@
 import React, { useMemo, useState } from "react";
 import {
   Database,
-  Download,
   Edit3,
+  FileSpreadsheet,
+  FileText,
   Plus,
   Search,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { formatInr } from "@/shared/utils/currency";
 import { ModelCategory, PricingModelRecord } from "../pricingModels.schema";
-import { exportPricingCatalogCsv } from "../pricingModels.service";
+import {
+  exportPricingCatalogExcel,
+  exportPricingCatalogPdf,
+} from "../pricingModels.service";
 import { usePricingModels } from "../usePricingModels";
 import { PricingModelEditorModal } from "./PricingModelEditorModal";
 
@@ -100,12 +105,28 @@ export const PricingOnRoadWorkspace: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => exportPricingCatalogCsv(filtered)}
+            onClick={() => {
+              exportPricingCatalogExcel(filtered);
+              toast.success("Downloaded Pricing & On-Road Excel (.xlsx)");
+            }}
             disabled={filtered.length === 0}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-blue-600" />
-            <span>Export CSV</span>
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Excel</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              void exportPricingCatalogPdf(filtered).then(() =>
+                toast.success("Downloaded Pricing & On-Road PDF")
+              )
+            }
+            disabled={filtered.length === 0}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 text-rose-600" />
+            <span>PDF</span>
           </button>
           <button
             type="button"

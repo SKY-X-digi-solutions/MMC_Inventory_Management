@@ -52,6 +52,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     activeVoucher,
     setActiveVoucher,
     clearActiveVoucher,
+    generatedBatchVouchers,
     handleFileSelected,
     handleLoadSample,
     commitBulkImport,
@@ -59,7 +60,34 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
   } = useInward(selectedBranch, onRefresh);
 
   if (activeVoucher) {
-    return <OfficialVoucherPrint voucher={activeVoucher} onBack={clearActiveVoucher} />;
+    return (
+      <div className="space-y-4">
+        {generatedBatchVouchers.length > 1 && (
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-blue-900">
+              Auto-Generated {generatedBatchVouchers.length} Purchase Vouchers from Bulk Upload:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {generatedBatchVouchers.map((gv) => (
+                <button
+                  key={gv.purchaseId}
+                  type="button"
+                  onClick={() => setActiveVoucher(gv)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    gv.purchaseId === activeVoucher.purchaseId
+                      ? "bg-blue-600 text-white"
+                      : "bg-white text-blue-800 border border-blue-200 hover:bg-blue-100"
+                  }`}
+                >
+                  {gv.voucherNumber} ({gv.supplierInvoiceNo})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <OfficialVoucherPrint voucher={activeVoucher} onBack={clearActiveVoucher} />
+      </div>
+    );
   }
 
   return (

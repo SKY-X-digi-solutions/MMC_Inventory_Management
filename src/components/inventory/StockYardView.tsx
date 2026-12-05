@@ -17,6 +17,8 @@ import {
   ChevronLeft,
   ChevronDown,
   Download,
+  FileSpreadsheet,
+  FileText,
   Calendar,
   X,
   SlidersHorizontal,
@@ -36,6 +38,7 @@ interface StockYardViewProps {
   onOpenTransfer: (preSelectedVehicle?: VehicleRecord) => void;
   onOpenSale: (preSelectedVehicle?: VehicleRecord) => void;
   onExportStock: () => void;
+  onExportStockPdf?: () => void;
 }
 
 const FIELD_CONFIG = [
@@ -79,6 +82,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   onOpenTransfer,
   onOpenSale,
   onExportStock,
+  onExportStockPdf,
 }) => {
   // Filter States
   const [searchTerm, setSearchTerm] = useState("");
@@ -413,11 +417,23 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             type="button"
             onClick={onExportStock}
             className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
-            title="Download stock inventory to CSV"
+            title="Download stock inventory to Excel (.xlsx)"
           >
-            <Download className="w-4 h-4 text-blue-600" />
-            <span>Export CSV</span>
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Excel</span>
           </button>
+
+          {onExportStockPdf && (
+            <button
+              type="button"
+              onClick={onExportStockPdf}
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+              title="Download stock inventory PDF report"
+            >
+              <FileText className="w-4 h-4 text-rose-600" />
+              <span>PDF</span>
+            </button>
+          )}
         </div>
       </div>
 

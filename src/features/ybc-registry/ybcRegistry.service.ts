@@ -1,6 +1,7 @@
 import { getBranchById } from "@/core/config";
 import { roundInr } from "@/shared/utils/currency";
-import { buildSafeCsvContent } from "@/shared/utils/csvExport";
+import { exportSingleSheetExcel } from "@/shared/utils/excelExport";
+import { exportTablePdf, formatPdfInr } from "@/shared/utils/pdfExport";
 import { SubDealerInput, SubDealerRecord } from "./ybcRegistry.schema";
 
 export function safeSubDealerId(raw: string): string {
@@ -140,7 +141,7 @@ export function buildDefaultMaruthiYbcDealers(
   }));
 }
 
-export function exportYbcRegistryCsv(dealers: SubDealerRecord[]): void {
+export function exportYbcRegistryExcel(dealers: SubDealerRecord[]): void {
   const headers = [
     "Sub-Dealer ID",
     "Dealer Code",
@@ -173,13 +174,63 @@ export function exportYbcRegistryCsv(dealers: SubDealerRecord[]): void {
     d.currentBalance,
     d.stockFolderSummary.closingWithDealer,
   ]);
-  const csv = buildSafeCsvContent(headers, rows);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `MMC_YBC_Master_Registry_${new Date().toISOString().split("T")[0]}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  exportSingleSheetExcel(
+    `MMC_YBC_Master_Registry_${new Date().toISOString().split("T")[0]}.xlsx`,
+    "YBC Sub-Dealers",
+    headers,
+    rows
+  );
+}
+
+export async function exportYbcRegistryPdf(dealers: SubDealerRecord[]): Promise<void> {
+  const netBalance = dealers.reduce((s, d) => s + (d.currentBalance || 0), 0);
+  const totalFolderStock = dealers.reduce(
+    (s, d) => s + (d.stockFolderSummary?.closingWithDealer || 0),
+    0
+  );
+
+  await exportTablePdf({
+    fileName: `MMC_YBC_Master_Registry_${new Date().toISOString().split("T")[0]}.pdf`,
+    title: "YBC & Sub-Dealer Master Registry Report",
+    subtitle: `${dealers.length} Mapped Dealers`,
+    orientation: "landscape",
+    meta: [
+      { label: "Total Mapped Dealers", value: String(dealers.length) },
+      { label: "Folder Closing Stock", value: `${totalFolderStock} units` },
+      {
+        label: "Net Network Balance",
+        value: `${netBalance < 0 ? "-" : "+"}${formatPdfInr(Math.abs(netBalance))}`,
+      },
+      { label: "MMC Sync Policy", value: "Disabled (Inventory Only)" },
+    ],
+    headers: [
+      "S.No",
+      "Code",
+      "Dealer Name",
+      "Parent Branch",
+      "RTO Zone",
+      "Contact / Mobile",
+      "Folder Stock",
+      "Current Balance",
+      "Ledger",
+    ],
+    rows: dealers.map((d, i) => [
+      i + 1,
+      d.dealerCode,
+      d.dealerName,
+      d.parentBranchName,
+      d.rtoZone || d.city,
+      `${d.contactPerson || "-"} (${d.mobile || "-"})`,
+      d.stockFolderSummary?.closingWithDealer ?? 0,
+      `${d.currentBalance < 0 ? "-" : d.currentBalance > 0 ? "+" : ""}${formatPdfInr(Math.abs(d.currentBalance))}`,
+      d.enableYbcLedger ? "ON" : "OFF",
+    ]),
+    columnStyles: {
+      0: { halign: "center" },
+      6: { halign: "center" },
+      7: { halign: "right", fontStyle: "bold" },
+      8: { halign: "center" },
+    },
+  });
 }
 

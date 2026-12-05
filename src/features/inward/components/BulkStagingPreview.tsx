@@ -158,7 +158,9 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
         <div className="text-sm text-slate-600">
           Ready to post <strong className="text-slate-900">{session.validRows} vehicles</strong> as{" "}
           <strong className="text-emerald-700">AVAILABLE</strong> in{" "}
-          <strong className="text-blue-700">{branch.branchName}</strong> (Auto-generates Purchase Voucher &amp; syncs Firestore live)
+          <strong className="text-blue-700">{branch.branchName}</strong> (Auto-generates{" "}
+          <strong>{Math.max(1, session.distinctInvoices.length)}</strong> Purchase Voucher
+          {session.distinctInvoices.length > 1 ? "s" : ""} &amp; syncs Firestore live)
         </div>
         <button
           type="button"

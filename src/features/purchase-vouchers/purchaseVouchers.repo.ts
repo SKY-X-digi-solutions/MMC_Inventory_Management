@@ -1,3 +1,5 @@
+import { Unsubscribe } from "firebase/firestore";
+
 import { COLLECTIONS } from "@/core/db/collections";
 import { FirestoreHelper } from "@/core/db/firestore.helper";
 import {
@@ -13,6 +15,12 @@ interface IdentifierDoc {
   identifierType: "CHASSIS" | "ENGINE";
   vehicleId: string;
   isActive: boolean;
+}
+
+function sortVouchersNewest(list: SprintVoucherRecord[]): SprintVoucherRecord[] {
+  return [...list].sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
 }
 
 export class PurchaseVouchersRepo {
@@ -55,15 +63,29 @@ export class PurchaseVouchersRepo {
         COLLECTIONS.PURCHASE_VOUCHERS,
         branchId
       );
-      return [...remote].sort(
-        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-      );
+      return sortVouchersNewest(remote);
     } catch (err) {
       console.error("[PurchaseVouchersRepo] Firestore voucher read failed; using local fallback:", err);
-      return InventoryService.getPurchaseVouchers(branchId)
-        .map(mapLegacyToSprintVoucher)
-        .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      return sortVouchersNewest(
+        InventoryService.getPurchaseVouchers(branchId).map(mapLegacyToSprintVoucher)
+      );
     }
+  }
+
+  /**
+   * Real-time Firestore listener for auto-generated & manual Purchase Vouchers.
+   */
+  public static subscribeVouchers(
+    branchId: string | undefined,
+    onData: (vouchers: SprintVoucherRecord[]) => void,
+    onError?: (err: Error) => void
+  ): Unsubscribe {
+    return FirestoreHelper.subscribe<SprintVoucherRecord>(
+      COLLECTIONS.PURCHASE_VOUCHERS,
+      branchId,
+      (rows) => onData(sortVouchersNewest(rows)),
+      onError
+    );
   }
 
   /**

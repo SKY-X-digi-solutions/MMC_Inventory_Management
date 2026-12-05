@@ -1,24 +1,10 @@
 import { VehicleRecord, StockMovement, TransferRecord } from "@/types/inventory";
+import { exportSingleSheetExcel } from "@/shared/utils/excelExport";
+import { exportTablePdf, formatPdfInr } from "@/shared/utils/pdfExport";
 
 export class ExportService {
   /**
-   * Generates and downloads a clean CSV file in the browser
-   */
-  public static downloadCSV(filename: string, csvContent: string): void {
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", filename);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
-  /**
-   * Export Current Stock Yard to CSV
+   * Export Current Stock Yard directly to Excel (.xlsx) via SheetJS
    */
   public static exportCurrentStock(vehicles: VehicleRecord[], branchName: string): void {
     const headers = [
@@ -32,36 +18,84 @@ export class ExportService {
       "Battery No",
       "Status",
       "Branch",
-      "Yard / Location",
-      "Storage Bay",
       "Purchase Rate (INR)",
       "Received Date",
     ];
 
     const rows = vehicles.map((v) => [
       v.vehicleId,
-      `"${v.modelName}"`,
+      v.modelName,
       v.modelCode || "",
-      `"${v.colorName}"`,
+      v.colorName,
       v.chassisNumber,
       v.engineNumber,
       v.keyNumber || "",
       v.batteryNumber || "",
       v.status,
-      `"${v.branchName || branchName}"`,
-      `"${v.locationName || ""}"`,
-      v.binCode || "",
+      v.branchName || branchName,
       v.purchaseRate || 0,
       v.createdAt ? v.createdAt.split("T")[0] : "",
     ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const dateStr = new Date().toISOString().split("T")[0];
-    this.downloadCSV(`MMC_Yamaha_Stock_${dateStr}.csv`, csvContent);
+    exportSingleSheetExcel(`MMC_Yamaha_Stock_${dateStr}.xlsx`, "Current Stock", headers, rows);
   }
 
   /**
-   * Export Stock Movement Audit Log
+   * Export Current Stock Yard directly to programmatic PDF via jsPDF + autoTable
+   */
+  public static async exportCurrentStockPdf(
+    vehicles: VehicleRecord[],
+    branchName: string
+  ): Promise<void> {
+    const availableCount = vehicles.filter((v) => v.status === "AVAILABLE").length;
+    const totalValue = vehicles.reduce((sum, v) => sum + (v.purchaseRate || 0), 0);
+    const dateStr = new Date().toISOString().split("T")[0];
+
+    await exportTablePdf({
+      fileName: `MMC_Yamaha_Stock_${dateStr}.pdf`,
+      title: "Stock Yard — Current Vehicle Inventory",
+      subtitle: `Branch: ${branchName}`,
+      orientation: "landscape",
+      meta: [
+        { label: "Total Units", value: String(vehicles.length) },
+        { label: "Available Stock", value: String(availableCount) },
+        { label: "Total Stock Value", value: formatPdfInr(totalValue) },
+        { label: "Branch Scope", value: branchName },
+      ],
+      headers: [
+        "S.No",
+        "Model Name",
+        "Code",
+        "Color",
+        "Chassis No (VIN)",
+        "Engine No",
+        "Branch",
+        "Status",
+        "Purchase Cost",
+        "Received",
+      ],
+      rows: vehicles.map((v, idx) => [
+        idx + 1,
+        v.modelName,
+        v.modelCode || "-",
+        v.colorName,
+        v.chassisNumber,
+        v.engineNumber,
+        v.branchName || branchName,
+        v.status,
+        formatPdfInr(v.purchaseRate || 0),
+        v.createdAt ? v.createdAt.split("T")[0] : "-",
+      ]),
+      columnStyles: {
+        0: { halign: "center" },
+        8: { halign: "right", fontStyle: "bold" },
+      },
+    });
+  }
+
+  /**
+   * Export Stock Movement Audit Log to Excel (.xlsx)
    */
   public static exportMovementLedger(movements: StockMovement[]): void {
     const headers = [
@@ -83,20 +117,19 @@ export class ExportService {
       m.movementType,
       m.referenceType,
       m.referenceId,
-      `"${m.fromBranchName || ""}"`,
-      `"${m.toBranchName || ""}"`,
+      m.fromBranchName || "",
+      m.toBranchName || "",
       m.quantity,
       m.movementDate ? m.movementDate.replace("T", " ").slice(0, 19) : "",
-      `"${m.notes || ""}"`,
+      m.notes || "",
     ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const dateStr = new Date().toISOString().split("T")[0];
-    this.downloadCSV(`MMC_Stock_Ledger_${dateStr}.csv`, csvContent);
+    exportSingleSheetExcel(`MMC_Stock_Ledger_${dateStr}.xlsx`, "Movement Audit", headers, rows);
   }
 
   /**
-   * Export Transfers List
+   * Export Transfers List to Excel (.xlsx)
    */
   public static exportTransfers(transfers: TransferRecord[]): void {
     const headers = [
@@ -114,8 +147,8 @@ export class ExportService {
     const rows = transfers.map((t) => [
       t.transferNumber,
       t.transferType,
-      `"${t.fromBranchName}"`,
-      `"${t.toBranchName || t.subDealerName || ""}"`,
+      t.fromBranchName,
+      t.toBranchName || t.subDealerName || "",
       t.items.length,
       t.status,
       t.initiatedAt ? t.initiatedAt.split("T")[0] : "",
@@ -123,9 +156,7 @@ export class ExportService {
       t.receivedAt ? t.receivedAt.split("T")[0] : "",
     ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const dateStr = new Date().toISOString().split("T")[0];
-    this.downloadCSV(`MMC_Transfers_Report_${dateStr}.csv`, csvContent);
+    exportSingleSheetExcel(`MMC_Transfers_Report_${dateStr}.xlsx`, "Transfers", headers, rows);
   }
 }
-

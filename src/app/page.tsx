@@ -157,7 +157,13 @@ export default function InventoryDashboardPage() {
   const handleExportStock = () => {
     const currentBranchName = DEALERSHIP_BRANCHES.find((b) => b.branchId === selectedBranch)?.branchName || "All Locations";
     ExportService.exportCurrentStock(vehicles, currentBranchName);
-    toast.success("Current stock yard inventory downloaded to CSV!");
+    toast.success("Stock yard inventory downloaded as Excel (.xlsx)!");
+  };
+
+  const handleExportStockPdf = async () => {
+    const currentBranchName = DEALERSHIP_BRANCHES.find((b) => b.branchId === selectedBranch)?.branchName || "All Locations";
+    await ExportService.exportCurrentStockPdf(vehicles, currentBranchName);
+    toast.success("Stock yard inventory PDF report downloaded!");
   };
 
   const handleOpenSale = (vehicle?: VehicleRecord) => {
@@ -287,6 +293,7 @@ export default function InventoryDashboardPage() {
                   onOpenTransfer={handleOpenTransfer}
                   onOpenSale={handleOpenSale}
                   onExportStock={handleExportStock}
+                  onExportStockPdf={() => void handleExportStockPdf()}
                 />
               </>
             )}
