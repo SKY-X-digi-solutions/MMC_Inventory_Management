@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ShieldOff } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { Modal } from "@/shared/ui/Modal";
 import {
   SubDealerInput,
@@ -88,14 +89,13 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
           ? `Edit ${initialDealer.dealerName}`
           : "Add YBC Sub-Dealer / External Dealer"
       }
-      subtitle="Saved directly to Firestore `subDealers` — mapped to parent branch for Sprint 2 Transfers & Sprint 3 YBC Ledger"
       maxWidthClass="max-w-3xl"
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+            <label className="text-sm font-semibold text-slate-700 block mb-1">
               Dealer Code *
             </label>
             <input
@@ -104,12 +104,12 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
               value={dealerCode}
               onChange={(e) => setDealerCode(e.target.value.toUpperCase())}
               placeholder="e.g. AMBUR / PS-HOSUR"
-              className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+            <label className="text-sm font-semibold text-slate-700 block mb-1">
               Dealer / Agency Name *
             </label>
             <input
@@ -118,7 +118,7 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
               value={dealerName}
               onChange={(e) => setDealerName(e.target.value)}
               placeholder="e.g. Muthu Auto Agency - Ambur"
-              className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-semibold"
+              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
 
@@ -147,7 +147,7 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
           />
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+            <label className="text-sm font-semibold text-slate-700 block mb-1">
               RTO Zone
             </label>
             <input
@@ -155,23 +155,23 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
               value={rtoZone}
               onChange={(e) => setRtoZone(e.target.value)}
               placeholder="e.g. Vaniyambadi / Ambur"
-              className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs"
+              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">City</label>
+            <label className="text-sm font-semibold text-slate-700 block mb-1">City</label>
             <input
               type="text"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="e.g. Ambur"
-              className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs"
+              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+            <label className="text-sm font-semibold text-slate-700 block mb-1">
               Contact Person
             </label>
             <input
@@ -179,12 +179,12 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
               value={contactPerson}
               onChange={(e) => setContactPerson(e.target.value)}
               placeholder="e.g. A. Muthu"
-              className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs"
+              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+            <label className="text-sm font-semibold text-slate-700 block mb-1">
               Mobile Number
             </label>
             <input
@@ -192,14 +192,14 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
               value={mobile}
               onChange={(e) => setMobile(e.target.value)}
               placeholder="+91 94432 ..."
-              className="w-full h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+            <label className="text-sm font-semibold text-slate-700 block mb-1">
               Opening Balance (₹)
             </label>
             <input
@@ -207,15 +207,15 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
               step="0.01"
               value={openingBalance}
               onChange={(e) => setOpeningBalance(Number(e.target.value))}
-              className="w-full h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
-            <span className="text-[10px] text-slate-500">
+            <span className="text-xs text-slate-500 mt-1 block">
               + Advance / - Due Payable
             </span>
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+            <label className="text-sm font-semibold text-slate-700 block mb-1">
               Opening Folder Stock
             </label>
             <input
@@ -224,12 +224,12 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
               disabled={Boolean(initialDealer)}
               value={openingStock}
               onChange={(e) => setOpeningStock(Number(e.target.value))}
-              className="w-full h-9 px-3 bg-white disabled:bg-slate-100 border border-slate-300 rounded-xl text-xs font-mono font-bold"
+              className="w-full h-10 px-3 bg-white disabled:bg-slate-100 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
 
           <div className="flex items-center">
-            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer">
               <input
                 type="checkbox"
                 checked={dealerType === "YBC_SUB_DEALER" && enableYbcLedger}
@@ -247,7 +247,7 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           placeholder="Optional showroom / outlet address..."
-          className="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+          className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
         />
 
         <div className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
@@ -257,18 +257,18 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+            className={`px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 rounded-xl cursor-pointer"
+            className={`px-5 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
           >
             {isSaving
               ? "Saving to Firestore..."

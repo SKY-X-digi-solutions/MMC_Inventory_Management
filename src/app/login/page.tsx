@@ -73,35 +73,29 @@ export default function LoginPage() {
 
         <div className="relative z-10 my-auto max-w-lg py-6 space-y-6">
           <div className="space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/25 border border-blue-300/30 text-blue-100 text-[11px] font-bold backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/25 border border-blue-300/30 text-blue-100 text-xs font-semibold backdrop-blur-md">
               <ShieldCheck className="h-3.5 w-3.5 text-blue-300" />
               Maruthi Motors Official Portal
             </span>
-            <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight text-white leading-[1.15]">
+            <h1 className="text-3xl xl:text-4xl font-bold tracking-tight text-white leading-[1.15]">
               Dealership Inventory & Yard Hub, organized.
             </h1>
-            <p className="text-xs xl:text-sm text-blue-100/90 leading-relaxed font-medium">
-              Complete physical unit verification, Yamaha dispatch invoice imports, storage bay allocations, inter-branch stock transfers, and gate pass handovers.
-            </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 pt-1">
-            <div className="rounded-xl bg-white/15 border border-white/20 p-3 space-y-1 shadow-sm backdrop-blur-md">
+            <div className="rounded-xl bg-white/15 border border-white/20 p-3 space-y-1.5 shadow-sm backdrop-blur-md">
               <Layers className="h-4 w-4 text-blue-300" />
-              <h3 className="text-xs font-bold text-white">Live Stock Yard</h3>
-              <p className="text-[10px] text-blue-100/80 font-medium">Chassis tracking & bays.</p>
+              <h3 className="text-xs font-semibold text-white">Live Stock Yard</h3>
             </div>
 
-            <div className="rounded-xl bg-white/15 border border-white/20 p-3 space-y-1 shadow-sm backdrop-blur-md">
+            <div className="rounded-xl bg-white/15 border border-white/20 p-3 space-y-1.5 shadow-sm backdrop-blur-md">
               <UploadCloud className="h-4 w-4 text-blue-300" />
-              <h3 className="text-xs font-bold text-white">Factory Inward</h3>
-              <p className="text-[10px] text-blue-100/80 font-medium">Yamaha dispatch sheets.</p>
+              <h3 className="text-xs font-semibold text-white">Factory Inward</h3>
             </div>
 
-            <div className="rounded-xl bg-white/15 border border-white/20 p-3 space-y-1 shadow-sm backdrop-blur-md">
+            <div className="rounded-xl bg-white/15 border border-white/20 p-3 space-y-1.5 shadow-sm backdrop-blur-md">
               <ArrowRightLeft className="h-4 w-4 text-blue-300" />
-              <h3 className="text-xs font-bold text-white">Transfers & Sales</h3>
-              <p className="text-[10px] text-blue-100/80 font-medium">Showrooms & gate pass.</p>
+              <h3 className="text-xs font-semibold text-white">Transfers & Sales</h3>
             </div>
           </div>
         </div>
@@ -125,13 +119,10 @@ export default function LoginPage() {
         </div>
 
         <div className="w-full max-w-sm mx-auto my-auto py-6 space-y-6">
-          <div className="space-y-1 text-center sm:text-left">
-            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          <div className="text-center sm:text-left">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
               Sign In
             </h2>
-            <p className="text-xs font-medium text-slate-500">
-              Enter your credentials to access the inventory and yard management dashboard.
-            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -147,7 +138,7 @@ export default function LoginPage() {
                   USERNAME OR EMAIL
                 </label>
                 {identifier.length > 0 && (
-                  <span className="text-[10px] font-mono font-medium text-slate-400">
+                  <span className="text-[10px] tabular-nums font-medium text-slate-400">
                     {identifier.length}/64
                   </span>
                 )}
@@ -176,7 +167,7 @@ export default function LoginPage() {
                   PASSWORD
                 </label>
                 {password.length > 0 && (
-                  <span className="text-[10px] font-mono font-medium text-slate-400">
+                  <span className="text-[10px] tabular-nums font-medium text-slate-400">
                     {password.length}/64
                   </span>
                 )}
@@ -235,7 +226,7 @@ export default function LoginPage() {
               <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
                 <div>
                   <span className="font-bold text-slate-800">Admin: </span>
-                  <code className="text-blue-700 font-mono">admin@maruthimotors.com</code> / <code className="text-slate-600 font-mono">admin123</code>
+                  <code className="text-blue-700 tabular-nums">admin@maruthimotors.com</code> / <code className="text-slate-600 tabular-nums">admin123</code>
                 </div>
                 <button
                   type="button"
@@ -248,7 +239,7 @@ export default function LoginPage() {
               <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
                 <div>
                   <span className="font-bold text-slate-800">Manager: </span>
-                  <code className="text-blue-700 font-mono">inventory@maruthimotors.com</code> / <code className="text-slate-600 font-mono">mmc123</code>
+                  <code className="text-blue-700 tabular-nums">inventory@maruthimotors.com</code> / <code className="text-slate-600 tabular-nums">mmc123</code>
                 </div>
                 <button
                   type="button"

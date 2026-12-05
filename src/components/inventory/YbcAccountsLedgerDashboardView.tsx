@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import {
+  BUTTON_VARIANTS,
+  HEADER_ACTION_BUTTONS,
+  HEADER_ACTION_GROUP,
+} from "@/shared/ui/buttonStyles";
 import {
   SubDealerLedgerEntry,
   YbcDealerSummary,
@@ -350,46 +354,57 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+          <div className={HEADER_ACTION_GROUP}>
             <button
+              type="button"
               onClick={() => handleOpenReceiptModal(selectedDealer.subDealerId)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.success}`}
+              aria-label="Add Receipt or Loan Payout"
+              className={HEADER_ACTION_BUTTONS.success}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Add Receipt / Loan Payout</span>
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Receipt</span>
+              <span className="hidden sm:inline">+ Add Receipt / Loan Payout</span>
             </button>
 
             <button
+              type="button"
               onClick={() => handleOpenAdjustmentModal(selectedDealer.subDealerId)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
+              aria-label="Add Spares (SSI)"
+              className={HEADER_ACTION_BUTTONS.secondary}
             >
-              <Wrench className="w-3.5 h-3.5 text-blue-600" />
-              <span>+ Add Spares (SSI)</span>
+              <Wrench className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Spares</span>
+              <span className="hidden sm:inline">+ Add Spares (SSI)</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setIsPrintStatementOpen(true)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
+              aria-label="Print Statement"
+              className={HEADER_ACTION_BUTTONS.secondary}
             >
-              <Printer className="w-3.5 h-3.5 text-blue-600" />
-              <span>Print Statement</span>
+              <Printer className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Print</span>
+              <span className="hidden sm:inline">Print Statement</span>
             </button>
 
             <button
+              type="button"
               onClick={() => YbcLedgerService.exportSubDealerStatementCsv(selectedDealer.subDealerId)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
+              aria-label="Export Statement CSV"
+              className={HEADER_ACTION_BUTTONS.secondary}
               title="Download Statement as CSV"
             >
-              <Download className="w-3.5 h-3.5 text-blue-600" />
+              <Download className="w-3.5 h-3.5 shrink-0" />
               <span>CSV</span>
             </button>
           </div>
         </div>
 
         {/* Financial Balance & Stock Metric Cards */}
-        <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar text-sm">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 text-sm">
           {/* Card 1: Closing Financial Balance */}
-          <div className={`min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 rounded-2xl border shadow-xs ${
+          <div className={`p-4 rounded-2xl border shadow-xs ${
             isDue
               ? "bg-amber-50/60 border-amber-200 text-amber-950"
               : isAdvance
@@ -415,7 +430,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           </div>
 
           {/* Card 2: Ground Stock at Sub-Dealer */}
-          <div className="min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-slate-500">
                 Ground Stock on Hand
@@ -435,7 +450,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           </div>
 
           {/* Card 3: Pending RTO Registrations */}
-          <div className="min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-slate-500">
                 Pending RTO Registrations
@@ -463,7 +478,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           </div>
 
           {/* Card 4: Ledger Audit Stats */}
-          <div className="min-w-[220px] shrink-0 sm:min-w-0 sm:shrink p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-slate-500">
                 Total Ledger Activity
@@ -495,7 +510,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
             </div>
 
             {/* Type Filters */}
-            <div className="flex items-center gap-1.5 text-sm w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0 md:overflow-visible md:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-sm w-full md:w-auto [&>button]:whitespace-nowrap">
               {[
                 { id: "ALL", label: "All Transactions" },
                 { id: "VEHICLES", label: "Vehicles" },
@@ -731,50 +746,60 @@ export const YbcAccountsLedgerDashboardView: React.FC<
   return (
     <div className="space-y-4 animate-fadeIn pb-8">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-            <Landmark className="w-5 h-5" />
+      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+            <Landmark className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">
-              YBC & Sub-Dealer Accounts Ledger
+          <div className="min-w-0 w-full xl:w-auto">
+            <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
+              <span className="sm:hidden">YBC Accounts Ledger</span>
+              <span className="hidden sm:inline">YBC &amp; Sub-Dealer Accounts Ledger</span>
             </h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-0.5 sm:pb-0 sm:overflow-visible sm:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+        <div className={HEADER_ACTION_GROUP}>
           <button
+            type="button"
             onClick={() => handleOpenReceiptModal()}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.success}`}
+            aria-label="Record Receipt or Loan Payout"
+            className={HEADER_ACTION_BUTTONS.success}
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ Record Receipt / Loan Payout</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Receipt</span>
+            <span className="hidden sm:inline">+ Record Receipt / Loan Payout</span>
           </button>
 
           <button
+            type="button"
             onClick={() => handleOpenAdjustmentModal()}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
+            aria-label="Record Spares (SSI)"
+            className={HEADER_ACTION_BUTTONS.secondary}
           >
-            <Wrench className="w-3.5 h-3.5 text-blue-600" />
-            <span>+ Record Spares (SSI)</span>
+            <Wrench className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Spares</span>
+            <span className="hidden sm:inline">+ Record Spares (SSI)</span>
           </button>
 
           <button
+            type="button"
             onClick={() => YbcLedgerService.exportYbcMasterCsv()}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 font-medium text-sm rounded-xl ${BUTTON_VARIANTS.secondary}`}
+            aria-label="Export CSV"
+            className={HEADER_ACTION_BUTTONS.secondary}
             title="Download Full Consolidated YBC Report as CSV"
           >
-            <Download className="w-3.5 h-3.5 text-blue-600" />
-            <span>Export CSV</span>
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Export</span>
+            <span className="hidden sm:inline">Export CSV</span>
           </button>
         </div>
       </div>
 
       {/* Top 5 High-Level KPI Stat Cards */}
-      <div className="flex overflow-x-auto pb-1 gap-2.5 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:pb-0 no-scrollbar text-sm">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3 text-sm">
         {/* Card 1: Outlets */}
-        <div className="min-w-[185px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
+        <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
           <span className="text-[13px] font-semibold text-slate-500 block">
             YBC Outlets
           </span>
@@ -785,7 +810,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
         </div>
 
         {/* Card 2: Total Receivables Due */}
-        <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-amber-50/50 rounded-2xl border border-amber-200 shadow-xs">
+        <div className="p-3.5 bg-amber-50/50 rounded-2xl border border-amber-200 shadow-xs">
           <span className="text-[13px] font-semibold text-amber-800 block">
             Sub-Dealer Receivables Due
           </span>
@@ -796,7 +821,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
         </div>
 
         {/* Card 3: Total Advance Credits */}
-        <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-200 shadow-xs">
+        <div className="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-200 shadow-xs">
           <span className="text-[13px] font-semibold text-emerald-800 block">
             Sub-Dealer Advance Held
           </span>
@@ -807,7 +832,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
         </div>
 
         {/* Card 4: Net Balance Position */}
-        <div className="min-w-[195px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-blue-50/50 rounded-2xl border border-blue-200 shadow-xs">
+        <div className="p-3.5 bg-blue-50/50 rounded-2xl border border-blue-200 shadow-xs">
           <span className="text-[13px] font-semibold text-blue-800 block">
             Net Dealership Balance
           </span>
@@ -818,7 +843,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
         </div>
 
         {/* Card 5: Live Ground Stock */}
-        <div className="min-w-[185px] shrink-0 lg:min-w-0 lg:shrink p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
+        <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
           <span className="text-[13px] font-semibold text-slate-500 block">
             Network Ground Stock
           </span>
@@ -832,22 +857,19 @@ export const YbcAccountsLedgerDashboardView: React.FC<
       </div>
 
       {/* Filter and Quick Chips Bar */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-sm">
+      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-sm">
         <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
             placeholder="Search sub-dealer by name, code, city..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+            className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-300 hover:border-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0 md:overflow-visible md:flex-wrap no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
-          <span className="text-xs font-semibold text-slate-500 mr-1">
-            Balance:
-          </span>
+        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 w-full md:w-auto p-1 bg-slate-100 rounded-xl border border-slate-200/80 [&>button]:justify-center [&>button]:whitespace-nowrap">
           {[
             { id: "ALL", label: `All Outlets (${summaries.length})` },
             { id: "DUE", label: "Receivable Due" },
@@ -857,10 +879,10 @@ export const YbcAccountsLedgerDashboardView: React.FC<
             <button
               key={f.id}
               onClick={() => setBalanceFilter(f.id as any)}
-              className={`px-3 py-1.5 rounded-lg font-medium text-[13px] transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 balanceFilter === f.id
-                  ? "bg-blue-600 text-white shadow-2xs font-semibold"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  ? "bg-white text-blue-700 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {f.label}
@@ -870,30 +892,30 @@ export const YbcAccountsLedgerDashboardView: React.FC<
       </div>
 
       {/* 4-in-1 Synchronized Consolidated Master Table (Matching Report.xlsx) */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-center text-sm min-w-[1200px] border-collapse">
-            {/* Top Super-Headers matching Report.xlsx */}
-            <thead className="bg-slate-900 text-white font-semibold text-xs tracking-wide border-b border-slate-800">
-              <tr>
-                <th colSpan={3} className="py-2.5 px-3 border-r border-slate-700 bg-slate-900 text-left pl-4">
+            {/* Clean Light Enterprise Super-Headers */}
+            <thead className="font-semibold text-xs border-b border-slate-200">
+              <tr className="border-b border-slate-200">
+                <th colSpan={3} className="py-2.5 px-3 border-r border-slate-200 bg-slate-100 text-slate-800 text-left pl-4">
                   1. Sub-Dealer &amp; Live Balance
                 </th>
-                <th colSpan={6} className="py-2.5 px-3 border-r border-slate-700 bg-blue-950 text-blue-200">
+                <th colSpan={6} className="py-2.5 px-3 border-r border-slate-200 bg-blue-50 text-blue-900">
                   2. Stock &amp; Sales Pipeline (Ground Vehicles)
                 </th>
-                <th colSpan={4} className="py-2.5 px-3 border-r border-slate-700 bg-slate-900">
+                <th colSpan={4} className="py-2.5 px-3 border-r border-slate-200 bg-emerald-50/70 text-emerald-900">
                   3. RTO Registration Tracker
                 </th>
-                <th colSpan={2} className="py-2.5 px-3 border-r border-slate-700 bg-amber-950/80 text-amber-200">
+                <th colSpan={2} className="py-2.5 px-3 border-r border-slate-200 bg-amber-50/80 text-amber-900">
                   4. Today
                 </th>
-                <th className="py-2.5 px-3 bg-slate-900">
+                <th className="py-2.5 px-3 bg-slate-100 text-slate-800">
                   Action
                 </th>
               </tr>
               {/* Sub-Headers */}
-              <tr className="bg-slate-100 text-slate-700 text-xs font-semibold border-b border-slate-200">
+              <tr className="bg-slate-50 text-slate-600 text-xs font-semibold border-b border-slate-200">
                 <th className="py-2 px-2 text-center w-10 border-r border-slate-200">S.No</th>
                 <th className="py-2 px-3 text-left border-r border-slate-200">Dealer Name / Code</th>
                 <th className="py-2 px-3 text-right border-r border-slate-300">Balance (₹)</th>

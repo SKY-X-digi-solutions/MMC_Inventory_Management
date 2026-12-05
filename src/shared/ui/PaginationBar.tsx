@@ -28,12 +28,12 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   return (
     <div className="p-3 sm:px-5 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
       <div className="flex items-center gap-1.5 text-slate-500">
-        <span className="text-[11px] text-slate-400 font-semibold">Rows:</span>
+        <span className="text-xs text-slate-500 font-medium">Rows:</span>
         <select
           value={pageSize}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
           aria-label="Rows per page"
-          className="bg-white border border-slate-300 text-slate-800 font-bold rounded-lg px-2 py-0.5 text-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-0.5 text-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
         >
           {pageSizeOptions.map((opt) => (
             <option key={opt} value={opt}>
@@ -48,7 +48,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           type="button"
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
           disabled={safePage <= 1}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
+          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
           title="Previous Page"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
@@ -66,7 +66,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
                 key={pg}
                 type="button"
                 onClick={() => onPageChange(pg)}
-                className={`w-6.5 h-6.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                className={`w-7 h-7 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                   safePage === pg
                     ? "bg-blue-600 text-white shadow-xs"
                     : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
@@ -90,7 +90,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
           disabled={safePage >= totalPages}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
+          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
           title="Next Page"
         >
           <span>Next</span>

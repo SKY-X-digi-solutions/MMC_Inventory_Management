@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 
 export interface CustomDropdownOption {
   value: string;
@@ -21,6 +21,10 @@ interface CustomDropdownProps {
   pinnedValues?: string[];
   error?: string;
   className?: string;
+  icon?: React.ReactNode;
+  triggerClassName?: string;
+  menuAlign?: "left" | "right";
+  ariaLabel?: string;
 }
 
 export const CustomDropdown: React.FC<CustomDropdownProps> = ({
@@ -35,6 +39,10 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   pinnedValues = [],
   error,
   className = "",
+  icon,
+  triggerClassName = "",
+  menuAlign = "left",
+  ariaLabel,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -138,24 +146,29 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       <button
         type="button"
         onClick={handleToggle}
-        className={`w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
+        aria-label={ariaLabel || label}
+        aria-expanded={isOpen}
+        className={`w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between gap-1.5 transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
           error
             ? "bg-rose-50/30 border border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
             : isOpen
             ? "bg-white border border-blue-500 ring-2 ring-blue-500/20"
             : "bg-white border border-slate-300 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-        }`}
+        } ${triggerClassName}`}
       >
-        <span
-          className={`truncate pr-2 text-sm ${
-            hasSelection ? "font-medium text-slate-800" : "font-normal text-slate-500"
-          }`}
-        >
-          {displayLabel}
-        </span>
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          {icon}
+          <span
+            className={`truncate text-left ${
+              hasSelection ? "font-medium text-slate-800" : "font-normal text-slate-500"
+            }`}
+          >
+            {displayLabel}
+          </span>
+        </div>
         <ChevronDown
           size={14}
-          className={`text-slate-500 transition-transform duration-200 shrink-0 ${
+          className={`text-slate-400 transition-transform duration-200 shrink-0 ${
             isOpen ? "rotate-180 text-blue-600" : ""
           }`}
         />
@@ -170,7 +183,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       {/* Floating Popover List with Live Field Filtration */}
       {isOpen && (
         <div
-          className={`absolute left-0 top-full mt-1 z-50 ${
+          className={`absolute ${menuAlign === "right" ? "right-0" : "left-0"} top-full mt-1 z-50 ${
             searchable ? "min-w-[220px] w-full sm:w-max" : "min-w-full w-max"
           } max-w-[min(320px,calc(100vw-2rem))] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100`}
         >
@@ -230,7 +243,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                         : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                     }`}
                   >
-                    <div className="flex items-center gap-2 truncate pr-2">
+                    <div className="flex items-center gap-2 truncate pr-2 flex-1">
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           isSelected ? "bg-blue-600" : "bg-slate-300"
@@ -243,6 +256,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                         </span>
                       )}
                     </div>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
                   </button>
                 );
               })

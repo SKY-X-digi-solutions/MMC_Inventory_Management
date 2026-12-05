@@ -88,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: "inward-upload",
-      label: "Inward Dashboard (Bulk & Single)",
+      label: "Vehicle Inward",
       icon: UploadCloud,
       badge: null,
     },
@@ -114,14 +114,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: "ybc-ledger",
-      label: "YBC & Sub-Dealer Accounts",
+      label: "YBC & Sub-Dealers",
       icon: Landmark,
       badge: "Ledger",
       badgeTone: "emerald",
     },
     {
       id: "pricing-master",
-      label: "Pricing & On-Road Masters",
+      label: "Pricing & On-Road",
       icon: IndianRupee,
       badge: "GST 28%",
       badgeTone: "emerald",
@@ -391,7 +391,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />
                 )}
 
-                <div className="flex items-center gap-3 min-w-0 flex-1 pl-0.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1 pl-0.5">
                   <span
                     aria-hidden="true"
                     className={`flex items-center justify-center h-9 w-9 rounded-xl shrink-0 transition-colors duration-150 motion-reduce:transition-none ${

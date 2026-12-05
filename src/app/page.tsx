@@ -11,6 +11,7 @@ import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService } from "@/services/auth.service";
+import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 
 import { Sidebar, ActiveTab } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
@@ -247,7 +248,7 @@ export default function InventoryDashboardPage() {
             activeTab === "stock-yard"
               ? "Stock Yard (Current Stock)"
               : activeTab === "inward-upload"
-              ? "Inward Dashboard (Bulk & Single)"
+              ? "Vehicle Inward"
               : activeTab === "purchase-voucher"
               ? "Purchase Vouchers"
               : activeTab === "transfers"
@@ -255,9 +256,9 @@ export default function InventoryDashboardPage() {
               : activeTab === "sales-invoicing"
               ? "Sales & Gate Pass"
               : activeTab === "ybc-ledger"
-              ? "YBC & Sub-Dealer Accounts Ledger"
+              ? "YBC & Sub-Dealers"
               : activeTab === "pricing-master"
-              ? "Pricing & On-Road Masters"
+              ? "Pricing & On-Road"
               : activeTab === "model-masters"
               ? "Model Masters"
               : "Movement Audit Log"
@@ -268,7 +269,7 @@ export default function InventoryDashboardPage() {
         />
 
         {/* Dynamic Full Dashboard Workspace View */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
           <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
               <>
@@ -335,28 +336,30 @@ export default function InventoryDashboardPage() {
 
             {activeTab === "ybc-ledger" && (
               <div className="space-y-4">
-                <div className="inline-flex p-1 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                <div className={HEADER_TAB_GROUP}>
                   <button
                     type="button"
                     onClick={() => setYbcSubView("registry")}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                      ybcSubView === "registry"
-                        ? "bg-blue-600 text-white shadow-2xs"
-                        : "text-slate-600 hover:text-slate-900"
+                    aria-label="YBC Master Registry (Live Firestore)"
+                    aria-pressed={ybcSubView === "registry"}
+                    className={`${HEADER_TAB_BUTTON.base} ${
+                      ybcSubView === "registry" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
                     }`}
                   >
-                    YBC Master Registry (Live Firestore)
+                    <span className="sm:hidden">YBC Registry</span>
+                    <span className="hidden sm:inline">YBC Master Registry (Live Firestore)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setYbcSubView("ledger")}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                      ybcSubView === "ledger"
-                        ? "bg-blue-600 text-white shadow-2xs"
-                        : "text-slate-600 hover:text-slate-900"
+                    aria-label="YBC Accounts Ledger"
+                    aria-pressed={ybcSubView === "ledger"}
+                    className={`${HEADER_TAB_BUTTON.base} ${
+                      ybcSubView === "ledger" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
                     }`}
                   >
-                    YBC Accounts Ledger
+                    <span className="sm:hidden">YBC Ledger</span>
+                    <span className="hidden sm:inline">YBC Accounts Ledger</span>
                   </button>
                 </div>
 

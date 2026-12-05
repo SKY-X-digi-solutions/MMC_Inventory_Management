@@ -8,7 +8,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-poppins), "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-poppins), "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 html {
@@ -18,17 +19,39 @@ html {
 
 @layer base {
   html,
-  body {
-    font-family: var(--font-sans);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  }
-
+  body,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  span,
+  div,
+  a,
+  label,
+  table,
+  thead,
+  tbody,
+  tr,
+  th,
+  td,
   button,
   input,
   select,
-  textarea {
-    font-family: inherit;
+  option,
+  textarea,
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-poppins), "Poppins", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: normal;
 }
 
 /* Remove spin buttons from number inputs */
@@ -103,6 +126,114 @@ button:disabled,
 }
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Clean Lucide-style chevron arrow for native select controls without custom wrappers */
+select:not(.appearance-none) {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 14px 14px;
+  padding-right: 1.85rem;
+}
+
+/* Curved segmented header bar inspired by swept-curve rail geometry (light-grey / white / blue theme) */
+.curved-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.curved-bar-item {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  justify-content: center;
+}
+
+.curved-bar-item + .curved-bar-item:not(.curved-bar-active)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 12px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.curved-bar-active + .curved-bar-item::before {
+  display: none;
+}
+
+.curved-bar-active {
+  z-index: 2;
+  background: #ffffff;
+  box-shadow: inset 0 -2.5px 0 0 #2563eb;
+}
+
+.curved-bar-active.curved-bar-active-emerald {
+  box-shadow: inset 0 -2.5px 0 0 #059669;
+}
+
+.curved-bar-active:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 12px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40 L 14 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%232563eb' stroke-width='2.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.curved-bar-active.curved-bar-active-emerald:not(:first-child)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40 L 14 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%23059669' stroke-width='2.5'/%3E%3C/svg%3E");
+}
+
+.curved-bar-active:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -6px;
+  width: 12px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40 L 0 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%232563eb' stroke-width='2.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.curved-bar-active.curved-bar-active-emerald:not(:last-child)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40 L 0 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%23059669' stroke-width='2.5'/%3E%3C/svg%3E");
+}
+
+@media (min-width: 640px) {
+  .curved-bar-item + .curved-bar-item:not(.curved-bar-active)::before {
+    left: -7px;
+    width: 14px;
+  }
+  .curved-bar-active:not(:first-child)::before {
+    left: -7px;
+    width: 14px;
+  }
+  .curved-bar-active:not(:last-child)::after {
+    right: -7px;
+    width: 14px;
+  }
 }
 
 /* Hide scrollbars on horizontal pill/card strips while keeping touch/wheel scrolling */

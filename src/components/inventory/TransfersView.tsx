@@ -23,6 +23,7 @@ import {
   Send,
   AlertCircle,
 } from "lucide-react";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import toast from "react-hot-toast";
 
 interface TransfersViewProps {
@@ -129,25 +130,30 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-white px-4 py-3.5 sm:px-5 sm:py-4 rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">Vehicle Transfers Hub</h1>
-          </div>
+          <h1 className="text-base sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
+            Vehicle Transfers Hub
+          </h1>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsCreating(!isCreating)}
-          className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-xs shadow-blue-600/25 transition-all cursor-pointer shrink-0"
+          aria-label={isCreating ? "View Transfer List" : "Initiate Stock Transfer"}
+          className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-xl shrink-0 whitespace-nowrap ${
+            isCreating ? BUTTON_VARIANTS.primary : BUTTON_VARIANTS.secondary
+          }`}
         >
-          <Plus className="w-4 h-4" />
-          <span>{isCreating ? "View Transfer List" : "Initiate Stock Transfer"}</span>
+          <Plus className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${isCreating ? "text-white" : "text-blue-600"}`} />
+          <span className="sm:hidden">{isCreating ? "Transfers" : "New Transfer"}</span>
+          <span className="hidden sm:inline">{isCreating ? "View Transfer List" : "Initiate Stock Transfer"}</span>
         </button>
       </div>
 
       {/* Transfer Creation Form */}
       {isCreating && (
-        <div className="bg-white p-4 sm:p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-5 sm:space-y-6">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl border border-blue-200 shadow-sm space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <Truck className="w-5 h-5 text-blue-600" />
@@ -155,7 +161,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
             </div>
             <button
               onClick={() => setIsCreating(false)}
-              className="text-sm font-medium text-slate-500 hover:text-slate-700"
+              className="text-sm font-medium text-slate-500 hover:text-slate-700 cursor-pointer"
             >
               Cancel
             </button>
@@ -167,7 +173,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
               <select
                 value={transferType}
                 onChange={(e) => setTransferType(e.target.value as any)}
-                className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500"
+                className="w-full h-10 text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               >
                 <option value="BRANCH_TO_BRANCH">Branch-to-Branch (Internal MMC)</option>
                 <option value="SUB_DEALER">Sub-Dealer Transfer (Consignment / Sale)</option>
@@ -179,7 +185,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
               <select
                 value={fromBranchId}
                 onChange={(e) => setFromBranchId(e.target.value)}
-                className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                className="w-full h-10 text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               >
                 {DEFAULT_BRANCHES.map((b) => (
                   <option key={b.branchId} value={b.branchId}>
@@ -197,7 +203,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
                 <select
                   value={toBranchId}
                   onChange={(e) => setToBranchId(e.target.value)}
-                  className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                  className="w-full h-10 text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 >
                   {DEFAULT_BRANCHES.filter((b) => b.branchId !== fromBranchId).map((b) => (
                     <option key={b.branchId} value={b.branchId}>
@@ -209,7 +215,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
                 <select
                   value={subDealerId}
                   onChange={(e) => setSubDealerId(e.target.value)}
-                  className="w-full text-sm font-normal bg-slate-50 border border-slate-300 rounded-xl p-2.5"
+                  className="w-full h-10 text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-xl px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 >
                   {DEFAULT_SUB_DEALERS.map((s) => (
                     <option key={s.subDealerId} value={s.subDealerId}>
@@ -285,17 +291,17 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
           </div>
 
           {/* Action Row */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
             <button
               onClick={() => setIsCreating(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800"
+              className={`px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
             >
               Cancel
             </button>
             <button
               onClick={handleDispatch}
               disabled={selectedVehicleIds.length === 0}
-              className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl shadow-xs shadow-blue-600/30 transition-all"
+              className={`flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
             >
               <Send className="w-4 h-4" />
               <span>Dispatch {selectedVehicleIds.length} Vehicle(s)</span>
@@ -306,9 +312,12 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
 
       {/* Active In-Transit & History Transfers List */}
       <div className="space-y-4">
-        <h2 className="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
-          <span>Active Transfers & Transit Queue</span>
-          <span className="text-xs px-2.5 py-0.5 bg-slate-200 text-slate-700 rounded-full font-medium">
+        <h2 className="text-base sm:text-lg font-semibold text-slate-900 flex items-center justify-between sm:justify-start gap-2">
+          <span className="truncate">
+            <span className="sm:hidden">Active Transfers</span>
+            <span className="hidden sm:inline">Active Transfers &amp; Transit Queue</span>
+          </span>
+          <span className="text-xs px-2.5 py-0.5 bg-slate-200 text-slate-700 rounded-full font-medium whitespace-nowrap shrink-0">
             {transfers.length} Records
           </span>
         </h2>
@@ -348,14 +357,14 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 text-sm font-medium text-slate-800 flex-wrap">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-sm font-medium text-slate-800">
                     <div className="flex items-center gap-1.5 text-slate-700">
-                      <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                      <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{t.fromBranchName}</span>
                     </div>
-                    <ArrowRightLeft className="w-3.5 h-3.5 text-blue-600" />
                     <div className="flex items-center gap-1.5 text-blue-900 font-semibold">
-                      <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                      <ArrowRightLeft className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                      <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0 hidden sm:inline" />
                       <span>{t.toBranchName || t.subDealerName}</span>
                     </div>
                   </div>
@@ -374,7 +383,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
                 </div>
 
                 {/* Right: Status & Actions */}
-                <div className="flex flex-col md:items-end gap-2 shrink-0">
+                <div className="flex flex-col md:items-end gap-2 w-full md:w-auto shrink-0 pt-2 md:pt-0 border-t border-slate-100 md:border-t-0">
                   <div className="text-xs text-slate-500">
                     Dispatched: {t.dispatchedAt ? t.dispatchedAt.replace("T", " ").slice(0, 16) : "—"}
                   </div>

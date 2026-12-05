@@ -9,6 +9,7 @@ import {
   VehicleModelTaxFields,
   useVehicleModelSelection,
 } from "@/features/inward";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { CreateSingleVoucherInput } from "../purchaseVouchers.schema";
 
@@ -270,7 +271,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         <button
           type="submit"
           disabled={isSaving}
-          className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl cursor-pointer"
+          className={`px-6 py-2.5 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
         >
           {isSaving ? "Saving..." : "Post Purchase Voucher & Add Stock"}
         </button>

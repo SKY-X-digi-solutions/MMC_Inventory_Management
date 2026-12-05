@@ -2,9 +2,11 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { ChevronDown } from "lucide-react";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { APP_CONFIG, DEALERSHIP_BRANCHES } from "@/core/config";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { InwardRepo } from "../inward.repo";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { SingleInwardInput } from "../inward.schema";
@@ -78,6 +80,14 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
 
   const [touched, setTouched] = useState<Partial<Record<SingleInwardFieldKey, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [openSections, setOpenSections] = useState({
+    branch: true,
+    model: false,
+    vehicle: false,
+  });
+
+  const toggleSection = (key: "branch" | "model" | "vehicle") =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   const [existingSets, setExistingSets] = useState<{
     chassis: Set<string>;
     engine: Set<string>;
@@ -173,6 +183,11 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
 
     if (Object.keys(allErrors).length > 0) {
       setSubmitted(true);
+      setOpenSections((prev) => ({
+        branch: prev.branch || Boolean(allErrors.branchId || allErrors.plantId || allErrors.supplierInvoiceNo || allErrors.invoiceDate),
+        model: prev.model || Boolean(allErrors.selectedModelId || allErrors.colorId),
+        vehicle: prev.vehicle || Boolean(allErrors.chassisNumber || allErrors.engineNumber || allErrors.keyNumber || allErrors.batteryNumber || allErrors.invoiceDocumentUrl),
+      }));
       const firstError = Object.values(allErrors)[0];
       if (firstError) toast.error(firstError);
       return;
@@ -217,7 +232,22 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
+      <div className="space-y-3 bg-slate-50/50 p-3.5 sm:p-4 rounded-xl border border-slate-200/80">
+        <button
+          type="button"
+          onClick={() => toggleSection("branch")}
+          aria-expanded={openSections.branch}
+          className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 cursor-pointer sm:pointer-events-none sm:cursor-default"
+        >
+          <span>Receiving Branch &amp; Invoice Details</span>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 sm:hidden transition-transform duration-200 shrink-0 ${
+              openSections.branch ? "rotate-180 text-blue-600" : ""
+            }`}
+          />
+        </button>
+        <div className={openSections.branch ? "block" : "hidden sm:block"}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
         <CustomDropdown
           label="Destination Branch"
           required
@@ -254,7 +284,7 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             value={supplierInvoiceNo}
             onChange={(e) => setSupplierInvoiceNo(sanitizeDocCode(e.target.value))}
             onBlur={() => markTouched("supplierInvoiceNo")}
-            className={`${inwardInputClass(visibleErrors.supplierInvoiceNo)} font-mono font-bold`}
+            className={`${inwardInputClass(visibleErrors.supplierInvoiceNo)} tabular-nums`}
           />
           {renderFieldError("supplierInvoiceNo")}
         </div>
@@ -270,6 +300,8 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             }}
           />
           {renderFieldError("invoiceDate")}
+        </div>
+        </div>
         </div>
       </div>
 
@@ -300,15 +332,32 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
         isSavingCustomModel={isSavingCustomModel}
         errors={visibleErrors}
         onBlurField={markTouched}
+        isMobileOpen={openSections.model}
+        onToggleMobile={() => toggleSection("model")}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="space-y-4 bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80">
+        <button
+          type="button"
+          onClick={() => toggleSection("vehicle")}
+          aria-expanded={openSections.vehicle}
+          className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 cursor-pointer sm:pointer-events-none sm:cursor-default"
+        >
+          <span>Vehicle Identification &amp; Document Reference</span>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 sm:hidden transition-transform duration-200 shrink-0 ${
+              openSections.vehicle ? "rotate-180 text-blue-600" : ""
+            }`}
+          />
+        </button>
+        <div className={`space-y-4 ${openSections.vehicle ? "block" : "hidden sm:block"}`}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-[11px] font-bold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700">
               Chassis No. (VIN) <span className="text-blue-600">*</span>
             </label>
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-xs tabular-nums text-slate-400">
               {chassisNumber.length}/17
             </span>
           </div>
@@ -321,16 +370,16 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             value={chassisNumber}
             onChange={(e) => setChassisNumber(sanitizeAlphaNum(e.target.value))}
             onBlur={() => markTouched("chassisNumber")}
-            className={`${inwardInputClass(visibleErrors.chassisNumber)} font-mono font-bold text-blue-900`}
+            className={`${inwardInputClass(visibleErrors.chassisNumber)} tabular-nums`}
           />
           {renderFieldError("chassisNumber")}
         </div>
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-[11px] font-bold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700">
               Engine No. <span className="text-blue-600">*</span>
             </label>
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-xs tabular-nums text-slate-400">
               {engineNumber.length}/20
             </span>
           </div>
@@ -343,7 +392,7 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             value={engineNumber}
             onChange={(e) => setEngineNumber(sanitizeAlphaNum(e.target.value))}
             onBlur={() => markTouched("engineNumber")}
-            className={`${inwardInputClass(visibleErrors.engineNumber)} font-mono font-bold`}
+            className={`${inwardInputClass(visibleErrors.engineNumber)} tabular-nums`}
           />
           {renderFieldError("engineNumber")}
         </div>
@@ -356,7 +405,7 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             value={keyNumber}
             onChange={(e) => setKeyNumber(sanitizeDocCode(e.target.value))}
             onBlur={() => markTouched("keyNumber")}
-            className={`${inwardInputClass(visibleErrors.keyNumber)} font-mono`}
+            className={`${inwardInputClass(visibleErrors.keyNumber)} tabular-nums`}
           />
           {renderFieldError("keyNumber")}
         </div>
@@ -369,7 +418,7 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             value={batteryNumber}
             onChange={(e) => setBatteryNumber(sanitizeDocCode(e.target.value))}
             onBlur={() => markTouched("batteryNumber")}
-            className={`${inwardInputClass(visibleErrors.batteryNumber)} font-mono`}
+            className={`${inwardInputClass(visibleErrors.batteryNumber)} tabular-nums`}
           />
           {renderFieldError("batteryNumber")}
         </div>
@@ -389,18 +438,20 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
         />
         {renderFieldError("invoiceDocumentUrl")}
       </div>
+      </div>
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
-        <div className="text-sm text-slate-700">
-          Net Purchase Cost:{" "}
-          <strong className="text-blue-700 tabular-nums text-base font-semibold">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-slate-50/70 rounded-xl border border-slate-200">
+        <div>
+          <span className="text-xs font-medium text-slate-500 block">Net Purchase Cost</span>
+          <strong className="text-blue-700 text-lg font-bold">
             ₹{formatInr(netAmount)}
           </strong>
         </div>
         <button
           type="submit"
           disabled={isProcessing || isSavingCustomModel}
-          className="w-full sm:w-auto justify-center px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl cursor-pointer transition-colors shadow-2xs"
+          className={`w-full sm:w-auto justify-center px-6 py-2.5 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
         >
           {isProcessing ? "Saving..." : "Save Single Vehicle & Generate Voucher"}
         </button>

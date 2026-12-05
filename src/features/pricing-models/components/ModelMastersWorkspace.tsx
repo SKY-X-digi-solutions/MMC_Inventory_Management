@@ -3,12 +3,15 @@
 import React, { useMemo, useState } from "react";
 import {
   Bike,
-  Database,
   Edit3,
   Plus,
   Search,
   Sparkles,
 } from "lucide-react";
+import {
+  HEADER_ACTION_BUTTONS,
+  HEADER_ACTION_GROUP,
+} from "@/shared/ui/buttonStyles";
 import { formatInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import { ModelCategory, PricingModelRecord } from "../pricingModels.schema";
@@ -96,31 +99,25 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-              Yamaha Model &amp; Color Masters
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <Database className="w-3 h-3 text-emerald-600" />
-              Live Firestore ({databaseId})
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Master catalog of Yamaha Model Codes, Spec Codes, Colors, and live Stock Yard availability counts
-          </p>
+      <div className="bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="min-w-0 w-full xl:w-auto">
+          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
+            <span className="sm:hidden">Yamaha Model Masters</span>
+            <span className="hidden sm:inline">Yamaha Model &amp; Color Masters</span>
+          </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={HEADER_ACTION_GROUP}>
           <button
             type="button"
             onClick={() => void seedCatalog()}
             disabled={isSaving}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl border border-slate-300 cursor-pointer"
+            aria-label="Seed Yamaha Defaults"
+            className={HEADER_ACTION_BUTTONS.secondary}
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-            <span>Seed Yamaha Defaults</span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Seed Defaults</span>
+            <span className="hidden sm:inline">Seed Yamaha Defaults</span>
           </button>
           <button
             type="button"
@@ -128,10 +125,12 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
               setEditingModel(null);
               setIsModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+            aria-label="Add New Model"
+            className={HEADER_ACTION_BUTTONS.primary}
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add New Model</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Add Model</span>
+            <span className="hidden sm:inline">Add New Model</span>
           </button>
         </div>
       </div>
@@ -142,17 +141,17 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="inline-flex flex-nowrap w-full sm:w-auto gap-0.5 sm:gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 [&>button]:flex-1 sm:[&>button]:flex-initial [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:min-w-0">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+              className={`px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors ${
                 category === cat
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  ? "bg-white text-blue-700 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {cat}
@@ -161,23 +160,23 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search model, code, color..."
-            className="w-full h-9 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+            className="w-full h-10 pl-9 pr-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
           />
         </div>
       </div>
 
       {isLoading ? (
-        <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">
+        <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">
           Loading live Yamaha Model Masters from Firestore...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
+        <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">
           No models found in Firestore ({databaseId}). Click <strong>Seed Yamaha Defaults</strong> to load the standard catalog.
         </div>
       ) : (
@@ -186,77 +185,104 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
             const matched = vehicles.filter((v) => matchVehicleToModel(v, m));
             const available = matched.filter((v) => v.status === "AVAILABLE").length;
             const isSelected = selectedModelId === m.modelId;
+            const formattedModelName =
+              m.modelName === m.modelName.toLowerCase() || /^[a-z]/.test(m.modelName)
+                ? m.modelName.toUpperCase()
+                : m.modelName;
 
             return (
               <div
                 key={m.modelId}
                 onClick={() => setSelectedModelId(isSelected ? null : m.modelId)}
-                className={`bg-white p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
+                className={`bg-white p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between h-full ${
                   isSelected
                     ? "border-blue-500 ring-2 ring-blue-500/15 shadow-sm"
-                    : "border-slate-200 hover:border-slate-300 shadow-2xs"
+                    : "border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-md"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5">
-                    <div className="p-2 rounded-xl bg-blue-50 text-blue-700 shrink-0">
-                      <Bike className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-sm font-black text-slate-900">{m.modelName}</div>
-                      <div className="text-[11px] text-slate-500">{m.variantName}</div>
-                      <div className="text-[10px] font-mono font-bold text-blue-700 mt-0.5">
-                        {m.modelCode} / {m.specCode} &bull; HSN {m.hsnCode}
+                <div className="flex flex-col flex-1 gap-3.5">
+                  <div className="flex items-start justify-between gap-2.5 min-h-[44px]">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 shrink-0">
+                        <Bike className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div
+                          title={formattedModelName}
+                          className="text-base font-semibold text-slate-900 leading-snug truncate"
+                        >
+                          {formattedModelName}
+                        </div>
+                        <div
+                          title={m.variantName || "Standard Edition"}
+                          className="text-xs text-slate-500 truncate mt-0.5"
+                        >
+                          {m.variantName || "Standard Edition"}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditingModel(m);
-                      setIsModalOpen(true);
-                    }}
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-700 cursor-pointer"
-                    title="Edit Model"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {m.colors.map((c) => (
-                    <span
-                      key={c.colorCode}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[10px] font-semibold text-slate-700"
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingModel(m);
+                        setIsModalOpen(true);
+                      }}
+                      className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-200 text-slate-500 hover:text-blue-700 cursor-pointer transition-colors shrink-0"
+                      title="Edit Model"
                     >
-                      <span
-                        className="w-2.5 h-2.5 rounded-full border border-slate-300"
-                        style={{ backgroundColor: c.hexCode }}
-                      />
-                      <span>{c.colorName}</span>
-                    </span>
-                  ))}
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700">
+                    <span className="font-semibold text-blue-700">{m.modelCode}</span>
+                    <span className="text-slate-300">/</span>
+                    <span>{m.specCode}</span>
+                    <span className="text-slate-300">&bull;</span>
+                    <span className="text-slate-500">HSN {m.hsnCode}</span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 content-start flex-1">
+                    {m.colors.map((c) => {
+                      const colorLabel =
+                        c.colorName === c.colorName.toUpperCase()
+                          ? c.colorName
+                              .toLowerCase()
+                              .replace(/\b\w/g, (ch) => ch.toUpperCase())
+                          : c.colorName;
+                      return (
+                        <span
+                          key={c.colorCode}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700"
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-slate-300 shrink-0"
+                            style={{ backgroundColor: c.hexCode }}
+                          />
+                          <span>{colorLabel}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                <div className="pt-3.5 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[10px] font-bold uppercase text-slate-400">On-Road</div>
-                    <div className="font-mono font-black text-slate-900">
+                    <div className="text-xs font-medium text-slate-500">On-Road Price</div>
+                    <div className="text-lg font-bold text-slate-900 mt-0.5">
                       ₹{formatInr(m.totalOnRoadPrice)}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span
-                      className={`inline-block px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-                        available > 0
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      {available} Available in Stock
-                    </span>
-                  </div>
+                  <span
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                      available > 0
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-slate-50 text-slate-600 border-slate-200"
+                    }`}
+                  >
+                    {available} Available
+                  </span>
                 </div>
               </div>
             );
@@ -266,14 +292,14 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
 
       {activeDetail && (
         <div className="bg-white p-5 rounded-2xl border border-blue-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-            <div>
-              <h3 className="text-sm font-black text-slate-900">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-semibold text-slate-900">
                 Live Stock Units — {activeDetail.modelName} ({activeDetail.modelCode}/{activeDetail.specCode})
               </h3>
-              <p className="text-[11px] text-slate-500">
-                Showing {activeDetailVehicles.length} live unit(s) matched from Firestore `vehicles`
-              </p>
+              <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70 tabular-nums">
+                {activeDetailVehicles.length} Units
+              </span>
             </div>
             <button
               type="button"
@@ -281,7 +307,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                 setSelectedModelId(null);
                 onClearInitialModel?.();
               }}
-              className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
             >
               Close
             </button>
@@ -303,7 +329,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                     <th className="py-2 px-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                <tbody className="divide-y divide-slate-100 tabular-nums text-[11px]">
                   {activeDetailVehicles.map((v) => (
                     <tr key={v.vehicleId}>
                       <td className="py-2 px-3 font-bold text-blue-900">{v.chassisNumber}</td>

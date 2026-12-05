@@ -50,7 +50,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       {/* Top Navbar Header aligned straight to the right of the Sidebar */}
-      <header className="w-full h-16 border-b border-slate-200 bg-white px-3.5 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-40 shadow-xs shrink-0 font-sans">
+      <header className="w-full h-14 sm:h-16 border-b border-slate-200 bg-white px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-40 shadow-xs shrink-0 font-sans">
         {/* Left: Mobile Drawer Toggle + Section Context Breadcrumb */}
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {onToggleMobileMenu && (
@@ -61,9 +61,9 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-sidebar-drawer"
-              className="lg:hidden flex items-center justify-center h-9 w-9 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 shrink-0"
+              className="lg:hidden flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 shrink-0"
             >
-              <Menu className="h-4.5 w-4.5" aria-hidden="true" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
 
@@ -138,20 +138,20 @@ export const Header: React.FC<HeaderProps> = ({
       {isProfileOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
           <div 
-            className="w-full max-w-md rounded-3xl bg-white p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-5 max-h-[90dvh] overflow-y-auto my-auto animate-in zoom-in-95 duration-200"
+            className="w-full max-w-[340px] sm:max-w-md rounded-2xl sm:rounded-3xl bg-white p-3.5 sm:p-6 shadow-2xl border border-slate-200 space-y-3 sm:space-y-5 max-h-[85dvh] overflow-y-auto my-auto animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-semibold text-sm shadow-md shadow-blue-600/30">
-                  <UserIcon className="w-5 h-5" />
+            <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-blue-600 text-white flex items-center justify-center font-semibold text-sm shadow-md shadow-blue-600/30 shrink-0">
+                  <UserIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 leading-tight">
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 leading-tight">
                     {currentUser?.name || "Dealership Admin"}
                   </h3>
-                  <p className="text-[13px] text-blue-600 font-medium">
+                  <p className="text-xs sm:text-[13px] text-blue-600 font-medium">
                     {currentUser?.role || "Inventory Administrator"}
                   </p>
                 </div>
@@ -166,48 +166,48 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Profile Information List */}
-            <div className="space-y-2.5 text-sm">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500 flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+            <div className="space-y-2 sm:space-y-2.5 text-xs sm:text-sm">
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
+                <span className="font-medium text-slate-500 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Email Address
                 </span>
-                <span className="font-semibold text-slate-800 truncate">{currentUser?.email || "admin@maruthimotors.com"}</span>
+                <span className="font-semibold text-slate-800 break-all sm:text-right">{currentUser?.email || "admin@maruthimotors.com"}</span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500 flex items-center gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
+                <span className="font-medium text-slate-500 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Assigned Showroom
                 </span>
-                <span className="font-semibold text-slate-800">{currentUser?.showroom || "Tirupattur HQ"}</span>
+                <span className="font-semibold text-slate-800 sm:text-right">{currentUser?.showroom || "Tirupattur HQ"}</span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500 flex items-center gap-2">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                <span className="font-medium text-slate-500 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   Access Level
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                <span className="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-100 text-emerald-800 whitespace-nowrap">
                   Full Dealership Access
                 </span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-500 flex items-center gap-2">
-                  <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
+                <span className="font-medium text-slate-500 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
+                  <KeyRound className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                   Dealership
                 </span>
-                <span className="font-semibold text-slate-800">Maruthi Motors Yamaha</span>
+                <span className="font-semibold text-slate-800 sm:text-right">Maruthi Motors Yamaha</span>
               </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="pt-2 flex items-center justify-between gap-3">
+            <div className="pt-1 sm:pt-2 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-1.5 px-4 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-semibold text-sm border border-rose-200 transition-colors cursor-pointer"
+                className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-semibold text-xs sm:text-sm border border-rose-200 transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
@@ -216,7 +216,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setIsProfileOpen(false)}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-sm shadow-xs transition-colors cursor-pointer"
+                className="flex items-center justify-center px-4 sm:px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
               >
                 Close
               </button>

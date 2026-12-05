@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Plus, X, Bike } from "lucide-react";
+import { Plus, X, Bike, ChevronDown } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { VehicleModel } from "@/types/inventory";
 import { DEFAULT_VEHICLE_MODELS } from "@/services/modelCatalog.service";
@@ -35,6 +35,8 @@ interface VehicleModelTaxFieldsProps {
   isSavingCustomModel?: boolean;
   errors?: SingleInwardFieldErrors;
   onBlurField?: (field: SingleInwardFieldKey) => void;
+  isMobileOpen?: boolean;
+  onToggleMobile?: () => void;
 }
 
 const VEHICLE_CATEGORIES = [
@@ -68,6 +70,8 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
   isSavingCustomModel = false,
   errors,
   onBlurField,
+  isMobileOpen = true,
+  onToggleMobile,
 }) => {
   const isOther = selectedModelId === OTHER_MODEL_OPTION;
   const activeModel =
@@ -93,8 +97,22 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
     : activeModel.colors.map((c) => ({ value: c.colorId, label: c.colorName }));
 
   return (
-    <div className="space-y-3 bg-blue-50/50 p-4 rounded-2xl border border-blue-200/70">
-      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div className="space-y-3 bg-slate-50/50 p-3.5 sm:p-4 rounded-xl border border-slate-200/80">
+      <button
+        type="button"
+        onClick={onToggleMobile}
+        aria-expanded={isMobileOpen}
+        className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 cursor-pointer sm:pointer-events-none sm:cursor-default"
+      >
+        <span>Model, Color &amp; Tax Breakdown</span>
+        <ChevronDown
+          className={`w-4 h-4 text-slate-400 sm:hidden transition-transform duration-200 shrink-0 ${
+            isMobileOpen ? "rotate-180 text-blue-600" : ""
+          }`}
+        />
+      </button>
+      <div className={`space-y-3 ${isMobileOpen ? "block" : "hidden sm:block"}`}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 items-start">
         <div className="sm:col-span-2">
           <CustomDropdown
             label="Yamaha Model"
@@ -115,7 +133,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
         </div>
 
         <div>
-          <label className="text-[11px] font-bold text-blue-900 block mb-1">Spec Code</label>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Spec Code</label>
           <input
             type="text"
             maxLength={12}
@@ -127,7 +145,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
               )
             }
             onBlur={() => onBlurField?.("specCode")}
-            className={`${inwardInputClass(errors?.specCode)} font-mono font-bold`}
+            className={`${inwardInputClass(errors?.specCode)} tabular-nums`}
           />
           {errors?.specCode && (
             <p className="mt-1 text-[10.5px] font-semibold text-rose-600 leading-tight">
@@ -146,7 +164,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
         />
 
         <div>
-          <label className="text-[11px] font-bold text-blue-900 block mb-1">Gross Price (₹)</label>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">Gross Price (₹)</label>
           <input
             type="number"
             min={0}
@@ -155,7 +173,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
             value={grossAmount}
             onChange={(e) => onGrossChange(Math.max(0, Number(e.target.value) || 0))}
             onBlur={() => onBlurField?.("grossAmount")}
-            className={`${inwardInputClass(errors?.grossAmount)} font-mono font-semibold`}
+            className={`${inwardInputClass(errors?.grossAmount)} tabular-nums`}
           />
           {errors?.grossAmount && (
             <p className="mt-1 text-[10.5px] font-semibold text-rose-600 leading-tight">
@@ -165,7 +183,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
         </div>
 
         <div>
-          <label className="text-[11px] font-bold text-blue-900 block mb-1">GST % / CESS</label>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">GST % / CESS</label>
           <div className="grid grid-cols-2 gap-1.5">
             <input
               type="number"
@@ -180,7 +198,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
                 )
               }
               onBlur={() => onBlurField?.("gstPercent")}
-              className={`${inwardInputClass(errors?.gstPercent)} px-2 font-mono font-semibold`}
+              className={`${inwardInputClass(errors?.gstPercent)} px-2 tabular-nums`}
             />
             <input
               type="number"
@@ -190,7 +208,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
               value={cessAmount}
               onChange={(e) => onCessChange(Math.max(0, Number(e.target.value) || 0))}
               onBlur={() => onBlurField?.("cessAmount")}
-              className={`${inwardInputClass(errors?.cessAmount)} px-2 font-mono font-semibold`}
+              className={`${inwardInputClass(errors?.cessAmount)} px-2 tabular-nums`}
             />
           </div>
           {(errors?.gstPercent || errors?.cessAmount) && (
@@ -202,9 +220,9 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
       </div>
 
       {isOther && customDraft && onCustomDraftChange && (
-        <div className="bg-white p-3.5 rounded-xl border border-blue-200 shadow-2xs space-y-3">
+        <div className="bg-white p-4 rounded-xl border border-blue-200 shadow-2xs space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-blue-900">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
               <Bike className="w-4 h-4 text-blue-600 shrink-0" />
               <span>Add New Yamaha Model (will appear in dropdown for future entries)</span>
             </div>
@@ -220,9 +238,9 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
+              <label className="text-sm font-semibold text-slate-700 block mb-1">
                 New Model Name <span className="text-blue-600">*</span>
               </label>
               <input
@@ -234,7 +252,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
                   onCustomDraftChange({ ...customDraft, modelName: e.target.value })
                 }
                 onBlur={() => onBlurField?.("customModelName")}
-                className={`${inwardInputClass(errors?.customModelName)} font-bold`}
+                className={inwardInputClass(errors?.customModelName)}
               />
               {errors?.customModelName && (
                 <p className="mt-1 text-[10.5px] font-semibold text-rose-600 leading-tight">
@@ -244,7 +262,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
+              <label className="text-sm font-semibold text-slate-700 block mb-1">
                 Model Code
               </label>
               <input
@@ -261,7 +279,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
                   })
                 }
                 onBlur={() => onBlurField?.("customModelCode")}
-                className={`${inwardInputClass(errors?.customModelCode)} font-mono font-bold text-blue-800`}
+                className={`${inwardInputClass(errors?.customModelCode)} tabular-nums`}
               />
               {errors?.customModelCode && (
                 <p className="mt-1 text-[10.5px] font-semibold text-rose-600 leading-tight">
@@ -271,7 +289,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
+              <label className="text-sm font-semibold text-slate-700 block mb-1">
                 Color Name
               </label>
               <input
@@ -282,7 +300,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
                   onCustomDraftChange({ ...customDraft, colorName: e.target.value })
                 }
                 onBlur={() => onBlurField?.("customColorName")}
-                className={`${inwardInputClass(errors?.customColorName)} font-semibold text-slate-800`}
+                className={inwardInputClass(errors?.customColorName)}
               />
               {errors?.customColorName && (
                 <p className="mt-1 text-[10.5px] font-semibold text-rose-600 leading-tight">
@@ -309,7 +327,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
               <button
                 type="button"
                 onClick={onCancelCustomModel}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl cursor-pointer transition-colors"
               >
                 Cancel
               </button>
@@ -319,7 +337,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
                 type="button"
                 onClick={onSaveCustomModel}
                 disabled={isSavingCustomModel}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white text-xs font-bold rounded-xl shadow-2xs cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{isSavingCustomModel ? "Saving..." : "Add & Select Model"}</span>
@@ -328,6 +346,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

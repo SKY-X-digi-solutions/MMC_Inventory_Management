@@ -205,7 +205,7 @@ export const InwardDashboardView: React.FC<InwardDashboardViewProps> = ({
           {/* Top Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-xl border border-slate-200 shadow-xs">
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                 Bulk Inward Invoices & Staging Dashboard
               </h1>
             </div>
@@ -334,19 +334,19 @@ export const InwardDashboardView: React.FC<InwardDashboardViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Rows In File</span>
-                <div className="text-2xl font-black text-slate-900 mt-1">{session.totalRows}</div>
+                <div className="text-2xl font-bold text-slate-900 mt-1">{session.totalRows}</div>
                 <span className="text-[10px] text-slate-400 truncate block mt-0.5">{session.fileName}</span>
               </div>
 
               <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
                 <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Valid to Inward</span>
-                <div className="text-2xl font-black text-emerald-600 mt-1">{session.validRows}</div>
+                <div className="text-2xl font-bold text-emerald-600 mt-1">{session.validRows}</div>
                 <span className="text-[10px] text-emerald-700 font-semibold">Ready to Push into Live Stock</span>
               </div>
 
               <div className="bg-red-50 p-4 rounded-2xl border border-red-200">
                 <span className="text-[10px] font-bold text-red-700 uppercase tracking-wider">Duplicates Deducted</span>
-                <div className="text-2xl font-black text-red-600 mt-1">{session.duplicateRows}</div>
+                <div className="text-2xl font-bold text-red-600 mt-1">{session.duplicateRows}</div>
                 <span className="text-[10px] text-red-700 font-semibold">Auto-Excluded (Zero Risk)</span>
               </div>
 

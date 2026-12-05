@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import {
+  BUTTON_VARIANTS,
+  HEADER_ACTION_BUTTONS,
+  HEADER_ACTION_GROUP,
+} from "@/shared/ui/buttonStyles";
 import {
   VehicleRecord,
   VehicleStatus,
@@ -389,37 +393,42 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   return (
     <div className="space-y-3.5 animate-fadeIn font-sans">
       {/* Top Banner & Fast Actions */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">Stock Yard & Live Inventory</h1>
+      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="min-w-0 w-full xl:w-auto">
+          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">Stock Yard &amp; Live Inventory</h1>
         </div>
 
-        <div className="flex items-center gap-2 w-full lg:w-auto overflow-x-auto pb-0.5 lg:pb-0 lg:overflow-visible no-scrollbar [&>button]:shrink-0">
+        <div className={HEADER_ACTION_GROUP}>
           <button
             type="button"
             onClick={onOpenInward}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
+            aria-label="Bulk Inward Upload"
+            className={HEADER_ACTION_BUTTONS.primary}
           >
-            <UploadCloud className="w-4 h-4" />
-            <span>Bulk Inward Upload</span>
+            <UploadCloud className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Bulk Upload</span>
+            <span className="hidden sm:inline">Bulk Inward Upload</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenVoucher}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+            aria-label="Manual Voucher"
+            className={HEADER_ACTION_BUTTONS.secondary}
           >
-            <Plus className="w-4 h-4 text-blue-600" />
-            <span>Manual Voucher</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Voucher</span>
+            <span className="hidden sm:inline">Manual Voucher</span>
           </button>
 
           <button
             type="button"
             onClick={onExportStock}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+            aria-label="Export Excel"
+            className={HEADER_ACTION_BUTTONS.secondary}
             title="Download stock inventory to Excel (.xlsx)"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Excel</span>
           </button>
 
@@ -427,10 +436,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             <button
               type="button"
               onClick={onExportStockPdf}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+              aria-label="Export PDF"
+              className={HEADER_ACTION_BUTTONS.secondary}
               title="Download stock inventory PDF report"
             >
-              <FileText className="w-4 h-4 text-rose-600" />
+              <FileText className="w-3.5 h-3.5 text-rose-600 shrink-0" />
               <span>PDF</span>
             </button>
           )}
@@ -438,121 +448,166 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       </div>
 
       {/* KPI Stats Ribbon - Interactive One-Click Status Filters */}
-      <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-5 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
         {/* 1. Total Stock */}
-        <div
+        <button
+          type="button"
           onClick={() => {
             handleStatusChange("TOTAL");
             setCurrentPage(1);
           }}
-          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          aria-pressed={statusFilter === "ALL" || statusFilter === "TOTAL"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-xl border transition-colors cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
             statusFilter === "ALL" || statusFilter === "TOTAL"
-              ? "bg-blue-50/40 border-2 border-blue-400/90 ring-2 ring-blue-100"
-              : "bg-white border-slate-200/90 hover:border-slate-300"
+              ? "bg-blue-50/40 border-blue-400 ring-2 ring-blue-100"
+              : "bg-white border-slate-200/90 hover:border-blue-300"
           }`}
           title="Click to view all stock"
         >
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
             <span className="text-[13px] font-semibold text-slate-600">Total Stock</span>
-            {(statusFilter === "ALL" || statusFilter === "TOTAL") && (
-              <span className="text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full">Active</span>
-            )}
+            <span
+              aria-hidden={!(statusFilter === "ALL" || statusFilter === "TOTAL")}
+              className={`text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full transition-opacity ${
+                statusFilter === "ALL" || statusFilter === "TOTAL" ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              Active
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">{stats.total}</div>
-          <span className="text-xs text-slate-500">Tracked Units</span>
-        </div>
+          <div className="mt-1">
+            <div className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{stats.total}</div>
+            <span className="text-xs text-slate-500">Tracked Units</span>
+          </div>
+        </button>
 
         {/* 2. Available */}
-        <div
+        <button
+          type="button"
           onClick={() => {
             handleStatusChange("AVAILABLE");
             setCurrentPage(1);
           }}
-          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          aria-pressed={statusFilter === "AVAILABLE"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-xl border transition-colors cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 ${
             statusFilter === "AVAILABLE"
-              ? "bg-emerald-50/50 border-2 border-emerald-400 ring-2 ring-emerald-100"
-              : "bg-white border-emerald-200/80 bg-emerald-50/15 hover:border-emerald-300"
+              ? "bg-emerald-50/50 border-emerald-400 ring-2 ring-emerald-100"
+              : "bg-white border-emerald-200/80 hover:border-emerald-300"
           }`}
           title="Click to filter Ready for Sale units"
         >
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
             <span className="text-[13px] font-semibold text-emerald-700">Available</span>
-            {statusFilter === "AVAILABLE" && (
-              <span className="text-xs font-medium px-2 py-0.5 bg-emerald-600 text-white rounded-full">Active</span>
-            )}
+            <span
+              aria-hidden={statusFilter !== "AVAILABLE"}
+              className={`text-xs font-medium px-2 py-0.5 bg-emerald-600 text-white rounded-full transition-opacity ${
+                statusFilter === "AVAILABLE" ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              Active
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-emerald-600 mt-1 tabular-nums">{stats.available}</div>
-          <span className="text-xs text-emerald-700/80 font-medium">Ready for Sale</span>
-        </div>
+          <div className="mt-1">
+            <div className="text-xl sm:text-2xl font-bold text-emerald-600 tabular-nums">{stats.available}</div>
+            <span className="text-xs text-emerald-700/80 font-medium">Ready for Sale</span>
+          </div>
+        </button>
 
         {/* 3. Reserved */}
-        <div
+        <button
+          type="button"
           onClick={() => {
             handleStatusChange("RESERVED");
             setCurrentPage(1);
           }}
-          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          aria-pressed={statusFilter === "RESERVED"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-xl border transition-colors cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 ${
             statusFilter === "RESERVED"
-              ? "bg-amber-50/50 border-2 border-amber-400 ring-2 ring-amber-100"
-              : "bg-white border-amber-200/80 bg-amber-50/15 hover:border-amber-300"
+              ? "bg-amber-50/50 border-amber-400 ring-2 ring-amber-100"
+              : "bg-white border-amber-200/80 hover:border-amber-300"
           }`}
           title="Click to filter Locked for Booking units"
         >
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
             <span className="text-[13px] font-semibold text-amber-700">Reserved</span>
-            {statusFilter === "RESERVED" && (
-              <span className="text-xs font-medium px-2 py-0.5 bg-amber-600 text-white rounded-full">Active</span>
-            )}
+            <span
+              aria-hidden={statusFilter !== "RESERVED"}
+              className={`text-xs font-medium px-2 py-0.5 bg-amber-600 text-white rounded-full transition-opacity ${
+                statusFilter === "RESERVED" ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              Active
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-amber-600 mt-1 tabular-nums">{stats.reserved}</div>
-          <span className="text-xs text-amber-700/80 font-medium">Locked for Booking</span>
-        </div>
+          <div className="mt-1">
+            <div className="text-xl sm:text-2xl font-bold text-amber-600 tabular-nums">{stats.reserved}</div>
+            <span className="text-xs text-amber-700/80 font-medium">Locked for Booking</span>
+          </div>
+        </button>
 
         {/* 4. In Transit */}
-        <div
+        <button
+          type="button"
           onClick={() => {
             handleStatusChange("IN_TRANSIT");
             setCurrentPage(1);
           }}
-          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          aria-pressed={statusFilter === "IN_TRANSIT"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-xl border transition-colors cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 ${
             statusFilter === "IN_TRANSIT"
-              ? "bg-sky-50/50 border-2 border-sky-400 ring-2 ring-sky-100"
-              : "bg-white border-blue-200/80 bg-blue-50/15 hover:border-blue-300"
+              ? "bg-sky-50/50 border-sky-400 ring-2 ring-sky-100"
+              : "bg-white border-blue-200/80 hover:border-blue-300"
           }`}
           title="Click to filter Inter-branch / Sub-dealer units"
         >
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
             <span className="text-[13px] font-semibold text-blue-700">In Transit</span>
-            {statusFilter === "IN_TRANSIT" && (
-              <span className="text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full">Active</span>
-            )}
+            <span
+              aria-hidden={statusFilter !== "IN_TRANSIT"}
+              className={`text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full transition-opacity ${
+                statusFilter === "IN_TRANSIT" ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              Active
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-blue-600 mt-1 tabular-nums">{stats.inTransit}</div>
-          <span className="text-xs text-blue-700/80 font-medium">Inter-branch / Sub-dealer</span>
-        </div>
+          <div className="mt-1">
+            <div className="text-xl sm:text-2xl font-bold text-blue-600 tabular-nums">{stats.inTransit}</div>
+            <span className="text-xs text-blue-700/80 font-medium">Inter-branch / Sub-dealer</span>
+          </div>
+        </button>
 
         {/* 5. Sold / Delivered */}
-        <div
+        <button
+          type="button"
           onClick={() => {
             handleStatusChange("SOLD");
             setCurrentPage(1);
           }}
-          className={`min-w-[152px] shrink-0 sm:min-w-0 sm:shrink p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer shadow-xs select-none hover:shadow-md hover:scale-[1.01] ${
+          aria-pressed={statusFilter === "SOLD"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-xl border transition-colors cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-2 ${
             statusFilter === "SOLD"
-              ? "bg-slate-50 border-2 border-slate-300 ring-2 ring-slate-200"
+              ? "bg-slate-50 border-slate-400 ring-2 ring-slate-200"
               : "bg-white border-slate-200/90 hover:border-slate-300"
           }`}
           title="Click to filter Invoiced Handover units"
         >
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
             <span className="text-[13px] font-semibold text-slate-600">Sold / Delivered</span>
-            {statusFilter === "SOLD" && (
-              <span className="text-xs font-medium px-2 py-0.5 bg-slate-600 text-white rounded-full">Active</span>
-            )}
+            <span
+              aria-hidden={statusFilter !== "SOLD"}
+              className={`text-xs font-medium px-2 py-0.5 bg-slate-600 text-white rounded-full transition-opacity ${
+                statusFilter === "SOLD" ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              Active
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-slate-700 mt-1 tabular-nums">{stats.sold}</div>
-          <span className="text-xs text-slate-500">Invoiced Handover</span>
-        </div>
+          <div className="mt-1">
+            <div className="text-xl sm:text-2xl font-bold text-slate-700 tabular-nums">{stats.sold}</div>
+            <span className="text-xs text-slate-500">Invoiced Handover</span>
+          </div>
+        </button>
       </div>
 
       {/* SINGLE LINE CONTROL BAR: EXACT MMC DESIGN */}
@@ -581,30 +636,23 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             )}
           </div>
 
-          {/* Right Controls: Showing Count | Date Tube | Field Filters Dropdown */}
-          <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-end shrink-0 flex-wrap sm:flex-nowrap">
-            {/* Showing Vehicle Count */}
-            <p className="text-[13px] text-slate-600 font-normal whitespace-nowrap">
-              Showing <span className="font-semibold text-slate-900">{totalItems === 0 ? 0 : `${startIndex + 1}–${endIndex}`}</span> of <span className="font-semibold text-slate-900">{totalItems}</span>
-            </p>
-
-            <div className="h-4 w-px bg-slate-200 hidden md:block"></div>
-
-            {/* 1. SEPARATE SMALL DATE FILTER TUBE (EXACT MMC PATTERN) */}
-            <div ref={dateTubeRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setDateTubeOpen((prev) => !prev);
-                  setFieldFiltersOpen(false);
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
-                  startDate || endDate || datePreset !== "all"
-                    ? "bg-blue-50 text-blue-700 border-blue-400 hover:bg-blue-100 ring-2 ring-blue-100"
-                    : "bg-white text-slate-700 border-slate-300 hover:border-blue-400 hover:text-blue-600 hover:bg-slate-50"
-                }`}
-                title="Filter by Inward or Registration Date"
-              >
+          {/* Right Controls: Date Filter & Vehicle Filters */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full md:w-auto md:justify-end shrink-0">
+              {/* 1. SEPARATE SMALL DATE FILTER TUBE (EXACT MMC PATTERN) */}
+              <div ref={dateTubeRef} className="relative w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDateTubeOpen((prev) => !prev);
+                    setFieldFiltersOpen(false);
+                  }}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
+                    startDate || endDate || datePreset !== "all"
+                      ? "bg-blue-50 text-blue-700 border-blue-400 hover:bg-blue-100 ring-2 ring-blue-100"
+                      : "bg-white text-slate-700 border-slate-300 hover:border-blue-400 hover:text-blue-600 hover:bg-slate-50"
+                  }`}
+                  title="Filter by Inward or Registration Date"
+                >
                 <Calendar className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                 <span>
                   {startDate && endDate
@@ -625,7 +673,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
               {/* DATE FILTER FLOATING POPOVER */}
               {dateTubeOpen && (
-                <div className="fixed inset-x-3 top-20 max-h-[80dvh] overflow-y-auto sm:inset-x-auto sm:max-h-none sm:overflow-visible sm:absolute sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-40 w-[min(320px,calc(100vw-2.5rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-blue-600" />
@@ -729,21 +777,21 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
               )}
             </div>
 
-            {/* 2. VEHICLE FILTERS DROPDOWN (FIELDS & SERIES POPUP MATCHING EXACT MMC DESIGN) */}
-            <div ref={fieldFiltersRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setFieldFiltersOpen((prev) => !prev);
-                  setDateTubeOpen(false);
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
-                  !isAllModelsSelected || activeFieldsCount > 0
-                    ? "bg-blue-50 text-blue-900 border-blue-400 ring-2 ring-blue-100"
-                    : "bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50"
-                }`}
-                title="Filter vehicles by Model and customize column fields"
-              >
+              {/* 2. VEHICLE FILTERS DROPDOWN (FIELDS & SERIES POPUP MATCHING EXACT MMC DESIGN) */}
+              <div ref={fieldFiltersRef} className="relative w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFieldFiltersOpen((prev) => !prev);
+                    setDateTubeOpen(false);
+                  }}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
+                    !isAllModelsSelected || activeFieldsCount > 0
+                      ? "bg-blue-50 text-blue-900 border-blue-400 ring-2 ring-blue-100"
+                      : "bg-white text-slate-700 border-slate-300 hover:border-slate-400 hover:bg-slate-50"
+                  }`}
+                  title="Filter vehicles by Model and customize column fields"
+                >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                 <span>Vehicle Filters</span>
                 {(!isAllModelsSelected || activeFieldsCount > 0) && (
@@ -756,7 +804,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
               {/* VEHICLE FILTERS FLOATING POPOVER (MATCHING MMC EXACT SPEC) */}
               {fieldFiltersOpen && (
-                <div className="fixed inset-x-3 top-20 max-h-[80dvh] overflow-y-auto sm:inset-x-auto sm:max-h-none sm:overflow-visible sm:absolute sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 top-full mt-2 z-40 w-[min(340px,calc(100vw-2.5rem))] sm:w-96 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <div className="flex items-center gap-2">
                       <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
@@ -908,75 +956,80 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                       Done
                     </button>
                   </div>
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
         </div>
 
-        {/* Active Filters Summary Pills */}
-        {hasActiveFilters && (
-          <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
-            <span className="text-xs font-medium text-slate-500">
-              Active:
-            </span>
-
-            {searchTerm && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
-                Search: &quot;{searchTerm}&quot;
-                <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => handleSearchChange("")} />
+        {/* Active Filters Summary Pills (stable height prevents table jump) */}
+        <div className="flex flex-wrap items-center gap-2 text-xs pt-1 min-h-[30px]">
+          {hasActiveFilters ? (
+            <>
+              <span className="text-xs font-medium text-slate-500">
+                Active:
               </span>
-            )}
 
-            {statusFilter !== "ALL" && statusFilter !== "TOTAL" && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium">
-                Status: {statusFilter === "SOLD" ? "Sold / Delivered" : statusFilter === "IN_TRANSIT" ? "In Transit" : statusFilter === "AVAILABLE" ? "Available" : statusFilter === "RESERVED" ? "Reserved" : statusFilter}
-                <X className="w-3 h-3 cursor-pointer hover:text-emerald-950" onClick={() => handleStatusChange("ALL")} />
-              </span>
-            )}
+              {searchTerm && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
+                  Search: &quot;{searchTerm}&quot;
+                  <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => handleSearchChange("")} />
+                </span>
+              )}
 
-            {!isAllModelsSelected && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
-                Series: {activeModelsCount}/{modelOptions.length}
-                <X
-                  className="w-3 h-3 cursor-pointer hover:text-blue-900"
-                  onClick={() => {
-                    const allMods: Record<string, boolean> = {};
-                    modelOptions.forEach((m) => (allMods[m.modelId] = true));
-                    setSelectedModels(allMods);
-                  }}
-                />
-              </span>
-            )}
+              {statusFilter !== "ALL" && statusFilter !== "TOTAL" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium">
+                  Status: {statusFilter === "SOLD" ? "Sold / Delivered" : statusFilter === "IN_TRANSIT" ? "In Transit" : statusFilter === "AVAILABLE" ? "Available" : statusFilter === "RESERVED" ? "Reserved" : statusFilter}
+                  <X className="w-3 h-3 cursor-pointer hover:text-emerald-950" onClick={() => handleStatusChange("ALL")} />
+                </span>
+              )}
 
-            {activeFieldsCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
-                Fields: {activeFieldsCount} visible
-                <X
-                  className="w-3 h-3 cursor-pointer hover:text-blue-900"
-                  onClick={() =>
-                    setVisibleFields({ color: false, chassis: false, engine: false, key: false, battery: false })
-                  }
-                />
-              </span>
-            )}
+              {!isAllModelsSelected && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
+                  Series: {activeModelsCount}/{modelOptions.length}
+                  <X
+                    className="w-3 h-3 cursor-pointer hover:text-blue-900"
+                    onClick={() => {
+                      const allMods: Record<string, boolean> = {};
+                      modelOptions.forEach((m) => (allMods[m.modelId] = true));
+                      setSelectedModels(allMods);
+                    }}
+                  />
+                </span>
+              )}
 
-            {(startDate || endDate || datePreset !== "all") && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
-                <Calendar className="w-3 h-3 text-blue-600" />
-                Date: {startDate && endDate ? `${startDate} → ${endDate}` : startDate ? `From ${startDate}` : endDate ? `To ${endDate}` : datePreset}
-                <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => applyDatePreset("all")} />
-              </span>
-            )}
+              {activeFieldsCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
+                  Fields: {activeFieldsCount} visible
+                  <X
+                    className="w-3 h-3 cursor-pointer hover:text-blue-900"
+                    onClick={() =>
+                      setVisibleFields({ color: false, chassis: false, engine: false, key: false, battery: false })
+                    }
+                  />
+                </span>
+              )}
 
-            <button
-              onClick={handleResetAllFilters}
-              className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline ml-1 cursor-pointer"
-            >
-              Reset All
-            </button>
-          </div>
-        )}
+              {(startDate || endDate || datePreset !== "all") && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
+                  <Calendar className="w-3 h-3 text-blue-600" />
+                  Date: {startDate && endDate ? `${startDate} → ${endDate}` : startDate ? `From ${startDate}` : endDate ? `To ${endDate}` : datePreset}
+                  <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => applyDatePreset("all")} />
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={handleResetAllFilters}
+                className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline ml-1 cursor-pointer"
+              >
+                Reset All
+              </button>
+            </>
+          ) : (
+            <span className="text-xs text-slate-400">Showing all stock units</span>
+          )}
+        </div>
       </div>
 
       {/* Main Vehicle Table with Built-in Pagination */}

@@ -26,26 +26,26 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-4 sm:gap-3.5 sm:overflow-visible sm:pb-0 no-scrollbar">
-        <div className="min-w-[168px] shrink-0 sm:min-w-0 sm:shrink bg-slate-50 p-4 rounded-2xl border border-slate-200">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
           <span className="text-[13px] font-semibold text-slate-600">Total Rows ({session.sheetName})</span>
           <div className="text-2xl font-bold text-slate-900 mt-1">{session.totalRows}</div>
           <span className="text-xs text-slate-500 truncate block">{session.fileName}</span>
         </div>
 
-        <div className="min-w-[168px] shrink-0 sm:min-w-0 sm:shrink bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+        <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
           <span className="text-[13px] font-semibold text-emerald-700">Valid to Inward</span>
           <div className="text-2xl font-bold text-emerald-700 mt-1">{session.validRows}</div>
           <span className="text-xs text-emerald-700 font-medium">Net: ₹{formatInr(session.validNetTotal)}</span>
         </div>
 
-        <div className="min-w-[168px] shrink-0 sm:min-w-0 sm:shrink bg-red-50 p-4 rounded-2xl border border-red-200">
+        <div className="bg-red-50 p-4 rounded-2xl border border-red-200">
           <span className="text-[13px] font-semibold text-red-700">Duplicates Blocked</span>
           <div className="text-2xl font-bold text-red-600 mt-1">{session.duplicateRows}</div>
           <span className="text-xs text-red-700 font-medium">Chassis &amp; Engine checked</span>
         </div>
 
-        <div className="min-w-[168px] shrink-0 sm:min-w-0 sm:shrink bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col justify-center gap-2">
+        <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col justify-center gap-2">
           <button
             type="button"
             onClick={onCommit}

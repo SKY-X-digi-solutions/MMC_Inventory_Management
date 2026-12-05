@@ -174,14 +174,14 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
       ) : (
         <>
           {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white px-5 py-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
             <div className="min-w-0">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">Purchase Vouchers Dashboard</h1>
+              <h1 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight">Purchase Vouchers Dashboard</h1>
             </div>
 
             <button
               onClick={() => setIsCreating(!isCreating)}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs shadow-blue-600/25 transition-all cursor-pointer"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs shadow-blue-600/25 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>{isCreating ? "View Vouchers List" : "Create Purchase Voucher"}</span>
@@ -450,7 +450,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs min-w-[1050px] border-collapse">
-                <thead className="bg-slate-50 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                <thead className="bg-slate-50 text-[10px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
                   <tr>
                     <th className="py-3 px-3.5 text-center min-w-[55px] whitespace-nowrap">S.No</th>
                     <th className="py-3 px-4 min-w-[140px] whitespace-nowrap">Voucher No</th>

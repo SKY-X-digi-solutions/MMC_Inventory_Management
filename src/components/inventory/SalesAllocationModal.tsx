@@ -306,7 +306,7 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
                 </div>
                 <div className="flex justify-between text-slate-900 font-bold text-sm pt-2 border-t border-slate-200">
                   <span>Total On-Road Bill Value:</span>
-                  <span className="tabular-nums text-blue-700 font-black">₹{grandTotal.toLocaleString("en-IN")}</span>
+                  <span className="tabular-nums text-blue-700 font-bold">₹{grandTotal.toLocaleString("en-IN")}</span>
                 </div>
               </div>
             </>
@@ -315,12 +315,12 @@ export const SalesAllocationModal: React.FC<SalesAllocationModalProps> = ({
             <div className="border-2 border-slate-300 rounded-2xl p-6 bg-white space-y-4 font-sans text-xs print:p-0 print:border-none">
               <div className="flex justify-between items-start border-b border-slate-200 pb-4">
                 <div>
-                  <h1 className="text-base font-black text-slate-900">MARUTHI MOTORS YAMAHA</h1>
+                  <h1 className="text-base font-bold text-slate-900">MARUTHI MOTORS YAMAHA</h1>
                   <p className="text-slate-500 text-[11px]">Authorized Yamaha Dealer • GSTIN: 33ABCDE1234F1Z5</p>
                   <p className="text-slate-500 text-[11px]">Tirupattur Main Showroom (HQ) • Phone: +91 94432 12345</p>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-black text-blue-700">{generatedInvoice?.invoiceNumber}</div>
+                  <div className="text-sm font-bold text-blue-700">{generatedInvoice?.invoiceNumber}</div>
                   <div className="text-slate-400 text-[11px]">Date: {generatedInvoice?.invoiceDate.split("T")[0]}</div>
                   <span className="inline-block mt-1 px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded text-[10px]">
                     TAX INVOICE & GATE PASS

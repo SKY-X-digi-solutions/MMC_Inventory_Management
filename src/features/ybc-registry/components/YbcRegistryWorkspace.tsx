@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import {
   Building2,
-  Database,
   Edit3,
   FileSpreadsheet,
   FileText,
@@ -14,6 +13,10 @@ import {
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import {
+  HEADER_ACTION_BUTTONS,
+  HEADER_ACTION_GROUP,
+} from "@/shared/ui/buttonStyles";
 import { formatInr } from "@/shared/utils/currency";
 import { SubDealerRecord, SubDealerType } from "../ybcRegistry.schema";
 import {
@@ -73,31 +76,25 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-              YBC &amp; Sub-Dealer Master Registry
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <Database className="w-3 h-3 text-emerald-600" />
-              Live Firestore ({databaseId})
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Branch-mapped YBC Sub-Dealers &amp; External Dealer Folders (Tirupattur active now; ready for Thiruvannamalai mapping)
-          </p>
+      <div className="bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="min-w-0 w-full xl:w-auto">
+          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
+            <span className="sm:hidden">YBC Master Registry</span>
+            <span className="hidden sm:inline">YBC &amp; Sub-Dealer Master Registry</span>
+          </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={HEADER_ACTION_GROUP}>
           <button
             type="button"
             onClick={() => void seedDealers()}
             disabled={isSaving}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl border border-slate-300 cursor-pointer"
+            aria-label="Seed YBC Dealers (21)"
+            className={HEADER_ACTION_BUTTONS.secondary}
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-            <span>Seed YBC Dealers (21)</span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Seed (21)</span>
+            <span className="hidden sm:inline">Seed YBC Dealers (21)</span>
           </button>
           <button
             type="button"
@@ -106,9 +103,10 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
               toast.success("Downloaded YBC Master Registry Excel (.xlsx)");
             }}
             disabled={filtered.length === 0}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 cursor-pointer"
+            aria-label="Export Excel"
+            className={HEADER_ACTION_BUTTONS.secondary}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Excel</span>
           </button>
           <button
@@ -119,9 +117,10 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
               )
             }
             disabled={filtered.length === 0}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 cursor-pointer"
+            aria-label="Export PDF"
+            className={HEADER_ACTION_BUTTONS.secondary}
           >
-            <FileText className="w-3.5 h-3.5 text-rose-600" />
+            <FileText className="w-3.5 h-3.5 text-rose-600 shrink-0" />
             <span>PDF</span>
           </button>
           <button
@@ -130,10 +129,12 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
               setEditingDealer(null);
               setIsModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+            aria-label="Add Sub-Dealer"
+            className={HEADER_ACTION_BUTTONS.primary}
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Sub-Dealer</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Add Dealer</span>
+            <span className="hidden sm:inline">Add Sub-Dealer</span>
           </button>
         </div>
       </div>
@@ -144,25 +145,25 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[10px] font-bold uppercase text-slate-500">Mapped Sub-Dealers</div>
-          <div className="text-2xl font-black text-slate-900 mt-1">{dealers.length}</div>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="text-xs font-semibold text-slate-500">Mapped Sub-Dealers</div>
+          <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">{dealers.length}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[10px] font-bold uppercase text-slate-500">YBC Ledger Enabled</div>
-          <div className="text-2xl font-black text-blue-700 mt-1">{stats.ledgerEnabled}</div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="text-xs font-semibold text-slate-500">YBC Ledger Enabled</div>
+          <div className="text-xl sm:text-2xl font-bold text-blue-700 mt-1 tabular-nums">{stats.ledgerEnabled}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[10px] font-bold uppercase text-slate-500">Dealer Folder Stock</div>
-          <div className="text-2xl font-black text-slate-900 mt-1">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="text-xs font-semibold text-slate-500">Dealer Folder Stock</div>
+          <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">
             {stats.totalFolderStock} units
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[10px] font-bold uppercase text-slate-500">Net YBC Balance</div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="text-xs font-semibold text-slate-500">Net YBC Balance</div>
           <div
-            className={`text-xl font-black font-mono mt-1 ${
+            className={`text-xl sm:text-2xl font-bold tabular-nums mt-1 ${
               stats.netBalance < 0 ? "text-amber-700" : "text-emerald-700"
             }`}
           >
@@ -171,44 +172,46 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex flex-nowrap w-full sm:w-auto gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 [&>button]:flex-1 sm:[&>button]:flex-initial [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:min-w-0">
             {[
-              { id: "ALL" as const, label: "All Dealers" },
-              { id: "YBC_SUB_DEALER" as const, label: "YBC Sub-Dealers" },
-              { id: "OTHER_DEALER" as const, label: "Other External Dealers" },
+              { id: "ALL" as const, label: "All Dealers", shortLabel: "All" },
+              { id: "YBC_SUB_DEALER" as const, label: "YBC Sub-Dealers", shortLabel: "YBC Dealers" },
+              { id: "OTHER_DEALER" as const, label: "Other External Dealers", shortLabel: "External" },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setTypeFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                aria-label={tab.label}
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors ${
                   typeFilter === tab.id
-                    ? "bg-blue-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    ? "bg-white text-blue-700 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                {tab.label}
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             ))}
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search code, dealer, city, RTO..."
-              className="w-full h-9 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              className="w-full h-10 pl-9 pr-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
+          <table className="w-full text-left text-xs sm:text-[13px]">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Dealer / Code</th>
                 <th className="py-3 px-3">Parent Branch &amp; RTO</th>
@@ -235,35 +238,34 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
                 </tr>
               ) : (
                 filtered.map((d) => (
-                  <tr key={d.subDealerId} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{d.dealerName}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+                  <tr key={d.subDealerId} className="hover:bg-blue-50/35 transition-colors">
+                    <td className="py-3.5 px-4">
+                      <div className="font-semibold text-slate-900">{d.dealerName}</div>
+                      <div className="flex items-center gap-1.5 mt-0.5 text-xs">
+                        <span className="font-semibold text-blue-700">
                           {d.dealerCode}
                         </span>
-                        <span className="text-[10px] text-slate-500">
+                        <span className="text-slate-300">&bull;</span>
+                        <span className="text-slate-500">
                           {d.dealerType === "YBC_SUB_DEALER" ? "YBC Sub-Dealer" : "External Dealer"}
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-3">
-                      <div className="inline-flex items-center gap-1 font-semibold text-slate-800">
-                        <Building2 className="w-3 h-3 text-blue-600" />
+                    <td className="py-3.5 px-3">
+                      <div className="inline-flex items-center gap-1 font-medium text-slate-800">
+                        <Building2 className="w-3.5 h-3.5 text-blue-600" />
                         <span>{d.parentBranchName}</span>
                       </div>
-                      <div className="text-[11px] text-slate-500">{d.rtoZone || d.city}</div>
+                      <div className="text-xs text-slate-500">{d.rtoZone || d.city}</div>
                     </td>
-                    <td className="py-3 px-3">
-                      <div className="font-semibold text-slate-800">{d.contactPerson || "—"}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{d.mobile || "—"}</div>
+                    <td className="py-3.5 px-3">
+                      <div className="font-medium text-slate-800">{d.contactPerson || "—"}</div>
+                      <div className="text-xs text-slate-500">{d.mobile || "—"}</div>
                     </td>
-                    <td className="py-3 px-3 text-center font-mono">
-                      <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 font-bold text-slate-800">
-                        {d.stockFolderSummary?.closingWithDealer ?? 0}
-                      </span>
+                    <td className="py-3.5 px-3 text-center font-semibold text-slate-800">
+                      {d.stockFolderSummary?.closingWithDealer ?? 0}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-bold">
+                    <td className="py-3.5 px-3 text-right font-semibold">
                       <span
                         className={
                           d.currentBalance < 0
@@ -277,15 +279,15 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
                         {formatInr(Math.abs(d.currentBalance))}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-center">
+                    <td className="py-3.5 px-3 text-center">
                       <div className="flex flex-col items-center gap-1">
                         {d.enableYbcLedger && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
                             Ledger On
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">
-                          <ShieldOff className="w-2.5 h-2.5" /> No MMC Push
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                          <ShieldOff className="w-3 h-3" /> No MMC Push
                         </span>
                       </div>
                     </td>
@@ -297,7 +299,7 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
                             setEditingDealer(d);
                             setIsModalOpen(true);
                           }}
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-700 cursor-pointer transition-colors"
                           title="Edit Sub-Dealer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -305,7 +307,7 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => void archiveDealer(d)}
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 cursor-pointer transition-colors"
                           title="Archive Sub-Dealer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

@@ -12,7 +12,7 @@ import {
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { BUTTON_VARIANTS, HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import { FileUploadZone } from "@/shared/ui/FileUploadZone";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
 import { useInward } from "../useInward";
@@ -92,52 +92,51 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight min-w-0">
-            Vehicle Inward Dashboard (Bulk &amp; Single-Unit)
-          </h1>
-          <p className="text-xs text-slate-500">
-            Unified register &amp; analytics for Bulk Yamaha Invoices (.xlsx/.csv) and Single-Unit Receiving
-          </p>
-        </div>
+      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <h1 className="text-[15px] sm:text-xl font-bold leading-snug text-slate-900 tracking-tight min-w-0 w-full xl:w-auto truncate">
+          <span className="sm:hidden">Vehicle Inward Dashboard</span>
+          <span className="hidden sm:inline">Vehicle Inward Dashboard (Bulk &amp; Single-Unit)</span>
+        </h1>
 
-        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-slate-100 rounded-xl border border-slate-200 gap-1 shrink-0 [&>button]:whitespace-nowrap [&>button]:shrink-0">
+        <div className={HEADER_TAB_GROUP}>
           <button
             type="button"
             onClick={() => setMode("dashboard")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-all ${
-              mode === "dashboard"
-                ? "bg-white text-blue-700 font-semibold shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
+            aria-label="Inward Dashboard"
+            aria-pressed={mode === "dashboard"}
+            className={`${HEADER_TAB_BUTTON.base} ${
+              mode === "dashboard" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
             }`}
           >
             <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-            <span>Inward Dashboard</span>
+            <span className="sm:hidden">Dashboard</span>
+            <span className="hidden sm:inline">Inward Dashboard</span>
           </button>
           <button
             type="button"
             onClick={() => setMode("bulk")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-all ${
-              mode === "bulk"
-                ? "bg-white text-blue-700 font-semibold shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
+            aria-label="Bulk Inward (.xlsx / .csv)"
+            aria-pressed={mode === "bulk"}
+            className={`${HEADER_TAB_BUTTON.base} ${
+              mode === "bulk" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
             }`}
           >
             <UploadCloud className="w-3.5 h-3.5 shrink-0" />
-            <span>Bulk Inward (.xlsx / .csv)</span>
+            <span className="sm:hidden">Bulk</span>
+            <span className="hidden sm:inline">Bulk Inward (.xlsx / .csv)</span>
           </button>
           <button
             type="button"
             onClick={() => setMode("single")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer transition-all ${
-              mode === "single"
-                ? "bg-white text-blue-700 font-semibold shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
+            aria-label="Single-Unit Entry"
+            aria-pressed={mode === "single"}
+            className={`${HEADER_TAB_BUTTON.base} ${
+              mode === "single" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
             }`}
           >
             <Bike className="w-3.5 h-3.5 shrink-0" />
-            <span>Single-Unit Entry</span>
+            <span className="sm:hidden">Single-Unit</span>
+            <span className="hidden sm:inline">Single-Unit Entry</span>
           </button>
         </div>
       </div>
@@ -175,7 +174,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
                   value={invoiceNo}
                   onChange={(e) => setInvoiceNo(e.target.value)}
                   placeholder="Auto-filled from sheet or enter"
-                  className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm tabular-nums font-medium text-blue-900"
+                  className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm tabular-nums font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 shadow-2xs transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 />
               </div>
               <CustomDatePicker
@@ -186,13 +185,18 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
               />
             </div>
 
-            <input
-              type="text"
-              value={invoiceDocumentUrl}
-              onChange={(e) => setInvoiceDocumentUrl(e.target.value)}
-              placeholder="Invoice PDF / Document Reference URL (saved onto Purchase Voucher for MMC Insurance PDF)"
-              className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm"
-            />
+            <div>
+              <label className="text-sm font-semibold text-slate-700 block mb-1">
+                Invoice PDF / Document Reference URL
+              </label>
+              <input
+                type="text"
+                value={invoiceDocumentUrl}
+                onChange={(e) => setInvoiceDocumentUrl(e.target.value)}
+                placeholder="Optional PDF or document link (saved onto Purchase Voucher for MMC Insurance PDF)"
+                className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 shadow-2xs transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
           </div>
 
           <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-2xs">

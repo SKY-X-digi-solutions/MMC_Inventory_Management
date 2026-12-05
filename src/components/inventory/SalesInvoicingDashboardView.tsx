@@ -27,6 +27,7 @@ import {
   Coins,
   FileCheck,
 } from "lucide-react";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import toast from "react-hot-toast";
 
 interface SalesInvoicingDashboardViewProps {
@@ -215,69 +216,77 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
       ) : (
         <>
           {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold leading-tight text-slate-900 tracking-tight">Sales & Delivery Gate Pass Dashboard</h1>
+              <h1 className="text-base sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight">
+                <span className="sm:hidden">Sales &amp; Gate Pass</span>
+                <span className="hidden sm:inline">Sales &amp; Delivery Gate Pass Dashboard</span>
+              </h1>
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 setIsCreating(!isCreating);
                 setActivePreviewInvoice(null);
               }}
-              className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-xs shadow-emerald-600/25 transition-all cursor-pointer shrink-0"
+              aria-label={isCreating ? "View Invoices List" : "Issue New Sales Invoice"}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-xl shrink-0 whitespace-nowrap ${
+                isCreating ? BUTTON_VARIANTS.primary : BUTTON_VARIANTS.secondary
+              }`}
             >
-              <Plus className="w-4 h-4" />
-              <span>{isCreating ? "View Invoices List" : "Issue New Sales Invoice"}</span>
+              <Plus className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${isCreating ? "text-white" : "text-blue-600"}`} />
+              <span className="sm:hidden">{isCreating ? "Invoices" : "New Invoice"}</span>
+              <span className="hidden sm:inline">{isCreating ? "View Invoices List" : "Issue New Sales Invoice"}</span>
             </button>
           </div>
 
           {/* Dealership KPI Summary Metrics */}
-          <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar text-sm">
-            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
-                <ReceiptText className="w-5 h-5" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 text-sm">
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+              <div className="p-2 sm:p-2.5 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
+                <ReceiptText className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[13px] font-semibold text-slate-500 block">Total Vehicles Invoiced</span>
-                <span className="text-xl font-bold text-slate-900">{totalSoldUnits} Units</span>
+                <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 block leading-snug">Total Vehicles Invoiced</span>
+                <span className="text-base sm:text-xl font-bold text-slate-900">{totalSoldUnits} Units</span>
               </div>
             </div>
 
-            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl shrink-0">
-                <Coins className="w-5 h-5" />
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+              <div className="p-2 sm:p-2.5 bg-blue-50 text-blue-600 rounded-xl shrink-0">
+                <Coins className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[13px] font-semibold text-slate-500 block">Gross Sales Turnover</span>
-                <span className="text-xl font-bold text-blue-900 tabular-nums">₹{totalRevenue.toLocaleString("en-IN")}</span>
+                <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 block leading-snug">Gross Sales Turnover</span>
+                <span className="text-base sm:text-xl font-bold text-blue-900">₹{totalRevenue.toLocaleString("en-IN")}</span>
               </div>
             </div>
 
-            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
-                <Building2 className="w-5 h-5" />
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+              <div className="p-2 sm:p-2.5 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
+                <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[13px] font-semibold text-slate-500 block">Bank Financed (Loan)</span>
-                <span className="text-xl font-bold text-indigo-900">{financedCount} Vehicles</span>
+                <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 block leading-snug">Bank Financed (Loan)</span>
+                <span className="text-base sm:text-xl font-bold text-indigo-900">{financedCount} Vehicles</span>
               </div>
             </div>
 
-            <div className="min-w-[205px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl shrink-0">
-                <ShieldCheck className="w-5 h-5" />
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+              <div className="p-2 sm:p-2.5 bg-amber-50 text-amber-600 rounded-xl shrink-0">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[13px] font-semibold text-slate-500 block">1st Service Eligible</span>
-                <span className="text-xl font-bold text-amber-900">{totalSoldUnits} Units (Active)</span>
+                <span className="text-[11px] sm:text-[13px] font-semibold text-slate-500 block leading-snug">1st Service Eligible</span>
+                <span className="text-base sm:text-xl font-bold text-amber-900">{totalSoldUnits} Units (Active)</span>
               </div>
             </div>
           </div>
 
           {/* New Sales Invoice Workspace */}
           {isCreating && (
-            <div className="bg-white p-4 sm:p-6 rounded-3xl border-2 border-emerald-200 shadow-md space-y-5 sm:space-y-6">
+            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-emerald-200 shadow-sm space-y-5 sm:space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <ReceiptText className="w-5 h-5 text-emerald-600" />
@@ -646,7 +655,7 @@ export const SalesInvoicingDashboardView: React.FC<SalesInvoicingDashboardViewPr
           )}
 
           {/* Issued Invoices Ledger Table */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
                 <ReceiptText className="w-4 h-4 text-emerald-600" />

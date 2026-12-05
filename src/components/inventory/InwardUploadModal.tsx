@@ -283,19 +283,19 @@ export const InwardUploadModal: React.FC<InwardUploadModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                   <span className="text-[10px] font-bold text-slate-500 uppercase">Total Rows</span>
-                  <div className="text-xl font-black text-slate-900">{session.totalRows}</div>
+                  <div className="text-xl font-bold text-slate-900">{session.totalRows}</div>
                   <span className="text-[10px] text-slate-400 truncate block">{session.fileName}</span>
                 </div>
 
                 <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
                   <span className="text-[10px] font-bold text-emerald-700 uppercase">Valid to Inward</span>
-                  <div className="text-xl font-black text-emerald-600">{session.validRows}</div>
+                  <div className="text-xl font-bold text-emerald-600">{session.validRows}</div>
                   <span className="text-[10px] text-emerald-700 font-semibold">Ready to Push</span>
                 </div>
 
                 <div className="bg-red-50 p-3.5 rounded-xl border border-red-200">
                   <span className="text-[10px] font-bold text-red-700 uppercase">Duplicates Deducted</span>
-                  <div className="text-xl font-black text-red-600">{session.duplicateRows}</div>
+                  <div className="text-xl font-bold text-red-600">{session.duplicateRows}</div>
                   <span className="text-[10px] text-red-700 font-semibold">Auto-Excluded</span>
                 </div>
 

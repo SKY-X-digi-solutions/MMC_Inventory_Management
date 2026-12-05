@@ -208,7 +208,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
           )}
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-slate-900 tabular-nums bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-slate-900 tabular-nums bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
               {voucher.voucherNumber}
             </span>
             <span className="text-xs text-slate-500 font-medium hidden md:inline">
@@ -266,7 +266,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
 
             {/* Dealership Legal Details (Clean Right Alignment) */}
             <div className="text-left sm:text-right text-[11px] text-slate-600 leading-snug">
-              <div className="font-black text-slate-900 text-sm tracking-wide">
+              <div className="font-bold text-slate-900 text-sm tracking-wide">
                 MARUTHI MOTORS YAMAHA (HQ)
               </div>
               <div className="text-[10px] text-blue-700 font-bold">
@@ -279,7 +279,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
                 Branches: Vaniyambadi • Natrampalli • Kandhili • Ambur
               </div>
               <div className="tabular-nums text-slate-800 font-bold mt-0.5 text-[10.5px]">
-                GSTIN: <span className="text-blue-900 font-black">33AAACM1234F1Z5</span> | State: 33 (TN)
+                GSTIN: <span className="text-blue-900 font-bold">33AAACM1234F1Z5</span> | State: 33 (TN)
               </div>
             </div>
           </div>
@@ -288,7 +288,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
           <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between flex-wrap gap-2">
             <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 px-3.5 py-1.5 rounded-xl">
               <ShieldCheck className="w-4 h-4 text-blue-700" />
-              <span className="text-xs font-black uppercase tracking-wider text-blue-950">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-950">
                 Vehicle Purchase Voucher (Goods Inward Receipt)
               </span>
             </div>
@@ -304,7 +304,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
               Internal Voucher No
             </span>
-            <span className="tabular-nums font-black text-blue-700 text-sm">
+            <span className="tabular-nums font-bold text-blue-700 text-sm">
               {voucher.voucherNumber}
             </span>
           </div>
@@ -367,7 +367,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
               Voucher Status
             </span>
-            <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 text-xs">
               <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse"></span>
               POSTED TO LIVE STOCK
             </span>
@@ -404,7 +404,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
         {/* SECTION 1: Commercial & Model Breakdown */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               1. Commercial & Model Breakdown
             </h4>
             <span className="text-[10px] font-bold text-slate-500 tabular-nums">
@@ -414,7 +414,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
 
           <div className="border border-slate-200 rounded-xl overflow-hidden">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
+              <thead className="bg-slate-100 text-[10px] font-semibold text-slate-600 uppercase tracking-wider">
                 <tr>
                   <th className="py-2.5 px-3 text-center w-10">S.No</th>
                   <th className="py-2.5 px-3">Vehicle Model & Variant</th>
@@ -485,7 +485,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
                     ₹{taxAmount.toLocaleString("en-IN")}
                   </td>
                 </tr>
-                <tr className="bg-blue-50/70 border-t border-blue-200 text-blue-950 font-black text-sm">
+                <tr className="bg-blue-50/70 border-t border-blue-200 text-blue-950 font-bold text-sm">
                   <td colSpan={6} className="py-2 px-3 text-right uppercase font-sans text-xs text-blue-900">
                     Net Voucher Grand Total (₹):
                   </td>
@@ -501,7 +501,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
         {/* SECTION 2: Serialized Vehicle Registry (Physical Identity) */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               2. Serialized Physical Vehicle Registry (Legal Inward Attachment)
             </h4>
             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">

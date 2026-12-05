@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Bike, Calendar, ChevronDown, Factory, RotateCcw, Search, X } from "lucide-react";
+import { Bike, Calendar, Factory, RotateCcw, Search, X } from "lucide-react";
+import { CustomDropdown } from "@/components/ui/CustomDropdown";
 
 export type InwardModeFilter = "ALL" | "BULK_DISPATCH" | "SINGLE_ENTRY";
 export type InwardDateFilter = "ALL" | "TODAY" | "WEEK" | "MONTH" | "CUSTOM";
@@ -52,15 +53,15 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
   return (
     <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
       {/* Row 1: Search & Dropdown Filters */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
-        <div className="relative flex-1 min-w-[210px]">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2.5">
+        <div className="relative flex-1 min-w-0">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search Voucher No, Invoice No, Model, Chassis..."
-            className="w-full h-9 pl-8.5 pr-8 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            className="w-full h-10 pl-9 pr-8 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
           />
           {searchQuery && (
             <button
@@ -74,62 +75,56 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 sm:gap-2 w-full xl:w-auto shrink-0">
           {/* Dispatch Plant Filter */}
-          <div className="relative">
-            <Factory className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
-              value={plantFilter}
-              onChange={(e) => onPlantChange(e.target.value)}
-              aria-label="Filter by Dispatch Plant"
-              className="h-9 pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            >
-              <option value="ALL">All Plants</option>
-              {plantOptions.map((p) => (
-                <option key={p} value={p}>
-                  {p} Plant
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <CustomDropdown
+            value={plantFilter}
+            onChange={onPlantChange}
+            searchable={false}
+            ariaLabel="Filter by Dispatch Plant"
+            className="w-full sm:w-auto min-w-0"
+            triggerClassName="!h-9 sm:!h-10 !px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
+            icon={<Factory className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
+            options={[
+              { value: "ALL", label: "All Plants" },
+              ...plantOptions.map((p) => ({ value: p, label: `${p} Plant` })),
+            ]}
+          />
 
           {/* Model Filter */}
-          <div className="relative">
-            <Bike className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
-              value={modelFilter}
-              onChange={(e) => onModelChange(e.target.value)}
-              aria-label="Filter by Model"
-              className="h-9 pl-8 pr-7 max-w-[190px] bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 truncate"
-            >
-              <option value="ALL">All Models</option>
-              {modelOptions.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <CustomDropdown
+            value={modelFilter}
+            onChange={onModelChange}
+            searchable={modelOptions.length > 6}
+            searchPlaceholder="Search model..."
+            ariaLabel="Filter by Model"
+            className="w-full sm:w-auto sm:max-w-[200px] min-w-0"
+            triggerClassName="!h-9 sm:!h-10 !px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
+            icon={<Bike className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
+            options={[
+              { value: "ALL", label: "All Models" },
+              ...modelOptions.map((m) => ({ value: m, label: m })),
+            ]}
+          />
 
           {/* Date Filter */}
-          <div className="relative">
-            <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
-              value={dateFilter}
-              onChange={(e) => onDateFilterChange(e.target.value as InwardDateFilter)}
-              aria-label="Filter by Date Range"
-              className="h-9 pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            >
-              <option value="ALL">All Time</option>
-              <option value="TODAY">Today</option>
-              <option value="WEEK">Last 7 Days</option>
-              <option value="MONTH">Last 30 Days</option>
-              <option value="CUSTOM">Custom Range</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <CustomDropdown
+            value={dateFilter}
+            onChange={(val) => onDateFilterChange(val as InwardDateFilter)}
+            searchable={false}
+            menuAlign="right"
+            ariaLabel="Filter by Date Range"
+            className="w-full sm:w-auto min-w-0"
+            triggerClassName="!h-9 sm:!h-10 !px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
+            icon={<Calendar className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
+            options={[
+              { value: "ALL", label: "All Time" },
+              { value: "TODAY", label: "Today" },
+              { value: "WEEK", label: "Last 7 Days" },
+              { value: "MONTH", label: "Last 30 Days" },
+              { value: "CUSTOM", label: "Custom Range" },
+            ]}
+          />
         </div>
       </div>
 
@@ -154,33 +149,35 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
       )}
 
       {/* Row 2: Quick Mode Filter Chips & Reset */}
-      <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-0.5">
+      <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
+          <span className="col-span-3 sm:col-span-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider sm:mr-0.5">
             Quick Filter:
           </span>
           {(
             [
-              { id: "ALL", label: "All Inwards", count: counts.total },
-              { id: "BULK_DISPATCH", label: "Bulk Inward", count: counts.bulk },
-              { id: "SINGLE_ENTRY", label: "Single-Unit Entry", count: counts.single },
+              { id: "ALL", label: "All Inwards", shortLabel: "All", count: counts.total },
+              { id: "BULK_DISPATCH", label: "Bulk Inward", shortLabel: "Bulk", count: counts.bulk },
+              { id: "SINGLE_ENTRY", label: "Single-Unit Entry", shortLabel: "Single-Unit", count: counts.single },
             ] as const
           ).map((chip) => {
             const active = modeFilter === chip.id;
             return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => onModeChange(chip.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  active
-                    ? "bg-blue-600 text-white shadow-2xs"
-                    : "bg-slate-100 hover:bg-slate-200/80 text-slate-600 border border-slate-200/70"
-                }`}
-              >
-                <span>{chip.label}</span>
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => onModeChange(chip.id)}
+              aria-label={chip.label}
+              className={`inline-flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border cursor-pointer transition-colors whitespace-nowrap ${
+                active
+                  ? "bg-blue-600 text-white border-transparent font-semibold shadow-2xs"
+                  : "bg-slate-100 hover:bg-slate-200/80 text-slate-600 font-medium border-slate-200/70"
+              }`}
+            >
+                <span className="sm:hidden">{chip.shortLabel}</span>
+                <span className="hidden sm:inline">{chip.label}</span>
                 <span
-                  className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
+                  className={`tabular-nums text-[10px] px-1.5 py-0.2 rounded-full ${
                     active ? "bg-white/20 text-white" : "bg-white text-slate-700 border border-slate-200"
                   }`}
                 >
@@ -191,16 +188,19 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
           })}
         </div>
 
-        {isFiltered && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition-colors"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Reset Filters</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onReset}
+          disabled={!isFiltered}
+          tabIndex={isFiltered ? 0 : -1}
+          aria-hidden={!isFiltered}
+          className={`w-full sm:w-auto items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors shrink-0 ${
+            isFiltered ? "inline-flex opacity-100 cursor-pointer" : "hidden sm:inline-flex opacity-0 pointer-events-none"
+          }`}
+        >
+          <RotateCcw className="w-3 h-3" />
+          <span>Reset Filters</span>
+        </button>
       </div>
     </div>
   );
