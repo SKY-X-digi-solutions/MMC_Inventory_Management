@@ -44,12 +44,15 @@ export interface VoucherGroupItem {
     engineNumber: string;
     keyNumber?: string;
     batteryNumber?: string;
+    sourceInvoiceNo?: string;
+    sourceVoucherNumber?: string;
   }[];
 }
 
 export interface SprintVoucherRecord extends CanonicalRecord {
   purchaseId: string;
   voucherNumber: string;
+  batchId?: string;
   entryMode: "BULK_DISPATCH" | "SINGLE_ENTRY";
   supplierId: string;
   supplierName: string;
@@ -67,6 +70,7 @@ export interface SprintVoucherRecord extends CanonicalRecord {
   grandTotal: number;
   status: "POSTED" | "DRAFT";
   items: VoucherGroupItem[];
+  childVouchers?: SprintVoucherRecord[];
 }
 
 export interface CreateSingleVoucherInput {

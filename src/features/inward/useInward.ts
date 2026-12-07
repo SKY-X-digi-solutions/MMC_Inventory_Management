@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { DEALERSHIP_BRANCHES, getBranchById, getSupplierPlantById } from "@/core/config";
 import { roundInr } from "@/shared/utils/currency";
@@ -9,6 +9,7 @@ import {
   buildCommittedInwardPayload,
   buildSequentialVoucherNumber,
 } from "../purchase-vouchers/purchaseVouchers.service";
+import { consolidateBulkBatchVouchers } from "../purchase-vouchers/purchaseVouchers.grouping";
 import { SprintVoucherRecord } from "../purchase-vouchers/purchaseVouchers.schema";
 import { PurchaseVouchersRepo } from "../purchase-vouchers/purchaseVouchers.repo";
 import { InwardRepo } from "./inward.repo";
@@ -39,7 +40,11 @@ export function useInward(
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split("T")[0]);
   const [invoiceDocumentUrl, setInvoiceDocumentUrl] = useState("");
 
-  const [inwardRecords, setInwardRecords] = useState<SprintVoucherRecord[]>([]);
+  const [rawInwardRecords, setRawInwardRecords] = useState<SprintVoucherRecord[]>([]);
+  const inwardRecords = useMemo(
+    () => consolidateBulkBatchVouchers(rawInwardRecords),
+    [rawInwardRecords]
+  );
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
 
   const [session, setSession] = useState<InwardStagingSession | null>(null);
@@ -53,7 +58,7 @@ export function useInward(
     setIsLoadingRecords(true);
     try {
       const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
-      setInwardRecords(list);
+      setRawInwardRecords(list);
     } finally {
       setIsLoadingRecords(false);
     }
@@ -155,43 +160,50 @@ export function useInward(
       let postedDbId = "tests";
 
       const invoiceEntries = Array.from(byInvoice.entries());
-      for (let idx = 0; idx < invoiceEntries.length; idx++) {
-        const [invNo, units] = invoiceEntries[idx];
-        const effectiveDate = invoiceDate || units[0].invoiceDate;
-        const autoVoucherNo = buildSequentialVoucherNumber(
-          branch.branchCode,
-          effectiveDate,
-          inwardRecords,
-          idx
-        );
-        const bundle = buildCommittedInwardPayload({
-          units,
-          branchId,
-          plantId,
-          entryMode: "BULK_DISPATCH",
-          voucherNumber: autoVoucherNo,
-          supplierInvoiceNo: invNo,
-          invoiceDate: effectiveDate,
-          invoiceDocumentUrl: invoiceDocumentUrl.trim() || undefined,
-          partyCode: units[0].partyCode || plant.defaultPartyCode,
-          partyName: units[0].partyName || plant.supplierName,
-          createdBy: currentUser?.name || "Inventory Staff",
-          batchIndex: idx,
-        });
+      const allUnits = invoiceEntries.flatMap(([, list]) => list);
+      const uniqueInvoices = invoiceEntries.map(([inv]) => inv).filter(Boolean);
+      const primaryInvoiceNo =
+        invoiceNo.trim() ||
+        (uniqueInvoices.length > 1
+          ? `${uniqueInvoices[0]}–${uniqueInvoices[uniqueInvoices.length - 1]}`
+          : uniqueInvoices[0] || "YMH-INV");
+      const effectiveDate = invoiceDate || allUnits[0]?.invoiceDate;
+      const autoVoucherNo = buildSequentialVoucherNumber(
+        branch.branchCode,
+        effectiveDate,
+        rawInwardRecords
+      );
 
-        const res = await InwardRepo.commitInwardBundle(bundle);
-        if (!res.synced) {
-          toast.error(
-            `Firestore (${res.databaseId}) posting failed: ${res.error || "Check browser console"}`
-          );
-          return;
-        }
-        generated.push(bundle.voucher);
-        totalAdded += res.postedVehicles;
-        totalDocs += res.writtenOps;
-        postedBranchName = res.branchName;
-        postedDbId = res.databaseId;
+      const bundle = buildCommittedInwardPayload({
+        units: allUnits,
+        branchId,
+        plantId,
+        entryMode: "BULK_DISPATCH",
+        batchId: session.importId,
+        voucherNumber: autoVoucherNo,
+        supplierInvoiceNo: primaryInvoiceNo,
+        invoiceDate: effectiveDate,
+        invoiceDocumentUrl: invoiceDocumentUrl.trim() || undefined,
+        partyCode: allUnits[0]?.partyCode || plant.defaultPartyCode,
+        partyName:
+          new Set(allUnits.map((u) => u.partyName).filter(Boolean)).size > 1
+            ? `Bulk Batch (${uniqueInvoices.length} Invoices)`
+            : allUnits[0]?.partyName || plant.supplierName,
+        createdBy: currentUser?.name || "Inventory Staff",
+      });
+
+      const res = await InwardRepo.commitInwardBundle(bundle);
+      if (!res.synced) {
+        toast.error(
+          `Firestore (${res.databaseId}) posting failed: ${res.error || "Check browser console"}`
+        );
+        return;
       }
+      generated.push(bundle.voucher);
+      totalAdded = res.postedVehicles;
+      totalDocs = res.writtenOps;
+      postedBranchName = res.branchName;
+      postedDbId = res.databaseId;
 
       setGeneratedBatchVouchers(generated);
       if (generated[0]) setActiveVoucher(generated[0]);
@@ -241,7 +253,7 @@ export function useInward(
       const autoSingleVoucherNo = buildSequentialVoucherNumber(
         singleBranch.branchCode,
         input.invoiceDate,
-        inwardRecords
+        rawInwardRecords
       );
       const bundle = buildCommittedInwardPayload({
         units: [

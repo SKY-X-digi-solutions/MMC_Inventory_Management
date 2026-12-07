@@ -1,5 +1,6 @@
 export * from "./purchaseVouchers.schema";
 export * from "./purchaseVouchers.service";
+export * from "./purchaseVouchers.grouping";
 export * from "./purchaseVouchers.mapper";
 export * from "./purchaseVouchers.repo";
 export * from "./usePurchaseVouchers";

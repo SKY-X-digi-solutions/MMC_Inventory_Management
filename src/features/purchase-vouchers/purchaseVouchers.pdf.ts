@@ -97,34 +97,57 @@ export async function downloadOfficialVoucherPdf(
   y = getLastPdfY(doc, y + 20) + 6;
 
   // 3. Full VIN & Engine Chassis Register
+  const hasPerUnitRefs =
+    (voucher.childVouchers?.length ?? 0) > 1 ||
+    new Set(
+      voucher.items.flatMap((it) => it.chassisList.map((c) => c.sourceInvoiceNo)).filter(Boolean)
+    ).size > 1;
+
   const chassisRows: (string | number)[][] = [];
   let rowIndex = 1;
   voucher.items.forEach((it) => {
     it.chassisList.forEach((c) => {
-      chassisRows.push([
+      const baseRow: (string | number)[] = [
         rowIndex++,
         `${it.modelCode}${it.specCode ? `/${it.specCode}` : ""}`,
         it.colorName,
+      ];
+      if (hasPerUnitRefs) {
+        baseRow.push(
+          [c.sourceVoucherNumber, c.sourceInvoiceNo].filter(Boolean).join("\n") || "-"
+        );
+      }
+      baseRow.push(
         c.chassisNumber,
         c.engineNumber,
         c.keyNumber || "-",
-        c.batteryNumber || "-",
-      ]);
+        c.batteryNumber || "-"
+      );
+      chassisRows.push(baseRow);
     });
   });
 
+  const chassisHead = hasPerUnitRefs
+    ? [["#", "Model/Spec", "Color", "Voucher / Invoice", "Chassis No (VIN)", "Engine No", "Key No", "Battery No"]]
+    : [["#", "Model/Spec", "Color", "Chassis No (VIN)", "Engine No", "Key No", "Battery No"]];
+
   autoTable(doc, {
     startY: y,
-    head: [["#", "Model/Spec", "Color", "Chassis No (VIN)", "Engine No", "Key No", "Battery No"]],
+    head: chassisHead,
     body: chassisRows,
     margin: { left: 12, right: 12, bottom: 14 },
     styles: { fontSize: 7.5, cellPadding: 1.8, textColor: [30, 41, 59] },
     headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: "bold" },
     alternateRowStyles: { fillColor: [248, 250, 252] },
-    columnStyles: {
-      0: { halign: "center", cellWidth: 9 },
-      3: { fontStyle: "bold" },
-    },
+    columnStyles: hasPerUnitRefs
+      ? {
+          0: { halign: "center", cellWidth: 9 },
+          4: { fontStyle: "bold" },
+        }
+      : {
+          0: { halign: "center", cellWidth: 9 },
+          3: { fontStyle: "bold" },
+        },
   });
 
   stampPdfFooters(doc);

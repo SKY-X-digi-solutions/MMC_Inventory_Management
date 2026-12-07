@@ -62,6 +62,7 @@ export function groupUnitsIntoVoucherItems(
       engineNumber: u.engineNumber,
       keyNumber: u.keyNumber,
       batteryNumber: u.batteryNumber,
+      sourceInvoiceNo: u.invoiceNo,
     });
   });
 
@@ -94,6 +95,7 @@ export function buildCommittedInwardPayload(params: {
   branchId: string;
   plantId: string;
   entryMode: "BULK_DISPATCH" | "SINGLE_ENTRY";
+  batchId?: string;
   voucherNumber?: string;
   supplierInvoiceNo?: string;
   invoiceDate?: string;
@@ -141,6 +143,7 @@ export function buildCommittedInwardPayload(params: {
     isActive: true,
     purchaseId,
     voucherNumber,
+    batchId: params.batchId,
     entryMode,
     supplierId: plant.supplierId,
     supplierName: partyName,
@@ -217,7 +220,7 @@ export function buildCommittedInwardPayload(params: {
       colorId: u.colorCode || u.colorName,
       colorName: u.colorName || "Standard",
       purchaseId,
-      supplierInvoiceNo: invoiceNo,
+      supplierInvoiceNo: u.invoiceNo || invoiceNo,
       supplierId: plant.supplierId,
       purchaseRate: roundInr(u.netAmount || u.grossAmount),
       branchId: branch.branchId,

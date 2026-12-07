@@ -14,6 +14,7 @@ import {
   buildSingleVoucherUnits,
 } from "./purchaseVouchers.service";
 import { PurchaseVouchersRepo } from "./purchaseVouchers.repo";
+import { consolidateBulkBatchVouchers } from "./purchaseVouchers.grouping";
 import { getBranchById } from "@/core/config";
 
 export type VoucherModeFilter = "ALL" | "BULK_DISPATCH" | "SINGLE_ENTRY";
@@ -68,33 +69,56 @@ export function usePurchaseVouchers(
     return () => unsubscribe();
   }, [selectedBranch, loadVouchers]);
 
+  const consolidatedVouchers = useMemo(
+    () => consolidateBulkBatchVouchers(vouchers),
+    [vouchers]
+  );
+
   const stats = useMemo(() => {
-    const bulkCount = vouchers.filter((v) => v.entryMode === "BULK_DISPATCH").length;
-    const singleCount = vouchers.filter((v) => v.entryMode === "SINGLE_ENTRY").length;
-    const totalUnits = vouchers.reduce((s, v) => s + (v.totalQuantity || 0), 0);
-    const totalValue = vouchers.reduce((s, v) => s + (v.grandTotal || 0), 0);
+    const bulkCount = consolidatedVouchers.filter(
+      (v) => v.entryMode === "BULK_DISPATCH"
+    ).length;
+    const singleCount = consolidatedVouchers.filter(
+      (v) => v.entryMode === "SINGLE_ENTRY"
+    ).length;
+    const totalUnits = consolidatedVouchers.reduce(
+      (s, v) => s + (v.totalQuantity || 0),
+      0
+    );
+    const totalValue = consolidatedVouchers.reduce(
+      (s, v) => s + (v.grandTotal || 0),
+      0
+    );
     return {
-      totalCount: vouchers.length,
+      totalCount: consolidatedVouchers.length,
       bulkCount,
       singleCount,
       totalUnits,
       totalValue,
     };
-  }, [vouchers]);
+  }, [consolidatedVouchers]);
 
   const filteredVouchers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return vouchers.filter((v) => {
+    return consolidatedVouchers.filter((v) => {
       if (modeFilter !== "ALL" && v.entryMode !== modeFilter) return false;
       if (!q) return true;
       return (
         v.voucherNumber.toLowerCase().includes(q) ||
         v.supplierInvoiceNo.toLowerCase().includes(q) ||
         v.supplierName.toLowerCase().includes(q) ||
-        v.branchName.toLowerCase().includes(q)
+        v.branchName.toLowerCase().includes(q) ||
+        Boolean(
+          v.childVouchers?.some(
+            (cv) =>
+              cv.voucherNumber.toLowerCase().includes(q) ||
+              cv.supplierInvoiceNo.toLowerCase().includes(q) ||
+              cv.supplierName.toLowerCase().includes(q)
+          )
+        )
       );
     });
-  }, [vouchers, searchTerm, modeFilter]);
+  }, [consolidatedVouchers, searchTerm, modeFilter]);
 
   const createSingleVoucher = async (input: CreateSingleVoucherInput): Promise<boolean> => {
     if (isSaving) return false;
@@ -165,7 +189,7 @@ export function usePurchaseVouchers(
   };
 
   return {
-    allVouchers: vouchers,
+    allVouchers: consolidatedVouchers,
     vouchers: filteredVouchers,
     databaseId: FIREBASE_DATABASE_ID,
     stats,

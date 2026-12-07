@@ -23,10 +23,6 @@ function formatShortSupplier(name: string): string {
   return name.replace(/^M\/S\.?\s+/i, "").split(",")[0].trim() || name;
 }
 
-function formatShortModel(name: string): string {
-  return name.replace(/^YAMAHA\s+/i, "").trim() || name;
-}
-
 interface PurchaseVouchersDashboardProps {
   records: SprintVoucherRecord[];
   isLoading: boolean;
@@ -47,8 +43,6 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
     setSearchFields,
     modeFilter,
     setModeFilter,
-    modelFilter,
-    setModelFilter,
     plantFilter,
     setPlantFilter,
     dateFilter,
@@ -57,7 +51,6 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
     setDateFrom,
     dateTo,
     setDateTo,
-    modelOptions,
     plantOptions,
     filtered,
     stats,
@@ -68,27 +61,32 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const [showSpendBreakdown, setShowSpendBreakdown] = useState(false);
-  const [isModelBoxOpen, setIsModelBoxOpen] = useState(true);
+  const [isModeBoxOpen, setIsModeBoxOpen] = useState(true);
   const [isPlantBoxOpen, setIsPlantBoxOpen] = useState(true);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, searchFields, modeFilter, modelFilter, plantFilter, dateFilter, dateFrom, dateTo]);
+  }, [searchQuery, searchFields, modeFilter, plantFilter, dateFilter, dateFrom, dateTo]);
 
-  const modelBreakdown = useMemo(() => {
-    const map = new Map<string, { modelName: string; units: number; net: number }>();
-    records.forEach((r) => {
-      r.items.forEach((it) => {
-        const key = (it.modelName || it.modelCode || "Yamaha Unit").trim();
-        const existing = map.get(key) || { modelName: key, units: 0, net: 0 };
-        existing.units += it.quantity || 0;
-        existing.net = roundInr(existing.net + (it.netAmount || 0));
-        map.set(key, existing);
-      });
-    });
-    return Array.from(map.values())
-      .sort((a, b) => b.units - a.units || b.net - a.net)
-      .slice(0, 4);
+  const modeBreakdown = useMemo(() => {
+    const bulkRows = records.filter((r) => r.entryMode === "BULK_DISPATCH");
+    const singleRows = records.filter((r) => r.entryMode === "SINGLE_ENTRY");
+    return [
+      {
+        mode: "BULK_DISPATCH" as const,
+        label: "Auto-Bulk Dispatch",
+        count: bulkRows.length,
+        units: bulkRows.reduce((s, r) => s + (r.totalQuantity || 0), 0),
+        net: roundInr(bulkRows.reduce((s, r) => s + (r.grandTotal || 0), 0)),
+      },
+      {
+        mode: "SINGLE_ENTRY" as const,
+        label: "Single Entry",
+        count: singleRows.length,
+        units: singleRows.reduce((s, r) => s + (r.totalQuantity || 0), 0),
+        net: roundInr(singleRows.reduce((s, r) => s + (r.grandTotal || 0), 0)),
+      },
+    ];
   }, [records]);
 
   const plantBreakdown = useMemo(() => {
@@ -113,7 +111,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
   const showLocationCol = searchFields.includes("LOCATION");
   const showUnitCol = searchFields.includes("UNIT");
   const totalCols =
-    8 + (showInvoiceCol ? 1 : 0) + (showLocationCol ? 1 : 0) + (showUnitCol ? 1 : 0);
+    7 + (showInvoiceCol ? 1 : 0) + (showLocationCol ? 1 : 0) + (showUnitCol ? 1 : 0);
 
   const totalItems = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -131,7 +129,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
           onClick={() => {
             setModeFilter("ALL");
             setShowSpendBreakdown(false);
-            setIsModelBoxOpen(true);
+            setIsModeBoxOpen(true);
             setIsPlantBoxOpen(true);
           }}
           aria-pressed={!showSpendBreakdown && modeFilter === "ALL"}
@@ -170,7 +168,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
           onClick={() => {
             setModeFilter("BULK_DISPATCH");
             setShowSpendBreakdown(false);
-            setIsModelBoxOpen(true);
+            setIsModeBoxOpen(true);
             setIsPlantBoxOpen(true);
           }}
           aria-pressed={!showSpendBreakdown && modeFilter === "BULK_DISPATCH"}
@@ -209,7 +207,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
           onClick={() => {
             setModeFilter("SINGLE_ENTRY");
             setShowSpendBreakdown(false);
-            setIsModelBoxOpen(true);
+            setIsModeBoxOpen(true);
             setIsPlantBoxOpen(true);
           }}
           aria-pressed={!showSpendBreakdown && modeFilter === "SINGLE_ENTRY"}
@@ -247,7 +245,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
           type="button"
           onClick={() => {
             setShowSpendBreakdown(true);
-            setIsModelBoxOpen(true);
+            setIsModeBoxOpen(true);
             setIsPlantBoxOpen(true);
           }}
           aria-expanded={showSpendBreakdown}
@@ -257,7 +255,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
               ? "bg-amber-50/50 border-amber-400 ring-2 ring-amber-500/15"
               : "bg-white border-slate-200 hover:bg-amber-50/30 hover:border-amber-300"
           }`}
-          title="Click to toggle Model-Wise Purchase Spend & Dispatch Plant Breakdown"
+          title="Click to toggle Mode-Wise Spend & Dispatch Plant Breakdown"
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <span className="text-xs font-semibold text-slate-600">
@@ -284,42 +282,42 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
         </button>
       </div>
 
-      {/* Analytics Row: Top Models + Plant & Tax Summary (shown when Total Net Spend is clicked) */}
+      {/* Analytics Row: Mode Spend + Plant & Tax Summary (shown when Total Net Spend is clicked) */}
       {showSpendBreakdown && records.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
           <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
             <button
               type="button"
-              onClick={() => setIsModelBoxOpen((prev) => !prev)}
-              aria-expanded={isModelBoxOpen}
+              onClick={() => setIsModeBoxOpen((prev) => !prev)}
+              aria-expanded={isModeBoxOpen}
               className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
             >
               <span className="text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-1.5 min-w-0">
-                <Bike className="w-4 h-4 text-blue-600 shrink-0" />
-                <span className="truncate">Model-Wise Purchase Spend</span>
+                <Layers className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="truncate">Voucher Mode Spend</span>
               </span>
               <span className="flex items-center gap-2 shrink-0">
                 <span className="text-xs font-medium text-slate-400 hidden sm:inline">
-                  Click model to filter
+                  Click mode to filter
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                    isModelBoxOpen ? "rotate-180 text-blue-600" : ""
+                    isModeBoxOpen ? "rotate-180 text-blue-600" : ""
                   }`}
                 />
               </span>
             </button>
-            {isModelBoxOpen && (
+            {isModeBoxOpen && (
               <div className="space-y-2 pt-1 border-t border-slate-100">
-                {modelBreakdown.map((m) => {
+                {modeBreakdown.map((m) => {
                   const pct =
-                    stats.totalUnits > 0 ? Math.round((m.units / stats.totalUnits) * 100) : 0;
-                  const active = modelFilter === m.modelName;
+                    stats.totalNet > 0 ? Math.round((m.net / stats.totalNet) * 100) : 0;
+                  const active = modeFilter === m.mode;
                   return (
                     <button
-                      key={m.modelName}
+                      key={m.mode}
                       type="button"
-                      onClick={() => setModelFilter(active ? "ALL" : m.modelName)}
+                      onClick={() => setModeFilter(active ? "ALL" : m.mode)}
                       className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
                         active
                           ? "bg-blue-50/70 border-blue-400"
@@ -327,7 +325,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
-                        <span className="truncate pr-2">{m.modelName}</span>
+                        <span className="truncate pr-2">{m.label}</span>
                         <span className="tabular-nums text-slate-900">
                           ₹{formatInr(m.net)}
                         </span>
@@ -340,7 +338,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
                           />
                         </div>
                         <span className="text-[11px] font-medium text-slate-500 tabular-nums shrink-0">
-                          {m.units} {m.units === 1 ? "unit" : "units"} ({pct}%)
+                          {m.count}v &bull; {m.units}u ({pct}%)
                         </span>
                       </div>
                     </button>
@@ -437,9 +435,6 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
         onSearchFieldsChange={setSearchFields}
         modeFilter={modeFilter}
         onModeChange={setModeFilter}
-        modelFilter={modelFilter}
-        onModelChange={setModelFilter}
-        modelOptions={modelOptions}
         plantFilter={plantFilter}
         onPlantChange={setPlantFilter}
         plantOptions={plantOptions}
@@ -487,7 +482,6 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
                 {showLocationCol && (
                   <th className="py-2.5 px-2.5 whitespace-nowrap">Location</th>
                 )}
-                <th className="py-2.5 px-2.5 whitespace-nowrap">Models</th>
                 {showUnitCol && (
                   <th className="py-2.5 px-2 text-center whitespace-nowrap">Unit</th>
                 )}
@@ -512,96 +506,78 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
                   </td>
                 </tr>
               ) : (
-                paginatedVouchers.map((v, idx) => {
-                  const firstModel = v.items[0]?.modelName || "Yamaha Unit";
-                  const extraModels = v.items.length - 1;
-                  return (
-                    <tr
-                      key={v.purchaseId}
-                      onClick={() => onViewVoucher(v)}
-                      className="hover:bg-blue-50/40 cursor-pointer transition-colors"
-                    >
-                      <td className="py-3 px-2 text-center tabular-nums text-slate-400 font-medium text-xs">
-                        {startIndex + idx + 1}
-                      </td>
-                      <td className="py-3 px-2.5 tabular-nums font-semibold text-blue-700 whitespace-nowrap">
-                        {v.voucherNumber}
-                      </td>
-                      <td className="py-3 px-2 whitespace-nowrap">
-                        {v.entryMode === "BULK_DISPATCH" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                            <Sparkles className="w-3 h-3" />
-                            Auto-Bulk
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
-                            Single Entry
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-2.5 whitespace-nowrap">
-                        <div
-                          className="font-semibold text-slate-900 text-xs whitespace-nowrap"
-                          title={v.supplierName}
-                        >
-                          {formatShortSupplier(v.supplierName)}
-                        </div>
-                      </td>
-                      {showInvoiceCol && (
-                        <td className="py-3 px-2.5 tabular-nums font-medium text-slate-700 whitespace-nowrap">
-                          {v.supplierInvoiceNo || "—"}
-                        </td>
+                paginatedVouchers.map((v, idx) => (
+                  <tr
+                    key={v.purchaseId}
+                    onClick={() => onViewVoucher(v)}
+                    className="hover:bg-blue-50/40 cursor-pointer transition-colors"
+                  >
+                    <td className="py-3 px-2 text-center tabular-nums text-slate-400 font-medium text-xs">
+                      {startIndex + idx + 1}
+                    </td>
+                    <td className="py-3 px-2.5 tabular-nums font-semibold text-blue-700 whitespace-nowrap">
+                      {v.voucherNumber}
+                    </td>
+                    <td className="py-3 px-2 whitespace-nowrap">
+                      {v.entryMode === "BULK_DISPATCH" ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                          <Sparkles className="w-3 h-3" />
+                          Auto-Bulk
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+                          Single Entry
+                        </span>
                       )}
-                      {showLocationCol && (
-                        <td className="py-3 px-2.5 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">
-                            {v.plantLocation || "—"}
-                          </span>
-                        </td>
-                      )}
-                      <td className="py-3 px-2.5 whitespace-nowrap">
-                        <div
-                          className="font-semibold text-slate-800 text-xs whitespace-nowrap"
-                          title={firstModel}
-                        >
-                          {formatShortModel(firstModel)}
-                          {extraModels > 0 && (
-                            <span className="text-slate-400 font-normal">
-                              {" "}
-                              +{extraModels} more
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      {showUnitCol && (
-                        <td className="py-3 px-2 text-center whitespace-nowrap">
-                          <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                            {v.totalQuantity} {v.totalQuantity === 1 ? "Unit" : "Units"}
-                          </span>
-                        </td>
-                      )}
-                      <td className="py-3 px-2.5 text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                        ₹{formatInr(v.grandTotal)}
-                      </td>
-                      <td className="py-3 px-2.5 text-center tabular-nums text-xs text-slate-600 whitespace-nowrap">
-                        {v.invoiceDate || "—"}
-                      </td>
-                      <td
-                        className="py-3 px-2.5 text-center whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
+                    </td>
+                    <td className="py-3 px-2.5 whitespace-nowrap">
+                      <div
+                        className="font-semibold text-slate-900 text-xs whitespace-nowrap"
+                        title={v.supplierName}
                       >
-                        <button
-                          type="button"
-                          onClick={() => onViewVoucher(v)}
-                          className="inline-flex items-center gap-1 h-7.5 px-2.5 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-semibold rounded-lg border border-blue-200 cursor-pointer transition-colors whitespace-nowrap"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View</span>
-                        </button>
+                        {formatShortSupplier(v.supplierName)}
+                      </div>
+                    </td>
+                    {showInvoiceCol && (
+                      <td className="py-3 px-2.5 tabular-nums font-medium text-slate-700 whitespace-nowrap">
+                        {v.supplierInvoiceNo || "—"}
                       </td>
-                    </tr>
-                  );
-                })
+                    )}
+                    {showLocationCol && (
+                      <td className="py-3 px-2.5 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">
+                          {v.plantLocation || "—"}
+                        </span>
+                      </td>
+                    )}
+                    {showUnitCol && (
+                      <td className="py-3 px-2 text-center whitespace-nowrap">
+                        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                          {v.totalQuantity} {v.totalQuantity === 1 ? "Unit" : "Units"}
+                        </span>
+                      </td>
+                    )}
+                    <td className="py-3 px-2.5 text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                      ₹{formatInr(v.grandTotal)}
+                    </td>
+                    <td className="py-3 px-2.5 text-center tabular-nums text-xs text-slate-600 whitespace-nowrap">
+                      {v.invoiceDate || "—"}
+                    </td>
+                    <td
+                      className="py-3 px-2.5 text-center whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onViewVoucher(v)}
+                        className="inline-flex items-center gap-1 h-7.5 px-2.5 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-semibold rounded-lg border border-blue-200 cursor-pointer transition-colors whitespace-nowrap"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

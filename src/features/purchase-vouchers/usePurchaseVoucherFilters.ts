@@ -19,21 +19,10 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFields, setSearchFields] = useState<VoucherSearchField[]>([]);
   const [modeFilter, setModeFilter] = useState<VoucherModeFilter>("ALL");
-  const [modelFilter, setModelFilter] = useState<string>("ALL");
   const [plantFilter, setPlantFilter] = useState<string>("ALL");
   const [dateFilter, setDateFilter] = useState<VoucherDateFilter>("ALL");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-
-  const modelOptions = useMemo(() => {
-    const set = new Set<string>();
-    records.forEach((r) => {
-      r.items.forEach((it) => {
-        if (it.modelName) set.add(it.modelName.trim());
-      });
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [records]);
 
   const plantOptions = useMemo(() => {
     const set = new Set<string>(["Surajpur", "Chennai"]);
@@ -51,16 +40,6 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
 
     return records.filter((r) => {
       if (modeFilter !== "ALL" && r.entryMode !== modeFilter) return false;
-      if (
-        modelFilter !== "ALL" &&
-        !r.items.some(
-          (it) =>
-            it.modelName?.trim().toLowerCase() === modelFilter.toLowerCase() ||
-            it.modelCode?.trim().toLowerCase() === modelFilter.toLowerCase()
-        )
-      ) {
-        return false;
-      }
       if (
         plantFilter !== "ALL" &&
         !(r.plantLocation || "").toLowerCase().includes(plantFilter.toLowerCase())
@@ -92,7 +71,11 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
       if (searchFields.length > 0) {
         const selectedFields: (string | number | undefined | null)[] = [];
         if (searchFields.includes("INVOICE_NO")) {
-          selectedFields.push(r.supplierInvoiceNo);
+          selectedFields.push(
+            r.supplierInvoiceNo,
+            ...(r.childVouchers?.map((cv) => cv.supplierInvoiceNo) || []),
+            ...r.items.flatMap((it) => it.chassisList.map((c) => c.sourceInvoiceNo))
+          );
         }
         if (searchFields.includes("LOCATION")) {
           selectedFields.push(r.plantLocation, r.branchName);
@@ -107,6 +90,14 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
         return matchesFlexibleQuery(q, ...selectedFields);
       }
 
+      const childFields =
+        r.childVouchers?.flatMap((cv) => [
+          cv.voucherNumber,
+          cv.supplierInvoiceNo,
+          cv.supplierName,
+          cv.grandTotal,
+        ]) || [];
+
       const itemFields = r.items.flatMap((it) => [
         it.modelName,
         it.modelCode,
@@ -117,6 +108,8 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
           c.engineNumber,
           c.keyNumber,
           c.batteryNumber,
+          c.sourceInvoiceNo,
+          c.sourceVoucherNumber,
         ]),
       ]);
 
@@ -137,6 +130,7 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
         r.grandTotal,
         formatInr(r.grandTotal),
         r.status,
+        ...childFields,
         ...itemFields
       );
     });
@@ -145,7 +139,6 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
     searchQuery,
     searchFields,
     modeFilter,
-    modelFilter,
     plantFilter,
     dateFilter,
     dateFrom,
@@ -179,7 +172,6 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
 
   const isFiltered =
     modeFilter !== "ALL" ||
-    modelFilter !== "ALL" ||
     plantFilter !== "ALL" ||
     dateFilter !== "ALL" ||
     searchFields.length > 0 ||
@@ -189,7 +181,6 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
     setSearchQuery("");
     setSearchFields([]);
     setModeFilter("ALL");
-    setModelFilter("ALL");
     setPlantFilter("ALL");
     setDateFilter("ALL");
     setDateFrom("");
@@ -203,8 +194,6 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
     setSearchFields,
     modeFilter,
     setModeFilter,
-    modelFilter,
-    setModelFilter,
     plantFilter,
     setPlantFilter,
     dateFilter,
@@ -213,7 +202,6 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
     setDateFrom,
     dateTo,
     setDateTo,
-    modelOptions,
     plantOptions,
     filtered,
     stats,
