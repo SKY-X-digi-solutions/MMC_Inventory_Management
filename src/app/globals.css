@@ -13,6 +13,7 @@
 }
 
 html {
+  font-size: 14px;
   overflow-y: scroll;
   scrollbar-gutter: stable;
 }
@@ -317,6 +318,98 @@ select:not(.appearance-none) {
   animation: vapourRise 1.6s ease-out infinite;
 }
 
+@keyframes bikeRide {
+  0% {
+    transform: translate3d(-75vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(115vw, 0, 0);
+  }
+}
+
+.animate-bike-ride {
+  will-change: transform;
+  animation: bikeRide 1.5s linear forwards;
+}
+
+@keyframes bikeBounce {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-1.6deg);
+  }
+}
+
+.animate-bike-bounce {
+  will-change: transform;
+  animation: bikeBounce 0.45s ease-in-out infinite;
+}
+
+@keyframes bikePassOnce {
+  0% {
+    transform: translate3d(-75vw, 0, 0);
+  }
+  55% {
+    transform: translate3d(0vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(115vw, 0, 0);
+  }
+}
+
+.animate-bike-pass-once {
+  will-change: transform;
+  animation: bikePassOnce 0.85s cubic-bezier(0.3, 0.05, 0.85, 1) forwards;
+}
+
+@keyframes bikeStartHalf {
+  0% {
+    transform: translate3d(-75vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(15vw, 0, 0);
+  }
+}
+
+.animate-bike-start-half {
+  will-change: transform;
+  animation: bikeStartHalf 0.55s linear forwards;
+}
+
+@keyframes bikeExitRight {
+  0% {
+    transform: translate3d(0vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(115vw, 0, 0);
+  }
+}
+
+.animate-bike-exit-right {
+  will-change: transform;
+  animation: bikeExitRight 0.85s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
+@keyframes speedStreak {
+  0% {
+    transform: translateX(18px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(-42px);
+    opacity: 0;
+  }
+}
+
+.animate-speed-streak {
+  animation: speedStreak 0.75s linear infinite;
+}
+
 /* Respect user reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
@@ -324,7 +417,13 @@ select:not(.appearance-none) {
   .animate-arrow-move,
   .animate-arrow-gentle,
   .animate-arrow-fast-up,
-  .animate-vapour-rise {
+  .animate-vapour-rise,
+  .animate-bike-ride,
+  .animate-bike-bounce,
+  .animate-bike-pass-once,
+  .animate-bike-start-half,
+  .animate-bike-exit-right,
+  .animate-speed-streak {
     animation: none !important;
   }
 }

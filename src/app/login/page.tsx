@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AuthService } from "@/services/auth.service";
+import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
 import {
   ShieldCheck,
   User,
@@ -33,7 +34,7 @@ export default function LoginPage() {
     }
   }, [router]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanId = identifier.trim();
     if (!cleanId) {
@@ -50,6 +51,12 @@ export default function LoginPage() {
 
     try {
       AuthService.login(cleanId, password);
+      try {
+        window.sessionStorage.setItem("mmc_login_bike_phase", "continuing");
+      } catch {
+        // Ignore storage errors
+      }
+      await new Promise((resolve) => setTimeout(resolve, 860));
       router.replace("/");
     } catch (err: any) {
       setError(err.message || "Failed to sign in. Please check credentials.");
@@ -62,6 +69,10 @@ export default function LoginPage() {
     setPassword(passVal);
     setError(null);
   };
+
+  if (isLoading) {
+    return <BikeMotionLoader fullScreen passOnce label="Signing in..." />;
+  }
 
   return (
     <div className="flex min-h-screen w-full bg-white font-sans text-slate-900 selection:bg-blue-600 selection:text-white">

@@ -3,20 +3,12 @@
 import React from "react";
 import { RotateCcw, Search, X } from "lucide-react";
 import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
-import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
 import { VoucherSearchField } from "../usePurchaseVoucherFilters";
 import { VoucherModeFilter } from "../usePurchaseVouchers";
 
 export type VoucherDateFilter = "ALL" | "TODAY" | "WEEK" | "MONTH" | "CUSTOM";
-
-const DATE_FILTER_OPTIONS = [
-  { value: "ALL", label: "All Time" },
-  { value: "TODAY", label: "Today" },
-  { value: "WEEK", label: "Last 7 Days" },
-  { value: "MONTH", label: "Last 30 Days" },
-  { value: "CUSTOM", label: "Custom Range" },
-];
 
 const SEARCH_FIELD_OPTIONS: { value: VoucherSearchField; label: string }[] = [
   { value: "INVOICE_NO", label: "Invoice No" },
@@ -102,35 +94,20 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
           ]}
         />
 
-        <CustomDropdown
-          value={dateFilter}
-          onChange={(val) => onDateFilterChange(val as VoucherDateFilter)}
-          searchable={false}
-          placeholder="All Time"
-          options={DATE_FILTER_OPTIONS}
+        <DateRangeFilterPopover
+          fullWidth
+          isAllSelected={dateFilter === "ALL"}
+          startDate={dateFrom}
+          endDate={dateTo}
+          onApplyRange={(preset, fromIso, toIso) => {
+            onDateFromChange(fromIso);
+            onDateToChange(toIso);
+            onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
+          }}
+          matchingLabel={`${counts.total} vouchers`}
+          triggerClassName="!h-10"
         />
       </div>
-
-      {dateFilter === "CUSTOM" && (
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
-          <span className="text-[11px] font-bold text-slate-500">Invoice Date Range:</span>
-          <CustomDatePicker
-            id="voucher-filter-from"
-            value={dateFrom}
-            onChange={onDateFromChange}
-            placeholder="From DD-MM-YYYY"
-            className="w-40"
-          />
-          <span className="text-slate-400">to</span>
-          <CustomDatePicker
-            id="voucher-filter-to"
-            value={dateTo}
-            onChange={onDateToChange}
-            placeholder="To DD-MM-YYYY"
-            className="w-40"
-          />
-        </div>
-      )}
 
       {/* Row 2 (Bottom): Multi-Select Checkbox Field Filter + Search Bar */}
       <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">

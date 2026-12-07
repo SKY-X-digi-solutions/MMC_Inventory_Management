@@ -9,6 +9,7 @@ import {
   Layers,
   UploadCloud,
 } from "lucide-react";
+import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { normalizeToIsoDate } from "@/shared/utils/date";
@@ -353,8 +354,8 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
-                    Loading inward entries...
+                  <td colSpan={8} className="py-4 text-center">
+                    <BikeMotionLoader compact label="Loading..." />
                   </td>
                 </tr>
               ) : paginated.length === 0 ? (

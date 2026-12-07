@@ -8,6 +8,8 @@ interface PaginationBarProps {
   totalPages: number;
   pageSize: number;
   pageSizeOptions?: number[];
+  totalItems?: number;
+  itemLabel?: string;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }
@@ -20,27 +22,43 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   totalPages,
   pageSize,
   pageSizeOptions = [5, 10, 20, 50],
+  totalItems,
+  itemLabel = "vehicles",
   onPageChange,
   onPageSizeChange,
 }) => {
   const safePage = Math.min(Math.max(1, currentPage), Math.max(1, totalPages));
+  const startItem = totalItems && totalItems > 0 ? (safePage - 1) * pageSize + 1 : 0;
+  const endItem = totalItems && totalItems > 0 ? Math.min(safePage * pageSize, totalItems) : 0;
 
   return (
     <div className="p-3 sm:px-5 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
-      <div className="flex items-center gap-1.5 text-slate-500">
-        <span className="text-xs text-slate-500 font-medium">Rows:</span>
-        <select
-          value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          aria-label="Rows per page"
-          className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-0.5 text-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
-        >
-          {pageSizeOptions.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
+      <div className="flex flex-wrap items-center gap-2 text-slate-500">
+        {typeof totalItems === "number" && (
+          <>
+            <span className="text-xs text-slate-600 tabular-nums">
+              Showing <strong className="text-slate-900">{startItem}</strong> to{" "}
+              <strong className="text-slate-900">{endItem}</strong> of{" "}
+              <strong className="text-slate-900">{totalItems}</strong> {itemLabel}
+            </span>
+            <span className="text-slate-300">|</span>
+          </>
+        )}
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-slate-500 font-medium">Rows:</span>
+          <select
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            aria-label="Rows per page"
+            className="bg-white border border-slate-300 text-slate-800 font-semibold rounded-lg px-2 py-0.5 text-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
+          >
+            {pageSizeOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="flex items-center gap-1">

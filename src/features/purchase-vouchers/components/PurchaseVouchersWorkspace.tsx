@@ -58,9 +58,9 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
             <button
               type="button"
               onClick={() => setIsCreating(false)}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-xl cursor-pointer whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-xl cursor-pointer whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
             >
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600 shrink-0" />
+              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span className="sm:hidden">Back</span>
               <span className="hidden sm:inline">Back to Dashboard</span>
             </button>

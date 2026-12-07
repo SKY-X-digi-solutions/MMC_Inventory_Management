@@ -58,6 +58,9 @@ interface TooltipState {
   left: number;
 }
 
+const RESIZE_CURSOR =
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M11 9l-8 7 8 7v-4.5h10V23l8-7-8-7v4.5H11V9z' fill='%23000000' stroke='%23ffffff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 16 16, ew-resize`;
+
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onTabChange,
@@ -69,7 +72,70 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileReturnFocusRef,
 }) => {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(288);
+  const [isResizing, setIsResizing] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+    return () => {
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("mmc_sidebar_width");
+      if (saved) {
+        const parsed = Number(saved);
+        if (Number.isFinite(parsed) && parsed >= 220 && parsed <= 380) {
+          setSidebarWidth(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleStartResize = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isCollapsed) return;
+    e.preventDefault();
+    setIsResizing(true);
+    setTooltip(null);
+    const startX = e.clientX;
+    const startWidth = sidebarWidth;
+    let latestWidth = startWidth;
+
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = RESIZE_CURSOR;
+    document.body.style.userSelect = "none";
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const delta = moveEvent.clientX - startX;
+      latestWidth = Math.min(380, Math.max(220, startWidth + delta));
+      setSidebarWidth(latestWidth);
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(false);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = prevUserSelect;
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("blur", handleMouseUp);
+      try {
+        window.localStorage.setItem("mmc_sidebar_width", String(latestWidth));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("blur", handleMouseUp);
+  };
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const mobileCloseBtnRef = useRef<HTMLButtonElement>(null);
   const wasMobileOpenRef = useRef(false);
@@ -269,7 +335,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         collapsed ? "px-2 py-2.5" : "px-3 py-2"
       }`}
     >
-      <ul className="space-y-1">
+      <ul className="space-y-1 w-full">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -441,10 +507,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         ref={asideRef}
         aria-label="Primary sidebar"
-        className={`hidden lg:flex flex-col h-dvh shrink-0 bg-white text-slate-800 border-r border-slate-200/90 select-none overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none ${
-          isCollapsed ? "w-[74px]" : "w-[288px]"
+        style={{ width: isCollapsed ? 74 : sidebarWidth }}
+        className={`relative hidden lg:flex flex-col h-dvh shrink-0 bg-white text-slate-800 border-r border-slate-200/90 select-none overflow-hidden ${
+          isResizing ? "transition-none" : "transition-[width] duration-200 ease-out motion-reduce:transition-none"
         }`}
       >
+        {!isCollapsed && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sidebar"
+            aria-valuemin={220}
+            aria-valuemax={380}
+            aria-valuenow={sidebarWidth}
+            title="Drag to resize sidebar (double-click to reset)"
+            onMouseDown={handleStartResize}
+            onDoubleClick={() => {
+              setSidebarWidth(288);
+              try {
+                window.localStorage.setItem("mmc_sidebar_width", "288");
+              } catch {
+                // Ignore storage errors
+              }
+            }}
+            style={{ cursor: RESIZE_CURSOR }}
+            className={`group absolute top-0 -right-0.5 bottom-0 w-1.5 z-30 flex items-center justify-center transition-colors ${
+              isResizing ? "bg-blue-500/20" : "hover:bg-blue-500/15"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`w-[2px] rounded-full transition-all ${
+                isResizing ? "h-full bg-blue-600" : "h-12 bg-transparent group-hover:bg-blue-500"
+              }`}
+            />
+          </div>
+        )}
         {/* Brand Header */}
         <div
           className={`h-16 border-b border-slate-200 flex items-center shrink-0 bg-white ${
@@ -458,7 +556,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 alt="Maruthi Motors Yamaha"
                 width={160}
                 height={40}
-                className="h-8 w-auto object-contain"
+                className="h-8 w-auto max-w-full object-contain"
                 priority
               />
             </div>

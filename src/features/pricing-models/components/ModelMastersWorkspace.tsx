@@ -8,6 +8,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
 import {
   HEADER_ACTION_BUTTONS,
   HEADER_ACTION_GROUP,
@@ -172,8 +173,8 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
       </div>
 
       {isLoading ? (
-        <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">
-          Loading live Yamaha Model Masters from Firestore...
+        <div className="bg-white rounded-2xl border border-slate-200 text-center">
+          <BikeMotionLoader compact label="Loading..." />
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">

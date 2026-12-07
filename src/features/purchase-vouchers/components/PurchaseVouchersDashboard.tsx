@@ -12,6 +12,7 @@ import {
   Sparkles,
   UploadCloud,
 } from "lucide-react";
+import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { SprintVoucherRecord } from "../purchaseVouchers.schema";
@@ -493,8 +494,8 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={totalCols} className="py-8 text-center text-slate-400">
-                    Loading live purchase vouchers from Firestore...
+                  <td colSpan={totalCols} className="py-4 text-center">
+                    <BikeMotionLoader compact label="Loading..." />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

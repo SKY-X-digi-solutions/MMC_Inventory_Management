@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
 import {
   HEADER_ACTION_BUTTONS,
   HEADER_ACTION_GROUP,
@@ -225,8 +226,8 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-400">
-                    Loading live YBC sub-dealer registry from Firestore...
+                  <td colSpan={7} className="py-4 text-center">
+                    <BikeMotionLoader compact label="Loading..." />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

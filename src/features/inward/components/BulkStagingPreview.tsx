@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { AlertTriangle, ArrowRight, FileSpreadsheet } from "lucide-react";
 import { getBranchById } from "@/core/config";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr } from "@/shared/utils/currency";
 import { InwardStagingSession } from "../inward.schema";
 
@@ -23,6 +24,16 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
   onCommit,
 }) => {
   const branch = getBranchById(branchId);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [session]);
+
+  const totalPages = Math.max(1, Math.ceil(session.rows.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedRows = session.rows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="space-y-5">
@@ -135,59 +146,74 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
         </div>
       )}
 
-      <div className="border border-slate-200 rounded-2xl overflow-x-auto max-h-80 overflow-y-auto">
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs font-semibold text-slate-600 sticky top-0">
-            <tr>
-              <th className="py-2.5 px-3">#</th>
-              <th className="py-2.5 px-3">Check</th>
-              <th className="py-2.5 px-3">Chassis No (VIN)</th>
-              <th className="py-2.5 px-3">Engine No</th>
-              <th className="py-2.5 px-3">Model / Code / Spec</th>
-              <th className="py-2.5 px-3">Color</th>
-              <th className="py-2.5 px-3 text-right">Net (INR)</th>
-              <th className="py-2.5 px-3">Reason</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 tabular-nums text-[13px]">
-            {session.rows.map((r) => (
-              <tr
-                key={r.rowNumber}
-                className={
-                  r.isDuplicate
-                    ? "bg-red-50/70 text-red-800"
-                    : !r.isValid
-                    ? "bg-amber-50/70 text-amber-800"
-                    : "hover:bg-slate-50 text-slate-800"
-                }
-              >
-                <td className="py-2.5 px-3 font-semibold">{r.rowNumber}</td>
-                <td className="py-2.5 px-3 font-sans">
-                  <span
-                    className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                      r.isValid
-                        ? "bg-emerald-100 text-emerald-800"
-                        : r.isDuplicate
-                        ? "bg-red-100 text-red-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
-                  >
-                    {r.isValid ? "Valid" : r.isDuplicate ? "Duplicate" : "Error"}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3 font-semibold text-blue-900">{r.chassisNumber || "—"}</td>
-                <td className="py-2.5 px-3">{r.engineNumber || "—"}</td>
-                <td className="py-2.5 px-3 font-sans">
-                  <div className="font-medium text-sm">{r.modelName}</div>
-                  <div className="text-xs tabular-nums text-slate-500">{r.modelCode} {r.specCode ? `/ ${r.specCode}` : ""}</div>
-                </td>
-                <td className="py-2.5 px-3 font-sans text-sm">{r.colorName} {r.colorCode ? `(${r.colorCode})` : ""}</td>
-                <td className="py-2.5 px-3 text-right font-semibold">₹{formatInr(r.netAmount)}</td>
-                <td className="py-2.5 px-3 font-sans text-[13px]">{r.reason || "—"}</td>
+      <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-slate-100 text-xs font-semibold text-slate-600">
+              <tr>
+                <th className="py-2.5 px-3">#</th>
+                <th className="py-2.5 px-3">Check</th>
+                <th className="py-2.5 px-3">Chassis No (VIN)</th>
+                <th className="py-2.5 px-3">Engine No</th>
+                <th className="py-2.5 px-3">Model / Code / Spec</th>
+                <th className="py-2.5 px-3">Color</th>
+                <th className="py-2.5 px-3 text-right">Net (INR)</th>
+                <th className="py-2.5 px-3">Reason</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 tabular-nums text-[13px]">
+              {paginatedRows.map((r) => (
+                <tr
+                  key={r.rowNumber}
+                  className={
+                    r.isDuplicate
+                      ? "bg-red-50/70 text-red-800"
+                      : !r.isValid
+                      ? "bg-amber-50/70 text-amber-800"
+                      : "hover:bg-slate-50 text-slate-800"
+                  }
+                >
+                  <td className="py-2.5 px-3 font-semibold">{r.rowNumber}</td>
+                  <td className="py-2.5 px-3 font-sans">
+                    <span
+                      className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                        r.isValid
+                          ? "bg-emerald-100 text-emerald-800"
+                          : r.isDuplicate
+                          ? "bg-red-100 text-red-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {r.isValid ? "Valid" : r.isDuplicate ? "Duplicate" : "Error"}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 font-semibold text-blue-900">{r.chassisNumber || "—"}</td>
+                  <td className="py-2.5 px-3">{r.engineNumber || "—"}</td>
+                  <td className="py-2.5 px-3 font-sans">
+                    <div className="font-medium text-sm">{r.modelName}</div>
+                    <div className="text-xs tabular-nums text-slate-500">{r.modelCode} {r.specCode ? `/ ${r.specCode}` : ""}</div>
+                  </td>
+                  <td className="py-2.5 px-3 font-sans text-sm">{r.colorName} {r.colorCode ? `(${r.colorCode})` : ""}</td>
+                  <td className="py-2.5 px-3 text-right font-semibold">₹{formatInr(r.netAmount)}</td>
+                  <td className="py-2.5 px-3 font-sans text-[13px]">{r.reason || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <PaginationBar
+          currentPage={safePage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          pageSizeOptions={[5, 10, 20, 50]}
+          totalItems={session.rows.length}
+          itemLabel="vehicles"
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">

@@ -12,32 +12,65 @@ import { ExportService } from "@/services/export.service";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService } from "@/services/auth.service";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
+import dynamic from "next/dynamic";
+import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
 
 import { Sidebar, ActiveTab } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 
-import { StockYardView } from "@/components/inventory/StockYardView";
 import { OneHourAutoLogout } from "@/core/auth/OneHourAutoLogout";
-import { InwardWorkspace } from "@/features/inward";
-import { PurchaseVouchersWorkspace } from "@/features/purchase-vouchers";
-import { BranchSyncStatusBar, useBranchStock } from "@/features/branch-stock";
-import {
-  ModelMastersWorkspace,
-  PricingOnRoadWorkspace,
-} from "@/features/pricing-models";
-import { YbcRegistryWorkspace } from "@/features/ybc-registry";
-import { TransfersView } from "@/components/inventory/TransfersView";
-import { SalesInvoicingDashboardView } from "@/components/inventory/SalesInvoicingDashboardView";
-import { YbcAccountsLedgerDashboardView } from "@/components/inventory/YbcAccountsLedgerDashboardView";
-import { MovementAuditDashboardView } from "@/components/inventory/MovementAuditDashboardView";
+import { useBranchStock } from "@/features/branch-stock";
 import { VehicleDetailDrawer } from "@/components/inventory/VehicleDetailDrawer";
 
 import toast from "react-hot-toast";
-import { ShieldCheck } from "lucide-react";
+
+const TabPageLoader = () => <BikeMotionLoader label="Loading..." />;
+
+const StockYardView = dynamic(
+  () => import("@/components/inventory/StockYardView").then((m) => m.StockYardView),
+  { loading: TabPageLoader }
+);
+const InwardWorkspace = dynamic(
+  () => import("@/features/inward").then((m) => m.InwardWorkspace),
+  { loading: TabPageLoader }
+);
+const PurchaseVouchersWorkspace = dynamic(
+  () => import("@/features/purchase-vouchers").then((m) => m.PurchaseVouchersWorkspace),
+  { loading: TabPageLoader }
+);
+const ModelMastersWorkspace = dynamic(
+  () => import("@/features/pricing-models").then((m) => m.ModelMastersWorkspace),
+  { loading: TabPageLoader }
+);
+const PricingOnRoadWorkspace = dynamic(
+  () => import("@/features/pricing-models").then((m) => m.PricingOnRoadWorkspace),
+  { loading: TabPageLoader }
+);
+const YbcRegistryWorkspace = dynamic(
+  () => import("@/features/ybc-registry").then((m) => m.YbcRegistryWorkspace),
+  { loading: TabPageLoader }
+);
+const TransfersView = dynamic(
+  () => import("@/components/inventory/TransfersView").then((m) => m.TransfersView),
+  { loading: TabPageLoader }
+);
+const SalesInvoicingDashboardView = dynamic(
+  () => import("@/components/inventory/SalesInvoicingDashboardView").then((m) => m.SalesInvoicingDashboardView),
+  { loading: TabPageLoader }
+);
+const YbcAccountsLedgerDashboardView = dynamic(
+  () => import("@/components/inventory/YbcAccountsLedgerDashboardView").then((m) => m.YbcAccountsLedgerDashboardView),
+  { loading: TabPageLoader }
+);
+const MovementAuditDashboardView = dynamic(
+  () => import("@/components/inventory/MovementAuditDashboardView").then((m) => m.MovementAuditDashboardView),
+  { loading: TabPageLoader }
+);
 
 export default function InventoryDashboardPage() {
   const router = useRouter();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [suppressInitialStockLoader, setSuppressInitialStockLoader] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("stock-yard");
   const [selectedBranch, setSelectedBranch] = useState<string>("ALL");
@@ -104,6 +137,19 @@ export default function InventoryDashboardPage() {
 
   // Count in-transit items for badge
   const inTransitCount = transfers.filter((t) => t.status === "IN_TRANSIT").length;
+
+  useEffect(() => {
+    if (!isCheckingAuth) {
+      try {
+        if (window.sessionStorage.getItem("mmc_login_bike_phase") === "continuing") {
+          window.sessionStorage.removeItem("mmc_login_bike_phase");
+          setSuppressInitialStockLoader(true);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [isCheckingAuth]);
 
   // Handle Tab Switch directly without opening popup modals
   const handleTabChange = useCallback((tab: ActiveTab) => {
@@ -192,37 +238,20 @@ export default function InventoryDashboardPage() {
   };
 
   if (isCheckingAuth) {
-    return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-slate-50 font-sans p-6">
-        <div className="w-full max-w-sm rounded-3xl bg-white p-8 border border-slate-200/80 shadow-xl flex flex-col items-center text-center space-y-5 animate-in fade-in zoom-in-95 duration-200">
-          <Image
-            src="/logo.png"
-            alt="Maruthi Motors Yamaha"
-            width={180}
-            height={45}
-            className="h-10 w-auto object-contain"
-            priority
-          />
-          <div className="h-12 w-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-            <ShieldCheck className="h-6 w-6 text-blue-600 animate-pulse" />
-          </div>
-          <div className="space-y-1.5">
-            <h3 className="text-base font-semibold tracking-tight text-slate-900">
-              Dealership Session Check
-            </h3>
-            <p className="text-[13px] font-normal text-slate-500 leading-relaxed">
-              Verifying authorized credentials...
-            </p>
-          </div>
-          <div className="flex items-center gap-2 pt-2">
-            <div className="h-4 w-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
-            <span className="text-xs font-medium text-slate-500">
-              Loading...
-            </span>
-          </div>
-        </div>
-      </div>
-    );
+    let continuing = false;
+    try {
+      continuing =
+        typeof window !== "undefined" &&
+        window.sessionStorage.getItem("mmc_login_bike_phase") === "continuing";
+    } catch {
+      continuing = false;
+    }
+    if (continuing) {
+      return (
+        <div className="min-h-screen w-full bg-gradient-to-br from-[#eef4ff] via-[#e5efff] to-[#dbe9ff]" />
+      );
+    }
+    return <BikeMotionLoader fullScreen label="Loading..." />;
   }
 
   return (
@@ -280,15 +309,9 @@ export default function InventoryDashboardPage() {
         <main className="flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
           <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
-              <>
-                <BranchSyncStatusBar
-                  databaseId={databaseId}
-                  branchSnapshots={branchSnapshots}
-                  isLoading={isStockLoading}
-                  dbError={stockDbError}
-                  lastSyncedAt={lastSyncedAt}
-                  onRefresh={reloadBranchStock}
-                />
+              isStockLoading && vehicles.length === 0 && !suppressInitialStockLoader ? (
+                <BikeMotionLoader label="Loading..." />
+              ) : (
                 <StockYardView
                   vehicles={vehicles}
                   summaryList={summaryList}
@@ -310,7 +333,7 @@ export default function InventoryDashboardPage() {
                   onExportStock={handleExportStock}
                   onExportStockPdf={() => void handleExportStockPdf()}
                 />
-              </>
+              )
             )}
 
             {activeTab === "inward-upload" && (
@@ -330,24 +353,32 @@ export default function InventoryDashboardPage() {
             )}
 
             {activeTab === "transfers" && (
-              <TransfersView
-                transfers={transfers}
-                vehicles={vehicles}
-                selectedBranch={selectedBranch}
-                onRefresh={refreshData}
-                preSelectedVehicle={preSelectedVehicleForAction}
-                onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
-              />
+              isStockLoading && vehicles.length === 0 ? (
+                <BikeMotionLoader label="Loading..." />
+              ) : (
+                <TransfersView
+                  transfers={transfers}
+                  vehicles={vehicles}
+                  selectedBranch={selectedBranch}
+                  onRefresh={refreshData}
+                  preSelectedVehicle={preSelectedVehicleForAction}
+                  onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
+                />
+              )
             )}
 
             {activeTab === "sales-invoicing" && (
-              <SalesInvoicingDashboardView
-                vehicles={vehicles}
-                selectedBranch={selectedBranch}
-                onRefresh={refreshData}
-                preSelectedVehicle={preSelectedVehicleForAction}
-                onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
-              />
+              isStockLoading && vehicles.length === 0 ? (
+                <BikeMotionLoader label="Loading..." />
+              ) : (
+                <SalesInvoicingDashboardView
+                  vehicles={vehicles}
+                  selectedBranch={selectedBranch}
+                  onRefresh={refreshData}
+                  preSelectedVehicle={preSelectedVehicleForAction}
+                  onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
+                />
+              )
             )}
 
             {activeTab === "ybc-ledger" && (

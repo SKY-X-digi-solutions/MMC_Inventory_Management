@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { Bike, Calendar, Factory, RotateCcw, Search, X } from "lucide-react";
+import { Bike, Factory, RotateCcw, Search, X } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
 
 export type InwardModeFilter = "ALL" | "BULK_DISPATCH" | "SINGLE_ENTRY";
 export type InwardDateFilter = "ALL" | "TODAY" | "WEEK" | "MONTH" | "CUSTOM";
@@ -107,46 +108,21 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
             ]}
           />
 
-          {/* Date Filter */}
-          <CustomDropdown
-            value={dateFilter}
-            onChange={(val) => onDateFilterChange(val as InwardDateFilter)}
-            searchable={false}
-            menuAlign="right"
-            ariaLabel="Filter by Date Range"
-            className="w-full sm:w-auto min-w-0"
-            triggerClassName="!h-9 sm:!h-10 !px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
-            icon={<Calendar className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
-            options={[
-              { value: "ALL", label: "All Time" },
-              { value: "TODAY", label: "Today" },
-              { value: "WEEK", label: "Last 7 Days" },
-              { value: "MONTH", label: "Last 30 Days" },
-              { value: "CUSTOM", label: "Custom Range" },
-            ]}
+          {/* Date Filter (Matching Stock Yard Date Range Filter) */}
+          <DateRangeFilterPopover
+            isAllSelected={dateFilter === "ALL"}
+            startDate={dateFrom}
+            endDate={dateTo}
+            onApplyRange={(preset, fromIso, toIso) => {
+              onDateFromChange(fromIso);
+              onDateToChange(toIso);
+              onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
+            }}
+            matchingLabel={`${counts.total} inward entries`}
+            triggerClassName="!h-9 sm:!h-10 !px-2 sm:!px-3.5"
           />
         </div>
       </div>
-
-      {/* Custom Date Range Pickers */}
-      {dateFilter === "CUSTOM" && (
-        <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100 text-xs">
-          <span className="text-[11px] font-bold text-slate-500">Invoice Date Range:</span>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => onDateFromChange(e.target.value)}
-            className="h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800"
-          />
-          <span className="text-slate-400">to</span>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => onDateToChange(e.target.value)}
-            className="h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800"
-          />
-        </div>
-      )}
 
       {/* Row 2: Quick Mode Filter Chips & Reset */}
       <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
