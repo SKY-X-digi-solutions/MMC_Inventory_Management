@@ -46,6 +46,8 @@ export default function InventoryDashboardPage() {
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [kpiStatusFilter, setKpiStatusFilter] = useState<string>("ALL");
   const [ybcSubView, setYbcSubView] = useState<"registry" | "ledger">("registry");
+  const [inwardInitialMode, setInwardInitialMode] = useState<"dashboard" | "bulk" | "single">("dashboard");
+  const [voucherInitialCreating, setVoucherInitialCreating] = useState(false);
 
   // Core Data State (Live Firestore branch stock + legacy transfers)
   const [transfers, setTransfers] = useState<TransferRecord[]>([]);
@@ -106,6 +108,12 @@ export default function InventoryDashboardPage() {
   // Handle Tab Switch directly without opening popup modals
   const handleTabChange = useCallback((tab: ActiveTab) => {
     setActiveTab(tab);
+    if (tab === "inward-upload") {
+      setInwardInitialMode("dashboard");
+    }
+    if (tab === "purchase-voucher") {
+      setVoucherInitialCreating(false);
+    }
     if (tab !== "stock-yard") {
       setKpiStatusFilter("ALL");
     }
@@ -289,8 +297,14 @@ export default function InventoryDashboardPage() {
                   onStatusFilterChange={setKpiStatusFilter}
                   onSelectVehicle={(v) => setSelectedVehicleForDrawer(v)}
                   onViewModelMaster={handleViewModelMaster}
-                  onOpenInward={() => setActiveTab("inward-upload")}
-                  onOpenVoucher={() => setActiveTab("purchase-voucher")}
+                  onOpenInward={() => {
+                    setInwardInitialMode("bulk");
+                    setActiveTab("inward-upload");
+                  }}
+                  onOpenVoucher={() => {
+                    setVoucherInitialCreating(true);
+                    setActiveTab("purchase-voucher");
+                  }}
                   onOpenTransfer={handleOpenTransfer}
                   onOpenSale={handleOpenSale}
                   onExportStock={handleExportStock}
@@ -303,6 +317,7 @@ export default function InventoryDashboardPage() {
               <InwardWorkspace
                 selectedBranch={selectedBranch}
                 onRefresh={refreshData}
+                initialMode={inwardInitialMode}
               />
             )}
 
@@ -310,6 +325,7 @@ export default function InventoryDashboardPage() {
               <PurchaseVouchersWorkspace
                 selectedBranch={selectedBranch}
                 onRefresh={refreshData}
+                initialCreating={voucherInitialCreating}
               />
             )}
 

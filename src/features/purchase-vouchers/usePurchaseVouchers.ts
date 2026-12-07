@@ -18,7 +18,11 @@ import { getBranchById } from "@/core/config";
 
 export type VoucherModeFilter = "ALL" | "BULK_DISPATCH" | "SINGLE_ENTRY";
 
-export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => void) {
+export function usePurchaseVouchers(
+  selectedBranch: string,
+  onRefresh: () => void,
+  initialCreating = false
+) {
   const [vouchers, setVouchers] = useState<SprintVoucherRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -26,7 +30,11 @@ export function usePurchaseVouchers(selectedBranch: string, onRefresh: () => voi
   const [searchTerm, setSearchTerm] = useState("");
   const [modeFilter, setModeFilter] = useState<VoucherModeFilter>("ALL");
   const [selectedVoucher, setSelectedVoucher] = useState<SprintVoucherRecord | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isCreating, setIsCreating] = useState(initialCreating);
+
+  useEffect(() => {
+    setIsCreating(initialCreating);
+  }, [initialCreating]);
 
   const loadVouchers = useCallback(async () => {
     setIsLoading(true);

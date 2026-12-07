@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import {
   BUTTON_VARIANTS,
   HEADER_ACTION_BUTTONS,
@@ -363,7 +365,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">Receipt</span>
-              <span className="hidden sm:inline">+ Add Receipt / Loan Payout</span>
+              <span className="hidden sm:inline">Add Receipt / Payout</span>
             </button>
 
             <button
@@ -374,7 +376,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
             >
               <Wrench className="w-3.5 h-3.5 shrink-0" />
               <span className="sm:hidden">Spares</span>
-              <span className="hidden sm:inline">+ Add Spares (SSI)</span>
+              <span className="hidden sm:inline">Add Spares (SSI)</span>
             </button>
 
             <button
@@ -744,14 +746,14 @@ export const YbcAccountsLedgerDashboardView: React.FC<
   // VIEW 1: MASTER CONSOLIDATED DASHBOARD (THE EXACT 4 PANELS FROM REPORT.XLSX)
   // =========================================================================
   return (
-    <div className="space-y-4 animate-fadeIn pb-8">
+    <div className="space-y-4 animate-fadeIn pb-8 min-w-0">
       {/* Top Banner */}
-      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div className="flex flex-col 2xl:flex-row items-start 2xl:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full 2xl:w-auto">
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
             <Landmark className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div className="min-w-0 w-full xl:w-auto">
+          <div className="min-w-0 flex-1">
             <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
               <span className="sm:hidden">YBC Accounts Ledger</span>
               <span className="hidden sm:inline">YBC &amp; Sub-Dealer Accounts Ledger</span>
@@ -768,7 +770,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span className="sm:hidden">Receipt</span>
-            <span className="hidden sm:inline">+ Record Receipt / Loan Payout</span>
+            <span className="hidden sm:inline">Record Receipt / Payout</span>
           </button>
 
           <button
@@ -779,7 +781,7 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           >
             <Wrench className="w-3.5 h-3.5 shrink-0" />
             <span className="sm:hidden">Spares</span>
-            <span className="hidden sm:inline">+ Record Spares (SSI)</span>
+            <span className="hidden sm:inline">Record Spares (SSI)</span>
           </button>
 
           <button
@@ -869,25 +871,69 @@ export const YbcAccountsLedgerDashboardView: React.FC<
           />
         </div>
 
-        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 w-full md:w-auto p-1 bg-slate-100 rounded-xl border border-slate-200/80 [&>button]:justify-center [&>button]:whitespace-nowrap">
+        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 w-full md:w-auto p-1.5 bg-slate-100/90 rounded-2xl border border-slate-200 shadow-2xs">
           {[
-            { id: "ALL", label: `All Outlets (${summaries.length})` },
-            { id: "DUE", label: "Receivable Due" },
-            { id: "ADVANCE", label: "Advance Credit" },
-            { id: "ZERO", label: "Settled / Nil" },
-          ].map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setBalanceFilter(f.id as any)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                balanceFilter === f.id
-                  ? "bg-white text-blue-700 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+            {
+              id: "ALL" as const,
+              label: "All Outlets",
+              count: summaries.length,
+              dot: "bg-blue-600",
+              activeText: "text-blue-700",
+              activeBadge: "bg-blue-50 text-blue-700 border-blue-200/70",
+            },
+            {
+              id: "DUE" as const,
+              label: "Receivable Due",
+              count: summaries.filter((s) => s.balance < 0).length,
+              dot: "bg-amber-500",
+              activeText: "text-amber-800",
+              activeBadge: "bg-amber-50 text-amber-700 border-amber-200/70",
+            },
+            {
+              id: "ADVANCE" as const,
+              label: "Advance Credit",
+              count: summaries.filter((s) => s.balance > 0).length,
+              dot: "bg-emerald-500",
+              activeText: "text-emerald-800",
+              activeBadge: "bg-emerald-50 text-emerald-700 border-emerald-200/70",
+            },
+            {
+              id: "ZERO" as const,
+              label: "Settled / Nil",
+              count: summaries.filter((s) => s.balance === 0).length,
+              dot: "bg-slate-400",
+              activeText: "text-slate-900",
+              activeBadge: "bg-slate-100 text-slate-700 border-slate-200",
+            },
+          ].map((f) => {
+            const isActive = balanceFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setBalanceFilter(f.id)}
+                className={`flex items-center justify-between sm:justify-center gap-2 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap border ${
+                  isActive
+                    ? `bg-white ${f.activeText} border-slate-200/90 shadow-xs`
+                    : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 min-w-0 truncate">
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${f.dot}`} />
+                  <span className="truncate">{f.label}</span>
+                </span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold tabular-nums border shrink-0 ${
+                    isActive
+                      ? f.activeBadge
+                      : "bg-slate-200/70 text-slate-600 border-transparent"
+                  }`}
+                >
+                  {f.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -1061,25 +1107,34 @@ export const YbcAccountsLedgerDashboardView: React.FC<
       </div>
 
       {/* ==================== MODAL 1: RECORD RECEIPT / LOAN PAYOUT ==================== */}
-      {isReceiptModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-4 sm:my-8">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-semibold text-slate-900 text-lg">
+      {isReceiptModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-3 sm:p-4"
+            onClick={() => setIsReceiptModalOpen(false)}
+          >
+          <div
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-[90dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Wallet className="w-5 h-5 text-emerald-600 shrink-0" />
+                <h3 className="font-semibold text-slate-900 text-base sm:text-lg leading-snug truncate">
                   Record Sub-Dealer Payment / Financier Payout
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsReceiptModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReceipt} className="space-y-4 text-sm">
+            <form onSubmit={handleSubmitReceipt} className="p-4 sm:p-6 overflow-y-auto space-y-3.5 text-sm">
               {/* Sub-Dealer Selection */}
               <div>
                 <label className="text-sm font-semibold text-slate-700 block mb-1">Select Sub-Dealer (YBC) *</label>
@@ -1122,16 +1177,13 @@ export const YbcAccountsLedgerDashboardView: React.FC<
 
               {/* Date & Amount */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-sm font-semibold text-slate-700 block mb-1">Receipt Date *</label>
-                  <input
-                    type="date"
-                    value={receiptForm.date}
-                    onChange={(e) => setReceiptForm({ ...receiptForm, date: e.target.value })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-normal"
-                    required
-                  />
-                </div>
+                <CustomDatePicker
+                  id="ybc-receipt-date"
+                  label="Receipt Date"
+                  required
+                  value={receiptForm.date}
+                  onChange={(val) => setReceiptForm({ ...receiptForm, date: val })}
+                />
                 <div>
                   <label className="text-sm font-semibold text-slate-700 block mb-1">Amount Credited (₹) *</label>
                   <input
@@ -1228,29 +1280,39 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ==================== MODAL 2: RECORD SPARES (SSI) / ADJUSTMENT ==================== */}
-      {isAdjustmentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 my-4 sm:my-8">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div className="flex items-center gap-2">
-                <Wrench className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-semibold text-slate-900 text-lg">
+      {isAdjustmentModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-3 sm:p-4"
+            onClick={() => setIsAdjustmentModalOpen(false)}
+          >
+          <div
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-[90dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Wrench className="w-5 h-5 text-indigo-600 shrink-0" />
+                <h3 className="font-semibold text-slate-900 text-base sm:text-lg leading-snug">
                   Record Spares (SSI) Bill or Ledger Adjustment
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsAdjustmentModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitAdjustment} className="space-y-4 text-sm">
+            <form onSubmit={handleSubmitAdjustment} className="p-4 sm:p-6 overflow-y-auto space-y-3.5 text-sm">
               {/* Sub-Dealer Selection */}
               <div>
                 <label className="text-sm font-semibold text-slate-700 block mb-1">Select Sub-Dealer (YBC) *</label>
@@ -1325,16 +1387,13 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </div>
 
               {/* Date */}
-              <div>
-                <label className="text-sm font-semibold text-slate-700 block mb-1">Entry Date *</label>
-                <input
-                  type="date"
-                  value={adjustmentForm.date}
-                  onChange={(e) => setAdjustmentForm({ ...adjustmentForm, date: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-normal"
-                  required
-                />
-              </div>
+              <CustomDatePicker
+                id="ybc-adjustment-date"
+                label="Entry Date"
+                required
+                value={adjustmentForm.date}
+                onChange={(val) => setAdjustmentForm({ ...adjustmentForm, date: val })}
+              />
 
               {/* Particular */}
               <div>
@@ -1379,7 +1438,8 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

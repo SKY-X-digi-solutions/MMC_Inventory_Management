@@ -1,11 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import {
-  BUTTON_VARIANTS,
-  HEADER_ACTION_BUTTONS,
-  HEADER_ACTION_GROUP,
-} from "@/shared/ui/buttonStyles";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import {
   VehicleRecord,
   VehicleStatus,
@@ -120,9 +116,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   // Popover Toggles
   const [dateTubeOpen, setDateTubeOpen] = useState(false);
   const [fieldFiltersOpen, setFieldFiltersOpen] = useState(false);
+  const [reportMenuOpen, setReportMenuOpen] = useState(false);
 
   const dateTubeRef = useRef<HTMLDivElement>(null);
   const fieldFiltersRef = useRef<HTMLDivElement>(null);
+  const reportMenuRef = useRef<HTMLDivElement>(null);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -136,6 +134,9 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       }
       if (fieldFiltersRef.current && !fieldFiltersRef.current.contains(e.target as Node)) {
         setFieldFiltersOpen(false);
+      }
+      if (reportMenuRef.current && !reportMenuRef.current.contains(e.target as Node)) {
+        setReportMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -398,14 +399,14 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">Stock Yard &amp; Live Inventory</h1>
         </div>
 
-        <div className={HEADER_ACTION_GROUP}>
+        <div className="grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto shrink-0">
           <button
             type="button"
             onClick={onOpenInward}
             aria-label="Bulk Inward Upload"
-            className={HEADER_ACTION_BUTTONS.primary}
+            className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
           >
-            <UploadCloud className="w-3.5 h-3.5 shrink-0" />
+            <UploadCloud className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="sm:hidden">Bulk Upload</span>
             <span className="hidden sm:inline">Bulk Inward Upload</span>
           </button>
@@ -414,36 +415,59 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             type="button"
             onClick={onOpenVoucher}
             aria-label="Manual Voucher"
-            className={HEADER_ACTION_BUTTONS.secondary}
+            className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="sm:hidden">Voucher</span>
             <span className="hidden sm:inline">Manual Voucher</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onExportStock}
-            aria-label="Export Excel"
-            className={HEADER_ACTION_BUTTONS.secondary}
-            title="Download stock inventory to Excel (.xlsx)"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Excel</span>
-          </button>
-
-          {onExportStockPdf && (
+          <div ref={reportMenuRef} className="relative">
             <button
               type="button"
-              onClick={onExportStockPdf}
-              aria-label="Export PDF"
-              className={HEADER_ACTION_BUTTONS.secondary}
-              title="Download stock inventory PDF report"
+              onClick={() => setReportMenuOpen((prev) => !prev)}
+              aria-label="Report"
+              aria-expanded={reportMenuOpen}
+              className={`w-full sm:w-auto flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
             >
-              <FileText className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-              <span>PDF</span>
+              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-slate-500" />
+              <span>Report</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${
+                  reportMenuOpen ? "rotate-180 text-blue-600" : ""
+                }`}
+              />
             </button>
-          )}
+
+            {reportMenuOpen && (
+              <div className="absolute right-0 top-full mt-1.5 z-50 w-44 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportMenuOpen(false);
+                    onExportStock();
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors cursor-pointer text-left"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Excel (.xlsx)</span>
+                </button>
+                {onExportStockPdf && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReportMenuOpen(false);
+                      onExportStockPdf();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-800 transition-colors cursor-pointer text-left"
+                  >
+                    <FileText className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>PDF Report</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -802,20 +826,20 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                 <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform duration-200 shrink-0 ${fieldFiltersOpen ? "rotate-180 text-blue-600" : ""}`} />
               </button>
 
-              {/* VEHICLE FILTERS FLOATING POPOVER (MATCHING MMC EXACT SPEC) */}
+              {/* VEHICLE FILTERS FLOATING POPOVER (COMPACT MMC SPEC) */}
               {fieldFiltersOpen && (
-                <div className="absolute right-0 top-full mt-2 z-40 w-[min(340px,calc(100vw-2.5rem))] sm:w-96 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <div className="flex items-center gap-2">
-                      <div className="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
-                        <SlidersHorizontal className="h-4 w-4" />
+                <div className="absolute right-0 top-full mt-2 z-40 w-[min(285px,calc(100vw-2.5rem))] sm:w-80 max-h-[60dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-2.5 space-y-2 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <div className="flex items-center gap-1.5">
+                      <div className="p-1 bg-blue-50 text-blue-600 rounded-lg">
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
                       </div>
                       <div>
-                        <span className="text-sm font-semibold text-slate-900 block leading-tight">Vehicle Filters</span>
-                        <span className="text-xs text-slate-500 block">Toggle columns & series</span>
+                        <span className="text-xs font-semibold text-slate-900 block leading-tight">Vehicle Filters</span>
+                        <span className="text-[11px] text-slate-500 block">Toggle columns &amp; series</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs">
+                    <div className="flex items-center gap-1.5 text-[11px]">
                       <button
                         type="button"
                         onClick={handleCheckAll}
@@ -835,11 +859,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                   </div>
 
                   {/* Filter Type Tabs: Fields vs Series */}
-                  <div className="flex items-center p-0.5 bg-slate-100 rounded-lg text-[13px] font-medium">
+                  <div className="flex items-center p-0.5 bg-slate-100 rounded-lg text-xs font-medium">
                     <button
                       type="button"
                       onClick={() => setFilterTab("fields")}
-                      className={`flex-1 py-1.5 rounded-md text-center transition-all cursor-pointer ${
+                      className={`flex-1 py-1 rounded-md text-center transition-all cursor-pointer ${
                         filterTab === "fields"
                           ? "bg-white text-blue-700 shadow-2xs font-semibold"
                           : "text-slate-600 hover:text-slate-900 font-medium"
@@ -850,7 +874,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setFilterTab("models")}
-                      className={`flex-1 py-1.5 rounded-md text-center transition-all cursor-pointer ${
+                      className={`flex-1 py-1 rounded-md text-center transition-all cursor-pointer ${
                         filterTab === "models"
                           ? "bg-white text-blue-700 shadow-2xs font-semibold"
                           : "text-slate-600 hover:text-slate-900 font-medium"
@@ -861,27 +885,27 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                   </div>
 
                   {/* CHECKBOX LIST (COMPACT SCROLLABLE) */}
-                  <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                  <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
                     {filterTab === "fields" ? (
                       FIELD_CONFIG.map((col, idx) => {
                         const isChecked = !!visibleFields[col.key];
                         return (
                           <label
                             key={col.key}
-                            className={`flex items-center justify-between py-2 px-2.5 rounded-xl border text-sm cursor-pointer transition-colors select-none ${
+                            className={`flex items-center justify-between py-1.5 px-2 rounded-lg border text-xs cursor-pointer transition-colors select-none ${
                               isChecked
                                 ? "border-blue-400 bg-blue-50/70 text-blue-950 font-semibold shadow-2xs"
                                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium"
                             }`}
                           >
                             <div className="min-w-0 pr-2">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-medium text-slate-400 tabular-nums w-4">
+                              <div className="flex items-center gap-1">
+                                <span className="text-[11px] font-medium text-slate-400 tabular-nums w-3.5">
                                   {idx + 1}.
                                 </span>
-                                <span className="text-[13px] font-semibold text-slate-800 truncate">{col.label}</span>
+                                <span className="text-xs font-semibold text-slate-800 truncate">{col.label}</span>
                               </div>
-                              <span className="text-xs text-slate-500 block font-normal truncate pl-5">
+                              <span className="text-[11px] text-slate-500 block font-normal truncate pl-4.5">
                                 {col.desc}
                               </span>
                             </div>
@@ -905,23 +929,23 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                         return (
                           <label
                             key={opt.modelId}
-                            className={`flex items-center justify-between py-2 px-2.5 rounded-xl border text-sm cursor-pointer transition-colors select-none ${
+                            className={`flex items-center justify-between py-1.5 px-2 rounded-lg border text-xs cursor-pointer transition-colors select-none ${
                               isChecked
                                 ? "border-blue-400 bg-blue-50/70 text-blue-950 font-semibold shadow-2xs"
                                 : "border-slate-200 bg-white text-slate-400 font-medium hover:bg-slate-50"
                             }`}
                           >
                             <div className="min-w-0 pr-2">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-medium text-slate-400 tabular-nums w-4">
+                              <div className="flex items-center gap-1">
+                                <span className="text-[11px] font-medium text-slate-400 tabular-nums w-3.5">
                                   {idx + 1}.
                                 </span>
-                                <span className="text-[13px] font-semibold text-slate-800 truncate">{opt.modelName}</span>
-                                <span className="text-xs font-medium px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                                <span className="text-xs font-semibold text-slate-800 truncate">{opt.modelName}</span>
+                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
                                   {opt.available} Avail
                                 </span>
                               </div>
-                              <span className="text-xs text-slate-500 block font-normal truncate pl-5">
+                              <span className="text-[11px] text-slate-500 block font-normal truncate pl-4.5">
                                 {opt.count} total in stock
                               </span>
                             </div>

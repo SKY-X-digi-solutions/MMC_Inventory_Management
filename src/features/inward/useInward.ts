@@ -17,13 +17,21 @@ import { InwardService } from "./inward.service";
 
 export type InwardWorkspaceMode = "dashboard" | "bulk" | "single";
 
-export function useInward(selectedBranch: string, onRefresh: () => void) {
+export function useInward(
+  selectedBranch: string,
+  onRefresh: () => void,
+  initialMode: InwardWorkspaceMode = "dashboard"
+) {
   const defaultBranch =
     selectedBranch && selectedBranch !== "ALL"
       ? selectedBranch
       : DEALERSHIP_BRANCHES[0].branchId;
 
-  const [mode, setMode] = useState<InwardWorkspaceMode>("dashboard");
+  const [mode, setMode] = useState<InwardWorkspaceMode>(initialMode);
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
   const [branchId, setBranchId] = useState(defaultBranch);
   const [plantId, setPlantId] = useState("");
   const [plantAutoDetected, setPlantAutoDetected] = useState(false);
@@ -36,6 +44,8 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
 
   const [session, setSession] = useState<InwardStagingSession | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [uploadStage, setUploadStage] = useState<"idle" | "uploading" | "completing" | "uploaded">("idle");
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [activeVoucher, setActiveVoucher] = useState<SprintVoucherRecord | null>(null);
   const [generatedBatchVouchers, setGeneratedBatchVouchers] = useState<SprintVoucherRecord[]>([]);
 
@@ -55,9 +65,19 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
 
   const handleFileSelected = async (file: File) => {
     setIsProcessing(true);
+    setUploadStage("uploading");
+    setUploadProgress(10);
     try {
+      // Yield a frame so the functional arrow loader renders before reading the file
+      await new Promise((resolve) => setTimeout(resolve, 16));
       const buffer = await file.arrayBuffer();
+      setUploadProgress(35);
+      await new Promise((resolve) => setTimeout(resolve, 16));
+
       const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiers();
+      setUploadProgress(65);
+      await new Promise((resolve) => setTimeout(resolve, 16));
+
       const parsed = InwardService.parseWorkbook(
         buffer,
         file.name,
@@ -66,6 +86,14 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
         chassisSet,
         engineSet
       );
+      setUploadProgress(95);
+
+      // Accelerate arrow upward on completion, then show "Uploaded Successfully"
+      setUploadStage("completing");
+      setUploadProgress(100);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      setUploadStage("uploaded");
+      await new Promise((resolve) => setTimeout(resolve, 550));
 
       setSession(parsed);
       setActiveVoucher(null);
@@ -80,6 +108,8 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to parse dispatch file");
     } finally {
+      setUploadStage("idle");
+      setUploadProgress(0);
       setIsProcessing(false);
     }
   };
@@ -293,6 +323,8 @@ export function useInward(selectedBranch: string, onRefresh: () => void) {
       setPlantAutoDetected(false);
     },
     isProcessing,
+    uploadStage,
+    uploadProgress,
     activeVoucher,
     generatedBatchVouchers,
     setActiveVoucher,

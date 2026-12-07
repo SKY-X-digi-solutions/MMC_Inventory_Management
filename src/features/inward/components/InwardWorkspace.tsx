@@ -6,16 +6,15 @@ import {
   FileSpreadsheet,
   Layers,
   LayoutDashboard,
-  Sparkles,
   UploadCloud,
 } from "lucide-react";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { BUTTON_VARIANTS, HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
+import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import { FileUploadZone } from "@/shared/ui/FileUploadZone";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
-import { useInward } from "../useInward";
+import { InwardWorkspaceMode, useInward } from "../useInward";
 import { BulkStagingPreview } from "./BulkStagingPreview";
 import { InwardCombinedDashboard } from "./InwardCombinedDashboard";
 import { SingleInwardForm } from "./SingleInwardForm";
@@ -24,11 +23,13 @@ import { SupplierPlantSelect } from "./SupplierPlantSelect";
 interface InwardWorkspaceProps {
   selectedBranch: string;
   onRefresh: () => void;
+  initialMode?: InwardWorkspaceMode;
 }
 
 export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
   selectedBranch,
   onRefresh,
+  initialMode = "dashboard",
 }) => {
   const {
     mode,
@@ -42,22 +43,21 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     setInvoiceNo,
     invoiceDate,
     setInvoiceDate,
-    invoiceDocumentUrl,
-    setInvoiceDocumentUrl,
     inwardRecords,
     isLoadingRecords,
     session,
     clearSession,
     isProcessing,
+    uploadStage,
+    uploadProgress,
     activeVoucher,
     setActiveVoucher,
     clearActiveVoucher,
     generatedBatchVouchers,
     handleFileSelected,
-    handleLoadSample,
     commitBulkImport,
     commitSingleInward,
-  } = useInward(selectedBranch, onRefresh);
+  } = useInward(selectedBranch, onRefresh, initialMode);
 
   if (activeVoucher) {
     return (
@@ -184,37 +184,17 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
                 onChange={setInvoiceDate}
               />
             </div>
-
-            <div>
-              <label className="text-sm font-semibold text-slate-700 block mb-1">
-                Invoice PDF / Document Reference URL
-              </label>
-              <input
-                type="text"
-                value={invoiceDocumentUrl}
-                onChange={(e) => setInvoiceDocumentUrl(e.target.value)}
-                placeholder="Optional PDF or document link (saved onto Purchase Voucher for MMC Insurance PDF)"
-                className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 shadow-2xs transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-              />
-            </div>
           </div>
 
           <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-2xs">
             {!session ? (
               <FileUploadZone
                 title="Upload Yamaha Factory Dispatch Sheet (PUR INVOICE .xlsx / .csv)"
+                isLoading={isProcessing}
+                uploadStage={uploadStage}
+                progress={uploadProgress}
+                loadingTitle="Uploading"
                 onFileSelected={handleFileSelected}
-                secondaryAction={
-                  <button
-                    type="button"
-                    onClick={handleLoadSample}
-                    disabled={isProcessing}
-                    className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
-                  >
-                    <Sparkles className="w-4 h-4 text-blue-600" />
-                    <span>Load Sample PUR INVOICE Format</span>
-                  </button>
-                }
               />
             ) : (
               <BulkStagingPreview

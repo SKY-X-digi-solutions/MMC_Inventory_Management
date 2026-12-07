@@ -235,25 +235,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     badgeTone?: "blue" | "emerald"
   ) => {
     const rect = el.getBoundingClientRect();
-    const asideRight = asideRef.current?.getBoundingClientRect().right;
+    const isExpandedItem = rect.width > 80;
     setTooltip({
       targetId,
       label,
       badge,
       badgeTone,
-      top: rect.top + rect.height / 2,
-      left: (asideRight ?? rect.right) + 10,
+      top: rect.bottom + 2,
+      left: isExpandedItem ? rect.right - 16 : rect.right + 4,
     });
-  };
-
-  const handleExpandedItemHoverOrFocus = (
-    buttonEl: HTMLButtonElement,
-    item: SidebarMenuItem
-  ) => {
-    const labelEl = buttonEl.querySelector<HTMLElement>("[data-nav-label]");
-    if (labelEl && labelEl.scrollWidth > labelEl.clientWidth + 1) {
-      showTooltipForElement(item.id, buttonEl, item.label, item.badge, item.badgeTone);
-    }
   };
 
   const renderBadgePill = (
@@ -363,14 +353,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }
                 }}
                 onMouseEnter={(e) =>
-                  !isMobileDrawer && handleExpandedItemHoverOrFocus(e.currentTarget, item)
+                  !isMobileDrawer &&
+                  showTooltipForElement(
+                    item.id,
+                    e.currentTarget,
+                    item.label,
+                    item.badge,
+                    item.badgeTone
+                  )
                 }
                 onMouseLeave={() => setTooltip(null)}
                 onFocus={(e) =>
-                  !isMobileDrawer && handleExpandedItemHoverOrFocus(e.currentTarget, item)
+                  !isMobileDrawer &&
+                  showTooltipForElement(
+                    item.id,
+                    e.currentTarget,
+                    item.label,
+                    item.badge,
+                    item.badgeTone
+                  )
                 }
                 onBlur={() => setTooltip(null)}
-                title={item.label}
                 aria-describedby={
                   !isMobileDrawer && tooltip?.targetId === item.id
                     ? "sidebar-floating-tooltip"
@@ -597,17 +600,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Fixed Floating Tooltip for Collapsed / Truncated Items (Never Clipped by Overflow) */}
+      {/* Fixed Floating Tooltip Below Hovered Item (Dark Theme Matching Screenshot) */}
       {tooltip && (
         <div
           id="sidebar-floating-tooltip"
           role="tooltip"
           style={{ top: tooltip.top, left: tooltip.left }}
-          className="fixed z-[70] -translate-y-1/2 pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-xl whitespace-nowrap"
+          className="fixed z-[70] pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-xl whitespace-nowrap"
         >
           <span
             aria-hidden="true"
-            className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-slate-900"
+            className="absolute -top-1 left-4 w-2 h-2 rotate-45 bg-slate-900"
           />
           <span>{tooltip.label}</span>
           {tooltip.badge && (

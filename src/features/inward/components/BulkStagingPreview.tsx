@@ -65,6 +65,42 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
         </div>
       </div>
 
+      {isProcessing && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="p-4 bg-slate-50 border border-blue-200 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3"
+        >
+          <div className="text-center sm:text-left">
+            <div className="text-sm font-semibold text-blue-950">Posting Bulk Inward Batch...</div>
+            <div className="text-xs text-slate-600">Saving {session.validRows} unit(s) and generating purchase vouchers.</div>
+          </div>
+          <div
+            className="w-10 h-12 shrink-0 relative overflow-hidden flex items-center justify-center"
+            style={{
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%)",
+            }}
+          >
+            <svg
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+              className="animate-arrow-move absolute w-7 h-7 text-blue-600"
+            >
+              <path d="M32 6L10 30h13v28h18V30h13L32 6z" fill="currentColor" />
+            </svg>
+            <svg
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+              style={{ animationDelay: "-0.65s" }}
+              className="animate-arrow-move absolute w-7 h-7 text-blue-600"
+            >
+              <path d="M32 6L10 30h13v28h18V30h13L32 6z" fill="currentColor" />
+            </svg>
+          </div>
+        </div>
+      )}
+
       {session.duplicateRows > 0 && (
         <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-900 text-[13px]">
           <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />

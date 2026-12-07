@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Bike,
+  ChevronDown,
   Eye,
   Factory,
   FileSpreadsheet,
@@ -66,6 +67,9 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
+  const [showSpendBreakdown, setShowSpendBreakdown] = useState(false);
+  const [isModelBoxOpen, setIsModelBoxOpen] = useState(true);
+  const [isPlantBoxOpen, setIsPlantBoxOpen] = useState(true);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -121,213 +125,306 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
   return (
     <div className="space-y-4">
       {/* Interactive KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button
           type="button"
-          onClick={() => setModeFilter("ALL")}
-          className={`text-left bg-white p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            modeFilter === "ALL"
-              ? "border-blue-500 ring-2 ring-blue-500/15"
-              : "border-slate-200 hover:border-blue-300"
+          onClick={() => {
+            setModeFilter("ALL");
+            setShowSpendBreakdown(false);
+            setIsModelBoxOpen(true);
+            setIsPlantBoxOpen(true);
+          }}
+          aria-pressed={!showSpendBreakdown && modeFilter === "ALL"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-4 rounded-xl border transition-colors cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+            !showSpendBreakdown && modeFilter === "ALL"
+              ? "bg-blue-50/50 border-blue-400 ring-2 ring-blue-500/15"
+              : "bg-white border-slate-200 hover:border-blue-300"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <span className="text-xs font-semibold text-slate-600">
               Total Vouchers
             </span>
-            <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+            <span
+              className={`p-1.5 rounded-lg transition-colors shrink-0 ${
+                !showSpendBreakdown && modeFilter === "ALL"
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "bg-blue-50 text-blue-600"
+              }`}
+            >
               <Layers className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900 tabular-nums">
+          <div className="mt-2">
+            <div className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
               {stats.totalCount}
-            </span>
-            <span className="text-[11px] font-semibold text-slate-500">
+            </div>
+            <div className="text-xs font-medium text-slate-500 mt-0.5">
               {stats.totalUnits} {stats.totalUnits === 1 ? "vehicle" : "vehicles"}
-            </span>
+            </div>
           </div>
         </button>
 
         <button
           type="button"
-          onClick={() => setModeFilter("BULK_DISPATCH")}
-          className={`text-left bg-white p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            modeFilter === "BULK_DISPATCH"
-              ? "border-indigo-500 ring-2 ring-indigo-500/15"
-              : "border-slate-200 hover:border-indigo-300"
+          onClick={() => {
+            setModeFilter("BULK_DISPATCH");
+            setShowSpendBreakdown(false);
+            setIsModelBoxOpen(true);
+            setIsPlantBoxOpen(true);
+          }}
+          aria-pressed={!showSpendBreakdown && modeFilter === "BULK_DISPATCH"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-4 rounded-xl border transition-colors cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 ${
+            !showSpendBreakdown && modeFilter === "BULK_DISPATCH"
+              ? "bg-indigo-50/50 border-indigo-400 ring-2 ring-indigo-500/15"
+              : "bg-white border-slate-200 hover:border-indigo-300"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <span className="text-xs font-semibold text-slate-600">
               Auto-Bulk Dispatch
             </span>
-            <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+            <span
+              className={`p-1.5 rounded-lg transition-colors shrink-0 ${
+                !showSpendBreakdown && modeFilter === "BULK_DISPATCH"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-indigo-50 text-indigo-600"
+              }`}
+            >
               <UploadCloud className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-indigo-700 tabular-nums">
+          <div className="mt-2">
+            <div className="text-xl sm:text-2xl font-bold text-indigo-700 tabular-nums">
               {stats.bulkCount}
-            </span>
-            <span className="text-[11px] font-semibold text-slate-500">
+            </div>
+            <div className="text-xs font-medium text-slate-500 mt-0.5">
               {stats.bulkUnits} {stats.bulkUnits === 1 ? "unit" : "units"}
-            </span>
+            </div>
           </div>
         </button>
 
         <button
           type="button"
-          onClick={() => setModeFilter("SINGLE_ENTRY")}
-          className={`text-left bg-white p-4 rounded-2xl border transition-all cursor-pointer shadow-2xs ${
-            modeFilter === "SINGLE_ENTRY"
-              ? "border-emerald-500 ring-2 ring-emerald-500/15"
-              : "border-slate-200 hover:border-emerald-300"
+          onClick={() => {
+            setModeFilter("SINGLE_ENTRY");
+            setShowSpendBreakdown(false);
+            setIsModelBoxOpen(true);
+            setIsPlantBoxOpen(true);
+          }}
+          aria-pressed={!showSpendBreakdown && modeFilter === "SINGLE_ENTRY"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-4 rounded-xl border transition-colors cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 ${
+            !showSpendBreakdown && modeFilter === "SINGLE_ENTRY"
+              ? "bg-emerald-50/50 border-emerald-400 ring-2 ring-emerald-500/15"
+              : "bg-white border-slate-200 hover:border-emerald-300"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <span className="text-xs font-semibold text-slate-600">
               Single-Entry Vouchers
             </span>
-            <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+            <span
+              className={`p-1.5 rounded-lg transition-colors shrink-0 ${
+                !showSpendBreakdown && modeFilter === "SINGLE_ENTRY"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-emerald-50 text-emerald-600"
+              }`}
+            >
               <Bike className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-emerald-700 tabular-nums">
+          <div className="mt-2">
+            <div className="text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">
               {stats.singleCount}
-            </span>
-            <span className="text-[11px] font-semibold text-slate-500">
+            </div>
+            <div className="text-xs font-medium text-slate-500 mt-0.5">
               {stats.singleUnits} {stats.singleUnits === 1 ? "unit" : "units"}
-            </span>
+            </div>
           </div>
         </button>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+        <button
+          type="button"
+          onClick={() => {
+            setShowSpendBreakdown(true);
+            setIsModelBoxOpen(true);
+            setIsPlantBoxOpen(true);
+          }}
+          aria-expanded={showSpendBreakdown}
+          aria-pressed={showSpendBreakdown}
+          className={`group flex flex-col justify-between h-full text-left p-3 sm:p-4 rounded-xl border transition-colors cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 ${
+            showSpendBreakdown
+              ? "bg-amber-50/50 border-amber-400 ring-2 ring-amber-500/15"
+              : "bg-white border-slate-200 hover:bg-amber-50/30 hover:border-amber-300"
+          }`}
+          title="Click to toggle Model-Wise Purchase Spend & Dispatch Plant Breakdown"
+        >
+          <div className="flex items-center justify-between gap-2 w-full">
+            <span className="text-xs font-semibold text-slate-600">
               Total Net Spend
             </span>
-            <span className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+            <span
+              className={`p-1.5 rounded-lg transition-colors shrink-0 ${
+                showSpendBreakdown
+                  ? "bg-amber-500 text-white shadow-xs"
+                  : "bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white group-hover:shadow-xs"
+              }`}
+            >
               <IndianRupee className="w-4 h-4" />
             </span>
           </div>
           <div className="mt-2">
-            <div className="text-xl font-black text-slate-900 tabular-nums truncate">
+            <div className="text-base sm:text-xl font-bold text-slate-900 tabular-nums truncate">
               ₹{formatInr(isFiltered ? filteredSpend : stats.totalNet)}
             </div>
-            <div className="text-[10.5px] font-semibold text-slate-500 mt-0.5 truncate">
-              Incl. ₹{formatInr(stats.totalTax)} GST &amp; CESS
+            <div className="text-xs font-medium text-slate-500 mt-0.5 truncate">
+              Incl. GST &amp; CESS
             </div>
           </div>
-        </div>
+        </button>
       </div>
 
-      {/* Analytics Row: Top Models + Plant & Tax Summary */}
-      {records.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                <Bike className="w-3.5 h-3.5 text-blue-600" />
-                <span>Model-Wise Purchase Spend</span>
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-400">
-                Click model to filter
+      {/* Analytics Row: Top Models + Plant & Tax Summary (shown when Total Net Spend is clicked) */}
+      {showSpendBreakdown && records.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
+          <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <button
+              type="button"
+              onClick={() => setIsModelBoxOpen((prev) => !prev)}
+              aria-expanded={isModelBoxOpen}
+              className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <span className="text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-1.5 min-w-0">
+                <Bike className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="truncate">Model-Wise Purchase Spend</span>
               </span>
-            </div>
-            <div className="space-y-2">
-              {modelBreakdown.map((m) => {
-                const pct =
-                  stats.totalUnits > 0 ? Math.round((m.units / stats.totalUnits) * 100) : 0;
-                const active = modelFilter === m.modelName;
-                return (
-                  <button
-                    key={m.modelName}
-                    type="button"
-                    onClick={() => setModelFilter(active ? "ALL" : m.modelName)}
-                    className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
-                      active
-                        ? "bg-blue-50/70 border-blue-400"
-                        : "bg-slate-50/60 border-slate-100 hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
-                      <span className="truncate pr-2">{m.modelName}</span>
-                      <span className="tabular-nums text-slate-900">
-                        ₹{formatInr(m.net)}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="flex-1 h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 rounded-full"
-                          style={{ width: `${Math.max(4, pct)}%` }}
-                        />
+              <span className="flex items-center gap-2 shrink-0">
+                <span className="text-xs font-medium text-slate-400 hidden sm:inline">
+                  Click model to filter
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                    isModelBoxOpen ? "rotate-180 text-blue-600" : ""
+                  }`}
+                />
+              </span>
+            </button>
+            {isModelBoxOpen && (
+              <div className="space-y-2 pt-1 border-t border-slate-100">
+                {modelBreakdown.map((m) => {
+                  const pct =
+                    stats.totalUnits > 0 ? Math.round((m.units / stats.totalUnits) * 100) : 0;
+                  const active = modelFilter === m.modelName;
+                  return (
+                    <button
+                      key={m.modelName}
+                      type="button"
+                      onClick={() => setModelFilter(active ? "ALL" : m.modelName)}
+                      className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-blue-50/70 border-blue-400"
+                          : "bg-slate-50/60 border-slate-100 hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                        <span className="truncate pr-2">{m.modelName}</span>
+                        <span className="tabular-nums text-slate-900">
+                          ₹{formatInr(m.net)}
+                        </span>
                       </div>
-                      <span className="text-[10.5px] font-semibold text-slate-500 tabular-nums shrink-0">
-                        {m.units} {m.units === 1 ? "unit" : "units"} ({pct}%)
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="flex-1 h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-blue-600 rounded-full"
+                            style={{ width: `${Math.max(4, pct)}%` }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-slate-500 tabular-nums shrink-0">
+                          {m.units} {m.units === 1 ? "unit" : "units"} ({pct}%)
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <Factory className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Dispatch Plant &amp; Tax Breakdown</span>
-            </h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {plantBreakdown.map((p) => {
-                const active = plantFilter.toLowerCase() === p.plant.toLowerCase();
-                return (
-                  <button
-                    key={p.plant}
-                    type="button"
-                    onClick={() => setPlantFilter(active ? "ALL" : p.plant)}
-                    className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
-                      active
-                        ? "bg-indigo-50/70 border-indigo-400"
-                        : "bg-slate-50/60 border-slate-100 hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="text-[11px] font-bold text-slate-500 uppercase">
-                      {p.plant} Plant
+          <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <button
+              type="button"
+              onClick={() => setIsPlantBoxOpen((prev) => !prev)}
+              aria-expanded={isPlantBoxOpen}
+              className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <span className="text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-1.5 min-w-0">
+                <Factory className="w-4 h-4 text-indigo-600 shrink-0" />
+                <span className="truncate">Dispatch Plant &amp; Tax Breakdown</span>
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
+                  isPlantBoxOpen ? "rotate-180 text-indigo-600" : ""
+                }`}
+              />
+            </button>
+            {isPlantBoxOpen && (
+              <div className="space-y-3 pt-1 border-t border-slate-100">
+                <div
+                  className={`grid gap-2.5 ${
+                    plantBreakdown.length === 1
+                      ? "grid-cols-1"
+                      : "grid-cols-1 min-[375px]:grid-cols-2"
+                  }`}
+                >
+                  {plantBreakdown.map((p) => {
+                    const active = plantFilter.toLowerCase() === p.plant.toLowerCase();
+                    return (
+                      <button
+                        key={p.plant}
+                        type="button"
+                        onClick={() => setPlantFilter(active ? "ALL" : p.plant)}
+                        className={`text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-indigo-50/70 border-indigo-400"
+                            : "bg-slate-50/60 border-slate-100 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold text-slate-500">
+                          {p.plant} Plant
+                        </div>
+                        <div className="mt-1 text-sm font-bold text-slate-900 tabular-nums">
+                          {p.units} Units
+                        </div>
+                        <div className="text-xs font-medium text-slate-500 tabular-nums truncate">
+                          {p.count} {p.count === 1 ? "voucher" : "vouchers"} &bull; ₹
+                          {formatInr(p.net)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
+                  <div className="bg-slate-50 px-2.5 py-2 rounded-xl min-w-0">
+                    <div className="text-[11px] font-semibold text-slate-500 truncate">Taxable Base</div>
+                    <div className="font-bold text-slate-800 tabular-nums mt-0.5 truncate">
+                      ₹{formatInr(stats.totalSubtotal)}
                     </div>
-                    <div className="mt-1 text-sm font-black text-slate-900 tabular-nums">
-                      {p.units} Units
+                  </div>
+                  <div className="bg-slate-50 px-2.5 py-2 rounded-xl min-w-0">
+                    <div className="text-[11px] font-semibold text-slate-500 truncate">GST Tax</div>
+                    <div className="font-bold text-blue-700 tabular-nums mt-0.5 truncate">
+                      ₹{formatInr(stats.totalGst)}
                     </div>
-                    <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
-                      {p.count} {p.count === 1 ? "voucher" : "vouchers"} &bull; ₹
-                      {formatInr(p.net)}
+                  </div>
+                  <div className="bg-slate-50 px-2.5 py-2 rounded-xl min-w-0">
+                    <div className="text-[11px] font-semibold text-slate-500 truncate">CESS</div>
+                    <div className="font-bold text-slate-700 tabular-nums mt-0.5 truncate">
+                      ₹{formatInr(stats.totalCess)}
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
-              <div className="bg-slate-50 px-2.5 py-2 rounded-xl">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Taxable Base</div>
-                <div className="font-bold text-slate-800 tabular-nums mt-0.5">
-                  ₹{formatInr(stats.totalSubtotal)}
+                  </div>
                 </div>
               </div>
-              <div className="bg-slate-50 px-2.5 py-2 rounded-xl">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">GST Tax</div>
-                <div className="font-bold text-blue-700 tabular-nums mt-0.5">
-                  ₹{formatInr(stats.totalGst)}
-                </div>
-              </div>
-              <div className="bg-slate-50 px-2.5 py-2 rounded-xl">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">CESS</div>
-                <div className="font-bold text-slate-700 tabular-nums mt-0.5">
-                  ₹{formatInr(stats.totalCess)}
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       )}
@@ -362,13 +459,16 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
       />
 
       {/* Registered Vouchers Register */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 text-blue-600" />
-            <span>
-              Registered Purchase Vouchers ({filtered.length}
-              {isFiltered ? ` of ${records.length}` : ""})
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50">
+          <h3 className="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2 min-w-0">
+            <FileSpreadsheet className="w-4 h-4 text-blue-600 shrink-0" />
+            <span className="truncate">
+              <span className="sm:hidden">Purchase Vouchers ({filtered.length})</span>
+              <span className="hidden sm:inline">
+                Registered Purchase Vouchers ({filtered.length}
+                {isFiltered ? ` of ${records.length}` : ""})
+              </span>
             </span>
           </h3>
         </div>

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Plus, Trash2, FileSpreadsheet } from "lucide-react";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
+import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import {
   SupplierPlantSelect,
@@ -126,11 +127,10 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
               onChange={(e) => setSupplierInvoiceNo(e.target.value)}
               className="w-full h-10 text-sm tabular-nums font-medium bg-white border border-slate-300 rounded-xl px-2.5"
             />
-            <input
-              type="date"
+            <CustomDatePicker
+              id="single-voucher-invoice-date"
               value={invoiceDate}
-              onChange={(e) => setInvoiceDate(e.target.value)}
-              className="w-full h-10 text-sm bg-white border border-slate-300 rounded-xl px-2"
+              onChange={setInvoiceDate}
             />
           </div>
         </div>
@@ -197,7 +197,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].chassisNumber = e.target.value.toUpperCase();
                         setUnits(copy);
                       }}
-                      className="w-full text-sm tabular-nums font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                      className="w-full text-sm tabular-nums font-medium text-slate-800 placeholder:text-slate-400 bg-white border border-slate-300 hover:border-slate-400 rounded-lg px-2.5 py-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -211,7 +211,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].engineNumber = e.target.value.toUpperCase();
                         setUnits(copy);
                       }}
-                      className="w-full text-sm tabular-nums bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                      className="w-full text-sm tabular-nums font-medium text-slate-800 placeholder:text-slate-400 bg-white border border-slate-300 hover:border-slate-400 rounded-lg px-2.5 py-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -223,7 +223,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].keyNumber = e.target.value;
                         setUnits(copy);
                       }}
-                      className="w-24 text-sm tabular-nums bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                      className="w-24 text-sm tabular-nums font-medium text-slate-800 placeholder:text-slate-400 bg-white border border-slate-300 hover:border-slate-400 rounded-lg px-2.5 py-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -235,7 +235,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
                         copy[idx].batteryNumber = e.target.value;
                         setUnits(copy);
                       }}
-                      className="w-28 text-sm tabular-nums bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                      className="w-28 text-sm tabular-nums font-medium text-slate-800 placeholder:text-slate-400 bg-white border border-slate-300 hover:border-slate-400 rounded-lg px-2.5 py-1.5 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                     />
                   </td>
                   <td className="py-2 px-3 text-right">

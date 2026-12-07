@@ -84,7 +84,7 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
   return (
     <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
       {/* Row 1 (Top): Mode, Model, Plant & Date Dropdown Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <CustomDropdown
           value={modeFilter}
           onChange={(val) => onModeChange(val as VoucherModeFilter)}
@@ -100,6 +100,7 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
         <CustomDropdown
           value={modelFilter}
           onChange={onModelChange}
+          menuAlign="right"
           placeholder="All Models"
           searchPlaceholder="Filter model name..."
           pinnedValues={["ALL"]}
@@ -124,6 +125,7 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
           value={dateFilter}
           onChange={(val) => onDateFilterChange(val as VoucherDateFilter)}
           searchable={false}
+          menuAlign="right"
           placeholder="All Time"
           options={DATE_FILTER_OPTIONS}
         />
@@ -167,7 +169,7 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={buildSearchPlaceholder(searchFields)}
-            className="w-full h-10 pl-8.5 pr-8 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            className="w-full h-10 pl-8.5 pr-8 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-normal text-slate-800 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
           />
           {searchQuery && (
             <button
