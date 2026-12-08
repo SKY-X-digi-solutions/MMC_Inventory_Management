@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 
 export default function AppLoading() {
   const [fromLogin, setFromLogin] = useState(true);
@@ -22,5 +22,5 @@ export default function AppLoading() {
     );
   }
 
-  return <BikeMotionLoader fullScreen label="Loading..." />;
+  return <CircleSegmentLoader fullScreen label="Loading..." />;
 }

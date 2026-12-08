@@ -200,9 +200,9 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-xs font-bold rounded-xl border border-slate-300 transition-colors cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs shadow-blue-600/20 transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4 text-slate-500" />
+              <ArrowLeft className="w-4 h-4" />
               <span>Back to Vouchers List</span>
             </button>
           )}
@@ -513,7 +513,7 @@ export const OfficialPurchaseVoucherDocument: React.FC<OfficialPurchaseVoucherDo
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-100 text-[9.5px] font-bold text-slate-600 uppercase tracking-wider sticky top-0">
                 <tr>
-                  <th className="py-2.5 px-3 text-center w-8">#</th>
+                  <th className="py-2.5 px-3 text-center w-12">S.No</th>
                   <th className="py-2.5 px-3">Chassis Number (VIN)</th>
                   <th className="py-2.5 px-3">Engine Number</th>
                   <th className="py-2.5 px-3">Model & Color</th>

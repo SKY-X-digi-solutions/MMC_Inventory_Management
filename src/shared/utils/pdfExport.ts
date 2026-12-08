@@ -28,7 +28,7 @@ export function getLastPdfY(doc: jsPDF, fallbackY: number): number {
 
 export function formatPdfInr(amount: number): string {
   const n = Number.isFinite(amount) ? amount : 0;
-  return `Rs. ${n.toLocaleString("en-IN", {
+  return `Rs.\u00A0${n.toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -178,8 +178,9 @@ export async function exportTablePdf(options: TablePdfOptions): Promise<void> {
     body: options.rows,
     margin: { left: 12, right: 12, bottom: 14 },
     styles: {
-      fontSize: 8,
-      cellPadding: 2.2,
+      fontSize: 7.5,
+      cellPadding: 1.8,
+      valign: "middle",
       textColor: [30, 41, 59],
       lineColor: [226, 232, 240],
       lineWidth: 0.1,
@@ -188,12 +189,21 @@ export async function exportTablePdf(options: TablePdfOptions): Promise<void> {
       fillColor: [30, 64, 175],
       textColor: [255, 255, 255],
       fontStyle: "bold",
-      fontSize: 8,
+      fontSize: 7.5,
+      valign: "middle",
     },
     alternateRowStyles: {
       fillColor: [248, 250, 252],
     },
     columnStyles: options.columnStyles,
+    didParseCell: (hookData) => {
+      if (hookData.section === "head" && options.columnStyles) {
+        const colAlign = options.columnStyles[hookData.column.index]?.halign;
+        if (colAlign) {
+          hookData.cell.styles.halign = colAlign;
+        }
+      }
+    },
   });
 
   stampPdfFooters(doc);

@@ -151,7 +151,7 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-slate-100 text-xs font-semibold text-slate-600">
               <tr>
-                <th className="py-2.5 px-3">#</th>
+                <th className="py-2.5 px-3 text-center w-12">S.No</th>
                 <th className="py-2.5 px-3">Check</th>
                 <th className="py-2.5 px-3">Chassis No (VIN)</th>
                 <th className="py-2.5 px-3">Engine No</th>

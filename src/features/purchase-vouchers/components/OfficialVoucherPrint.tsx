@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, Download, FileSpreadsheet, FileText } from "lucide-react";
+import { ArrowLeft, ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 import toast from "react-hot-toast";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
@@ -21,12 +21,25 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
   onBack,
 }) => {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [reportMenuOpen, setReportMenuOpen] = useState(false);
+  const reportMenuRef = useRef<HTMLDivElement>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [voucher.purchaseId]);
+
+  useEffect(() => {
+    if (!reportMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (reportMenuRef.current && !reportMenuRef.current.contains(e.target as Node)) {
+        setReportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [reportMenuOpen]);
 
   const handleExcelDownload = () => {
     downloadVoucherExcel(voucher);
@@ -78,45 +91,68 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs print:hidden">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs print:hidden">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl cursor-pointer whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
             >
-              <ArrowLeft className="w-4 h-4 text-blue-600" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>Back to Vouchers List</span>
             </button>
           )}
-          <span className="text-sm font-semibold tabular-nums bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
+          <span className="text-xs sm:text-sm font-semibold tabular-nums bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
             {voucher.voucherNumber}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+        <div ref={reportMenuRef} className="relative shrink-0">
           <button
             type="button"
-            onClick={handleExcelDownload}
-            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>Export Excel (.xlsx)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void handlePdfDownload()}
+            onClick={() => setReportMenuOpen((prev) => !prev)}
             disabled={isExportingPdf}
-            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
+            aria-expanded={reportMenuOpen}
+            aria-label="Report"
+            className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.secondary}`}
           >
-            {isExportingPdf ? (
-              <Download className="w-4 h-4 animate-bounce" />
-            ) : (
-              <FileText className="w-4 h-4" />
-            )}
-            <span>{isExportingPdf ? "Generating PDF..." : "Download PDF"}</span>
+            <Download className={`w-4 h-4 shrink-0 ${isExportingPdf ? "animate-bounce text-blue-600" : "text-slate-500"}`} />
+            <span>{isExportingPdf ? "Generating PDF..." : "Report"}</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${
+                reportMenuOpen ? "rotate-180 text-blue-600" : ""
+              }`}
+            />
           </button>
+
+          {reportMenuOpen && (
+            <div className="absolute right-0 top-full mt-1.5 z-50 w-44 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setReportMenuOpen(false);
+                  handleExcelDownload();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors cursor-pointer text-left"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Excel (.xlsx)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setReportMenuOpen(false);
+                  void handlePdfDownload();
+                }}
+                disabled={isExportingPdf}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-800 transition-colors cursor-pointer text-left disabled:opacity-50"
+              >
+                <FileText className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>PDF Report</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -211,22 +247,22 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
           {/* Merged Single Voucher Units & Tax Breakdown Table */}
           <div className="border border-slate-200 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-xs border-collapse">
+              <table className="w-full text-left text-[11px] sm:text-xs border-collapse">
                 <thead className="bg-[#1e40af] text-white text-[11px] font-semibold">
                   <tr>
-                    <th className="py-2.5 px-2.5 text-center w-9">#</th>
-                    <th className="py-2.5 px-3 whitespace-nowrap">Model / Code / Spec</th>
-                    <th className="py-2.5 px-3 whitespace-nowrap">Color</th>
+                    <th className="py-2.5 px-2 text-center w-10 whitespace-nowrap">S.No</th>
+                    <th className="py-2.5 px-2 whitespace-nowrap">Model / Code / Spec</th>
+                    <th className="py-2.5 px-2 whitespace-nowrap">Color</th>
                     {hasPerUnitRefs && (
-                      <th className="py-2.5 px-3 whitespace-nowrap">Voucher / Invoice</th>
+                      <th className="py-2.5 px-2 whitespace-nowrap">Voucher / Invoice</th>
                     )}
-                    <th className="py-2.5 px-3 whitespace-nowrap">Chassis No (VIN)</th>
-                    <th className="py-2.5 px-3 whitespace-nowrap">Engine No</th>
-                    <th className="py-2.5 px-2.5 whitespace-nowrap">Key / Battery</th>
-                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Gross</th>
-                    <th className="py-2.5 px-3 text-right whitespace-nowrap">GST</th>
-                    <th className="py-2.5 px-2.5 text-right whitespace-nowrap">CESS</th>
-                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Net Total</th>
+                    <th className="py-2.5 px-2 whitespace-nowrap">Chassis No (VIN)</th>
+                    <th className="py-2.5 px-2 whitespace-nowrap">Engine No</th>
+                    <th className="py-2.5 px-2 whitespace-nowrap">Key / Battery</th>
+                    <th className="py-2.5 px-2 text-right whitespace-nowrap">Gross</th>
+                    <th className="py-2.5 px-2 text-right whitespace-nowrap">GST</th>
+                    <th className="py-2.5 px-2 text-right whitespace-nowrap">CESS</th>
+                    <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Net Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -239,20 +275,20 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
                       .join(" • ");
                     return (
                       <tr key={`${row.chassisNumber}-${idx}`} className="even:bg-slate-50/70">
-                        <td className="py-2.5 px-2.5 text-center tabular-nums text-slate-500">
+                        <td className="py-2.5 px-2 text-center tabular-nums text-slate-500">
                           {startIndex + idx + 1}
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <div className="font-semibold text-slate-900">{row.modelName}</div>
-                          <div className="text-[11px] tabular-nums text-slate-500">
+                        <td className="py-2.5 px-2 max-w-[140px]">
+                          <div className="font-semibold text-slate-900 leading-snug">{row.modelName}</div>
+                          <div className="text-[10.5px] tabular-nums text-slate-500">
                             {row.modelSpec}
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 font-medium text-slate-700 whitespace-nowrap">
+                        <td className="py-2.5 px-2 font-medium text-slate-700 max-w-[125px] leading-snug">
                           {row.color}
                         </td>
                         {hasPerUnitRefs && (
-                          <td className="py-2.5 px-3 whitespace-nowrap tabular-nums">
+                          <td className="py-2.5 px-2 whitespace-nowrap tabular-nums">
                             <div className="font-semibold text-blue-700 text-[11px]">
                               {row.sourceVoucherNumber || voucher.voucherNumber}
                             </div>

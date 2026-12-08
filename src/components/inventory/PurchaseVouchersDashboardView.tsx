@@ -326,7 +326,7 @@ export const PurchaseVouchersDashboardView: React.FC<PurchaseVouchersDashboardVi
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-100 text-[10px] font-bold text-slate-600 uppercase tracking-wider sticky top-0">
                       <tr>
-                        <th className="py-2.5 px-3">#</th>
+                        <th className="py-2.5 px-3 text-center w-12">S.No</th>
                         <th className="py-2.5 px-3">Chassis No (Mandatory VIN)</th>
                         <th className="py-2.5 px-3">Engine No (Mandatory)</th>
                         <th className="py-2.5 px-3">Key No</th>

@@ -13,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import {
   HEADER_ACTION_BUTTONS,
   HEADER_ACTION_GROUP,
@@ -227,7 +227,7 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
               {isLoading ? (
                 <tr>
                   <td colSpan={7} className="py-4 text-center">
-                    <BikeMotionLoader compact label="Loading..." />
+                    <CircleSegmentLoader compact label="Loading..." />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

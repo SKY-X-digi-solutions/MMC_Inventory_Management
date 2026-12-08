@@ -151,8 +151,8 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
       {open && (
         <div
           className={`absolute ${
-            popoverAlign === "left" ? "left-0" : "left-0 sm:left-auto sm:right-0"
-          } top-full mt-2 z-50 w-[min(320px,calc(100vw-2.5rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150`}
+            popoverAlign === "left" ? "left-0" : "right-0"
+          } top-full mt-2 z-50 w-[min(320px,calc(100vw-2rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150`}
         >
           <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
             <div className="flex items-center gap-1.5">

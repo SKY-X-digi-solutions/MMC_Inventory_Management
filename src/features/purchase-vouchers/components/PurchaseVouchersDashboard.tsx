@@ -12,7 +12,7 @@ import {
   Sparkles,
   UploadCloud,
 } from "lucide-react";
-import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { SprintVoucherRecord } from "../purchaseVouchers.schema";
@@ -495,7 +495,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
               {isLoading ? (
                 <tr>
                   <td colSpan={totalCols} className="py-4 text-center">
-                    <BikeMotionLoader compact label="Loading..." />
+                    <CircleSegmentLoader compact label="Loading..." />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

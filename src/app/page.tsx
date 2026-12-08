@@ -13,7 +13,7 @@ import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService } from "@/services/auth.service";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import dynamic from "next/dynamic";
-import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 
 import { Sidebar, ActiveTab } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
@@ -24,7 +24,7 @@ import { VehicleDetailDrawer } from "@/components/inventory/VehicleDetailDrawer"
 
 import toast from "react-hot-toast";
 
-const TabPageLoader = () => <BikeMotionLoader label="Loading..." />;
+const TabPageLoader = () => <CircleSegmentLoader delayMs={0} label="Loading..." />;
 
 const StockYardView = dynamic(
   () => import("@/components/inventory/StockYardView").then((m) => m.StockYardView),
@@ -251,7 +251,7 @@ export default function InventoryDashboardPage() {
         <div className="min-h-screen w-full bg-gradient-to-br from-[#eef4ff] via-[#e5efff] to-[#dbe9ff]" />
       );
     }
-    return <BikeMotionLoader fullScreen label="Loading..." />;
+    return <CircleSegmentLoader fullScreen label="Loading..." />;
   }
 
   return (
@@ -310,7 +310,7 @@ export default function InventoryDashboardPage() {
           <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
               isStockLoading && vehicles.length === 0 && !suppressInitialStockLoader ? (
-                <BikeMotionLoader label="Loading..." />
+                <CircleSegmentLoader label="Loading..." />
               ) : (
                 <StockYardView
                   vehicles={vehicles}
@@ -354,7 +354,7 @@ export default function InventoryDashboardPage() {
 
             {activeTab === "transfers" && (
               isStockLoading && vehicles.length === 0 ? (
-                <BikeMotionLoader label="Loading..." />
+                <CircleSegmentLoader label="Loading..." />
               ) : (
                 <TransfersView
                   transfers={transfers}
@@ -369,7 +369,7 @@ export default function InventoryDashboardPage() {
 
             {activeTab === "sales-invoicing" && (
               isStockLoading && vehicles.length === 0 ? (
-                <BikeMotionLoader label="Loading..." />
+                <CircleSegmentLoader label="Loading..." />
               ) : (
                 <SalesInvoicingDashboardView
                   vehicles={vehicles}

@@ -226,10 +226,15 @@ export async function exportYbcRegistryPdf(dealers: SubDealerRecord[]): Promise<
       d.enableYbcLedger ? "ON" : "OFF",
     ]),
     columnStyles: {
-      0: { halign: "center" },
-      6: { halign: "center" },
-      7: { halign: "right", fontStyle: "bold" },
-      8: { halign: "center" },
+      0: { cellWidth: 11, halign: "center" },
+      1: { cellWidth: 22 },
+      2: { cellWidth: 46 },
+      3: { cellWidth: 32 },
+      4: { cellWidth: 28 },
+      5: { cellWidth: 52 },
+      6: { cellWidth: 24, halign: "center" },
+      7: { cellWidth: 40, halign: "right", fontStyle: "bold" },
+      8: { cellWidth: 18, halign: "center" },
     },
   });
 }

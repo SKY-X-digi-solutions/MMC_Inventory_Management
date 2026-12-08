@@ -17,7 +17,7 @@ export async function downloadOfficialVoucherPdf(
   voucher: SprintVoucherRecord
 ): Promise<void> {
   const doc = new jsPDF({
-    orientation: "portrait",
+    orientation: "landscape",
     unit: "mm",
     format: "a4",
   });
@@ -50,34 +50,107 @@ export async function downloadOfficialVoucherPdf(
   );
   y += 8;
 
-  // 1. Grouped Model / Spec / Color Table
+  // Full Merged Units & Tax Breakdown Table (matching OfficialVoucherPrint screen view)
+  const hasPerUnitRefs =
+    (voucher.childVouchers?.length ?? 0) > 1 ||
+    new Set(
+      voucher.items.flatMap((it) => it.chassisList.map((c) => c.sourceInvoiceNo)).filter(Boolean)
+    ).size > 1;
+
+  const unitRows: (string | number)[][] = [];
+  let rowIndex = 1;
+  voucher.items.forEach((it) => {
+    const qty = Math.max(1, it.quantity || it.chassisList.length || 1);
+    const gross = it.unitGross || Math.round(((it.grossAmount || 0) / qty) * 100) / 100;
+    const gst = it.unitGst || Math.round(((it.gstAmount || 0) / qty) * 100) / 100;
+    const cess = it.unitCess ?? Math.round(((it.cessAmount || 0) / qty) * 100) / 100;
+    const net = it.unitNet || Math.round(((it.netAmount || 0) / qty) * 100) / 100;
+
+    it.chassisList.forEach((c) => {
+      const keyBat = [
+        c.keyNumber ? `K: ${c.keyNumber}` : null,
+        c.batteryNumber ? `B: ${c.batteryNumber}` : null,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+
+      const row: (string | number)[] = [
+        rowIndex++,
+        `${it.modelName}\n${it.modelCode}${it.specCode ? ` / ${it.specCode}` : ""}`,
+        `${it.colorName || "-"}${it.colorCode ? ` (${it.colorCode})` : ""}`,
+      ];
+      if (hasPerUnitRefs) {
+        row.push(
+          [c.sourceVoucherNumber || voucher.voucherNumber, c.sourceInvoiceNo]
+            .filter(Boolean)
+            .join("\n")
+        );
+      }
+      row.push(
+        c.chassisNumber || "-",
+        c.engineNumber || "-",
+        keyBat || "-",
+        formatPdfInr(gross),
+        formatPdfInr(gst),
+        formatPdfInr(cess),
+        formatPdfInr(net)
+      );
+      unitRows.push(row);
+    });
+  });
+
+  const unitHead = hasPerUnitRefs
+    ? [["S.No", "Model / Code / Spec", "Color", "Voucher / Invoice", "Chassis No (VIN)", "Engine No", "Key / Battery", "Gross", "GST", "CESS", "Net Total"]]
+    : [["S.No", "Model / Code / Spec", "Color", "Chassis No (VIN)", "Engine No", "Key / Battery", "Gross", "GST", "CESS", "Net Total"]];
+
+  const grossColIdx = hasPerUnitRefs ? 7 : 6;
+  const colStyles: Record<number, { cellWidth?: number; halign?: "left" | "center" | "right"; fontStyle?: "normal" | "bold" }> = hasPerUnitRefs
+    ? {
+        0: { cellWidth: 10, halign: "center" },
+        1: { cellWidth: 34 },
+        2: { cellWidth: 26 },
+        3: { cellWidth: 30 },
+        4: { cellWidth: 34, fontStyle: "bold" },
+        5: { cellWidth: 26 },
+        6: { cellWidth: 23 },
+        7: { cellWidth: 24, halign: "right" },
+        8: { cellWidth: 22, halign: "right" },
+        9: { cellWidth: 18, halign: "right" },
+        10: { cellWidth: 26, halign: "right", fontStyle: "bold" },
+      }
+    : {
+        0: { cellWidth: 10, halign: "center" },
+        1: { cellWidth: 42 },
+        2: { cellWidth: 34 },
+        3: { cellWidth: 38, fontStyle: "bold" },
+        4: { cellWidth: 30 },
+        5: { cellWidth: 25 },
+        6: { cellWidth: 25, halign: "right" },
+        7: { cellWidth: 23, halign: "right" },
+        8: { cellWidth: 19, halign: "right" },
+        9: { cellWidth: 27, halign: "right", fontStyle: "bold" },
+      };
+
   autoTable(doc, {
     startY: y,
-    head: [["Model / Code / Spec", "Color", "Qty", "Gross", "GST", "CESS", "Net Total"]],
-    body: voucher.items.map((it) => [
-      `${it.modelName}\n${it.modelCode}${it.specCode ? ` / ${it.specCode}` : ""}`,
-      `${it.colorName}${it.colorCode ? ` (${it.colorCode})` : ""}`,
-      it.quantity,
-      formatPdfInr(it.grossAmount),
-      formatPdfInr(it.gstAmount),
-      formatPdfInr(it.cessAmount),
-      formatPdfInr(it.netAmount),
-    ]),
-    margin: { left: 12, right: 12 },
-    styles: { fontSize: 8, cellPadding: 2.2, textColor: [30, 41, 59] },
-    headStyles: { fillColor: [30, 64, 175], textColor: [255, 255, 255], fontStyle: "bold" },
-    columnStyles: {
-      2: { halign: "center" },
-      3: { halign: "right" },
-      4: { halign: "right" },
-      5: { halign: "right" },
-      6: { halign: "right", fontStyle: "bold" },
+    head: unitHead,
+    body: unitRows,
+    margin: { left: 12, right: 12, bottom: 14 },
+    styles: { fontSize: 7.2, cellPadding: 1.8, valign: "middle", textColor: [30, 41, 59] },
+    headStyles: { fillColor: [30, 64, 175], textColor: [255, 255, 255], fontStyle: "bold", valign: "middle" },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: colStyles,
+    didParseCell: (hookData) => {
+      if (hookData.section === "head") {
+        if (hookData.column.index === 0) hookData.cell.styles.halign = "center";
+        if (hookData.column.index >= grossColIdx) hookData.cell.styles.halign = "right";
+      }
     },
   });
 
   y = getLastPdfY(doc, y + 30) + 5;
 
-  // 2. Tax Totals Summary Table
+  // Tax Totals Summary Table (273mm total landscape width)
   autoTable(doc, {
     startY: y,
     head: [["Gross Taxable Value", "Total GST Amount", "Total CESS", "Grand Net Total"]],
@@ -89,65 +162,15 @@ export async function downloadOfficialVoucherPdf(
         formatPdfInr(voucher.grandTotal),
       ],
     ],
-    margin: { left: 12, right: 12 },
-    styles: { fontSize: 8.5, cellPadding: 2.5, halign: "right", fontStyle: "bold" },
-    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], halign: "right" },
-  });
-
-  y = getLastPdfY(doc, y + 20) + 6;
-
-  // 3. Full VIN & Engine Chassis Register
-  const hasPerUnitRefs =
-    (voucher.childVouchers?.length ?? 0) > 1 ||
-    new Set(
-      voucher.items.flatMap((it) => it.chassisList.map((c) => c.sourceInvoiceNo)).filter(Boolean)
-    ).size > 1;
-
-  const chassisRows: (string | number)[][] = [];
-  let rowIndex = 1;
-  voucher.items.forEach((it) => {
-    it.chassisList.forEach((c) => {
-      const baseRow: (string | number)[] = [
-        rowIndex++,
-        `${it.modelCode}${it.specCode ? `/${it.specCode}` : ""}`,
-        it.colorName,
-      ];
-      if (hasPerUnitRefs) {
-        baseRow.push(
-          [c.sourceVoucherNumber, c.sourceInvoiceNo].filter(Boolean).join("\n") || "-"
-        );
-      }
-      baseRow.push(
-        c.chassisNumber,
-        c.engineNumber,
-        c.keyNumber || "-",
-        c.batteryNumber || "-"
-      );
-      chassisRows.push(baseRow);
-    });
-  });
-
-  const chassisHead = hasPerUnitRefs
-    ? [["#", "Model/Spec", "Color", "Voucher / Invoice", "Chassis No (VIN)", "Engine No", "Key No", "Battery No"]]
-    : [["#", "Model/Spec", "Color", "Chassis No (VIN)", "Engine No", "Key No", "Battery No"]];
-
-  autoTable(doc, {
-    startY: y,
-    head: chassisHead,
-    body: chassisRows,
     margin: { left: 12, right: 12, bottom: 14 },
-    styles: { fontSize: 7.5, cellPadding: 1.8, textColor: [30, 41, 59] },
-    headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: "bold" },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-    columnStyles: hasPerUnitRefs
-      ? {
-          0: { halign: "center", cellWidth: 9 },
-          4: { fontStyle: "bold" },
-        }
-      : {
-          0: { halign: "center", cellWidth: 9 },
-          3: { fontStyle: "bold" },
-        },
+    styles: { fontSize: 8.5, cellPadding: 2.5, halign: "right", valign: "middle", fontStyle: "bold" },
+    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], halign: "right", valign: "middle" },
+    columnStyles: {
+      0: { cellWidth: 68.25 },
+      1: { cellWidth: 68.25 },
+      2: { cellWidth: 68.25 },
+      3: { cellWidth: 68.25 },
+    },
   });
 
   stampPdfFooters(doc);
@@ -202,11 +225,17 @@ export async function downloadVoucherRegisterPdf(
       formatPdfInr(v.grandTotal),
     ]),
     columnStyles: {
-      0: { halign: "center" },
-      7: { halign: "center" },
-      8: { halign: "right" },
-      9: { halign: "right" },
-      10: { halign: "right", fontStyle: "bold" },
+      0: { cellWidth: 10, halign: "center" },
+      1: { cellWidth: 38 },
+      2: { cellWidth: 18 },
+      3: { cellWidth: 25 },
+      4: { cellWidth: 21 },
+      5: { cellWidth: 23 },
+      6: { cellWidth: 24 },
+      7: { cellWidth: 12, halign: "center" },
+      8: { cellWidth: 34, halign: "right" },
+      9: { cellWidth: 32, halign: "right" },
+      10: { cellWidth: 36, halign: "right", fontStyle: "bold" },
     },
   });
 }

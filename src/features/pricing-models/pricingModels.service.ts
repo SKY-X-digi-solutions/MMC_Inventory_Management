@@ -349,13 +349,15 @@ export async function exportPricingCatalogPdf(models: PricingModelRecord[]): Pro
       formatPdfInr(m.subDealerWholesaleRate),
     ]),
     columnStyles: {
-      2: { halign: "right" },
-      3: { halign: "right" },
-      4: { halign: "right" },
-      5: { halign: "right" },
-      6: { halign: "right" },
-      7: { halign: "right", fontStyle: "bold" },
-      8: { halign: "right" },
+      0: { cellWidth: 47 },
+      1: { cellWidth: 22 },
+      2: { cellWidth: 29, halign: "right" },
+      3: { cellWidth: 29, halign: "right" },
+      4: { cellWidth: 27, halign: "right" },
+      5: { cellWidth: 27, halign: "right" },
+      6: { cellWidth: 25, halign: "right" },
+      7: { cellWidth: 34, halign: "right", fontStyle: "bold" },
+      8: { cellWidth: 33, halign: "right" },
     },
   });
 }

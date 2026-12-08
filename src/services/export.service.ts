@@ -88,8 +88,16 @@ export class ExportService {
         v.createdAt ? v.createdAt.split("T")[0] : "-",
       ]),
       columnStyles: {
-        0: { halign: "center" },
-        8: { halign: "right", fontStyle: "bold" },
+        0: { cellWidth: 11, halign: "center" },
+        1: { cellWidth: 39 },
+        2: { cellWidth: 16 },
+        3: { cellWidth: 32 },
+        4: { cellWidth: 38 },
+        5: { cellWidth: 27 },
+        6: { cellWidth: 22 },
+        7: { cellWidth: 22 },
+        8: { cellWidth: 42, halign: "right", fontStyle: "bold" },
+        9: { cellWidth: 24, halign: "center" },
       },
     });
   }

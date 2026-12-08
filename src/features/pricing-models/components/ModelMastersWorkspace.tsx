@@ -8,7 +8,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
-import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import {
   HEADER_ACTION_BUTTONS,
   HEADER_ACTION_GROUP,
@@ -174,7 +174,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
 
       {isLoading ? (
         <div className="bg-white rounded-2xl border border-slate-200 text-center">
-          <BikeMotionLoader compact label="Loading..." />
+          <CircleSegmentLoader compact label="Loading..." />
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">
