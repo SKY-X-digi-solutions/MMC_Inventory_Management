@@ -100,7 +100,16 @@ src/
 │   │   │   └── OfficialVoucherPrint.tsx # Printable A4 Voucher document with exact GST/CESS breakdown
 │   │   └── index.ts
 │   │
-│   ├── transfers/                       # [Sprint 2 - Planned] Bulk, Branch-to-Branch (MMC Sync) & YBC Transfer Register
+│   ├── transfers/                       # [Sprint 2 Days 8-9] Bulk Stock Transfers, In-Transit Stock Lock & Challan Exports
+│   │   ├── transfers.schema.ts          # Canonical TransferRecord, BatchInput & Branch/YBC destination schemas
+│   │   ├── transfers.service.ts         # Sequential DC challans, YBC wholesale rate resolver & atomic lock/receipt batch builders
+│   │   ├── transfers.repo.ts            # Quota-safe getByIds lock validation, dispatchBatchTransfer & confirmBranchReceipt (`tests` DB)
+│   │   ├── transfers.export.ts          # Direct programmatic Challan & Register PDF (jsPDF) + multi-sheet Excel exports
+│   │   ├── useTransfers.ts              # Live transfers subscription + YBC dealers & pricing catalog hydration
+│   │   ├── components/
+│   │   │   ├── TransfersWorkspace.tsx   # Transfer KPIs, filter tabs, Confirm Receipt action & Challan modal
+│   │   │   └── BulkTransferForm.tsx     # Day 9 Multi-Chassis batch selector, VIN paste matcher & destination dispatch
+│   │   └── index.ts
 │   ├── accounts/                        # [Sprint 3 - Planned] Vehicle Returns, YBC Ledger & Manual Sale Dealer Folders
 │   ├── reports/                         # [Sprint 4 - Planned] Inventory Reports Page & Confirmed Exports
 │   └── audit-log/                       # [Sprint 5 - Planned] Timeline Movement Audit Log

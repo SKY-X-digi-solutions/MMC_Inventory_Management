@@ -36,7 +36,6 @@ interface StockYardViewProps {
   onOpenInward: () => void;
   onOpenVoucher: () => void;
   onOpenTransfer: (preSelectedVehicle?: VehicleRecord) => void;
-  onOpenSale: (preSelectedVehicle?: VehicleRecord) => void;
   onExportStock: () => void;
   onExportStockPdf?: () => void;
 }
@@ -80,7 +79,6 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   onOpenInward,
   onOpenVoucher,
   onOpenTransfer,
-  onOpenSale,
   onExportStock,
   onExportStockPdf,
 }) => {

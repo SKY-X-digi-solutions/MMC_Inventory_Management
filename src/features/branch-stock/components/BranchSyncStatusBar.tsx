@@ -23,7 +23,9 @@ export const BranchSyncStatusBar: React.FC<BranchSyncStatusBarProps> = ({
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 sm:px-4 shadow-2xs flex flex-wrap items-center gap-2 text-xs">
-      {branchSnapshots.map((b) => (
+      {branchSnapshots
+        .filter((b) => b.branchId === "BR001" || b.totalUnits > 0)
+        .map((b) => (
         <span
           key={b.branchId}
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 font-medium"

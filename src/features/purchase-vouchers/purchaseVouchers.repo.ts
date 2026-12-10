@@ -55,6 +55,44 @@ export class PurchaseVouchersRepo {
   }
 
   /**
+   * Quota-optimized targeted identifier check (`documentId() in [...]`) used during bulk Excel
+   * uploads or single checks — reads only the exact VIN/Engine lock keys present in the batch.
+   */
+  public static async getExistingIdentifiersForKeys(
+    chassisList: string[],
+    engineList: string[]
+  ): Promise<{ chassisSet: Set<string>; engineSet: Set<string> }> {
+    const chassisSet = new Set<string>();
+    const engineSet = new Set<string>();
+
+    const safeKey = (prefix: string, raw: string) =>
+      `${prefix}_${raw.toUpperCase().trim().replace(/[^A-Z0-9_-]/g, "_")}`;
+
+    const docIds = [
+      ...chassisList.filter(Boolean).map((c) => safeKey("CHASSIS", c)),
+      ...engineList.filter(Boolean).map((e) => safeKey("ENGINE", e)),
+    ];
+
+    try {
+      const idDocs = await FirestoreHelper.getByIds<IdentifierDoc>(
+        COLLECTIONS.VEHICLE_IDENTIFIERS,
+        docIds
+      );
+      idDocs.forEach((d) => {
+        if (!d.normalizedValue) return;
+        const norm = d.normalizedValue.toUpperCase().trim();
+        if (d.identifierType === "CHASSIS") chassisSet.add(norm);
+        if (d.identifierType === "ENGINE") engineSet.add(norm);
+      });
+    } catch (err) {
+      console.error("[PurchaseVouchersRepo] Targeted identifier check failed:", err);
+      return this.getExistingIdentifiers();
+    }
+
+    return { chassisSet, engineSet };
+  }
+
+  /**
    * Lists posted Purchase Vouchers directly from Firestore (`tests` DB), scoped by branchId.
    */
   public static async listVouchers(branchId?: string): Promise<SprintVoucherRecord[]> {

@@ -7,7 +7,6 @@ import {
   UploadCloud,
   FileSpreadsheet,
   ArrowRightLeft,
-  ReceiptText,
   Landmark,
   IndianRupee,
   Bike,
@@ -23,7 +22,6 @@ export type ActiveTab =
   | "inward-upload"
   | "purchase-voucher"
   | "transfers"
-  | "sales-invoicing"
   | "ybc-ledger"
   | "pricing-master"
   | "model-masters"
@@ -171,12 +169,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: inTransitCount > 0 ? `${inTransitCount} In Transit` : null,
       badgeTone: "blue",
       countBadge: inTransitCount > 0 ? inTransitCount : undefined,
-    },
-    {
-      id: "sales-invoicing",
-      label: "Sales & Gate Pass",
-      icon: ReceiptText,
-      badge: null,
     },
     {
       id: "ybc-ledger",

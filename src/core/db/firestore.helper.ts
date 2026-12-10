@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  documentId,
   getDoc,
   getDocs,
   onSnapshot,
@@ -69,6 +70,31 @@ export class FirestoreHelper {
     const snap = await getDoc(doc(db, collectionName, id));
     if (!snap.exists()) return null;
     return snap.data() as T;
+  }
+
+  /**
+   * Targeted batch document lookup using `documentId() in [...]` (chunks of 30)
+   * to avoid costly full-collection scans on Firebase free-tier / Blaze quotas.
+   */
+  public static async getByIds<T>(collectionName: string, ids: string[]): Promise<T[]> {
+    const unique = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
+    if (unique.length === 0) return [];
+
+    const colRef = collection(db, collectionName);
+    const results: T[] = [];
+    const CHUNK = 30;
+
+    for (let i = 0; i < unique.length; i += CHUNK) {
+      const slice = unique.slice(i, i + CHUNK);
+      const snap = await getDocs(query(colRef, where(documentId(), "in", slice)));
+      snap.docs.forEach((d) => {
+        const data = d.data() as T & { isActive?: boolean };
+        if (data.isActive !== false) {
+          results.push(data);
+        }
+      });
+    }
+    return results;
   }
 
   public static async list<T>(

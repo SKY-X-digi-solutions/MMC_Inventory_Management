@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Plus, Trash2, FileSpreadsheet } from "lucide-react";
-import { DEALERSHIP_BRANCHES } from "@/core/config";
+import { getInwardReceivingBranches } from "@/core/config";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import {
@@ -29,7 +29,9 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
 }) => {
   const today = new Date().toISOString().split("T")[0];
   const [branchId, setBranchId] = useState(
-    defaultBranchId && defaultBranchId !== "ALL" ? defaultBranchId : DEALERSHIP_BRANCHES[0].branchId
+    defaultBranchId && defaultBranchId !== "ALL"
+      ? defaultBranchId
+      : getInwardReceivingBranches()[0].branchId
   );
   const [plantId, setPlantId] = useState("");
   const [voucherNumber, setVoucherNumber] = useState(`PV-${Date.now().toString().slice(-6)}`);
@@ -106,7 +108,10 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
           value={branchId}
           searchable={false}
           onChange={setBranchId}
-          options={DEALERSHIP_BRANCHES.map((b) => ({ value: b.branchId, label: `${b.branchName} (${b.branchCode})` }))}
+          options={getInwardReceivingBranches().map((b) => ({
+            value: b.branchId,
+            label: `${b.branchName} (${b.branchCode})`,
+          }))}
         />
         <SupplierPlantSelect value={plantId} onChange={setPlantId} />
         <div>

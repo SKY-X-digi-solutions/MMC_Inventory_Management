@@ -5,7 +5,6 @@ import {
   StockMovement,
   InventorySummary,
   TransferRecord,
-  SalesInvoiceRecord,
   StockImportSession,
   VehicleModel,
   VehiclePricingMaster,
@@ -25,7 +24,6 @@ const STORAGE_KEYS = {
   VEHICLES: "mmc_inventory_vehicles_v1",
   PURCHASES: "mmc_inventory_purchases_v1",
   TRANSFERS: "mmc_inventory_transfers_v1",
-  INVOICES: "mmc_inventory_invoices_v1",
   MOVEMENTS: "mmc_inventory_movements_v1",
   MODELS: "mmc_inventory_models_v1",
   PRICING: "mmc_inventory_pricing_v1",
@@ -926,60 +924,6 @@ export class InventoryService {
     return vouchers.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  public static getSalesInvoices(branchId?: string): SalesInvoiceRecord[] {
-    const invoices = this.load<SalesInvoiceRecord[]>(STORAGE_KEYS.INVOICES, () => [
-      {
-        invoiceId: "SAL-501",
-        invoiceNumber: "MMC-INV-1092",
-        invoiceDate: "2026-10-28T14:20:00.000Z",
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        customerId: "CUS-802",
-        customerName: "R. Anitha",
-        customerPhone: "+91 94432 99887",
-        customerAddress: "45 Anna Nagar",
-        customerCity: "Tirupattur",
-        subtotal: 70000,
-        discount: 1500,
-        taxAmount: 19180,
-        productCharges: 4890,
-        billValue: 92570,
-        paidAmount: 92570,
-        balanceAmount: 0,
-        paymentMode: "CASH",
-        isHypothecated: false,
-        status: "POSTED",
-        createdAt: "2026-10-28T14:20:00.000Z",
-        postedAt: "2026-10-28T14:20:00.000Z",
-        items: [
-          {
-            itemId: "ITEM-501-1",
-            vehicleId: "VEH-1012",
-            modelId: "MOD001",
-            modelName: "Fascino 125 Fi Hybrid DLX",
-            modelCode: "DG51/BGP4",
-            colorId: "CLR004",
-            colorName: "Metallic Red",
-            chassisNumber: "ME1RG431000112",
-            engineNumber: "EN1RG431000112",
-            rate: 70000,
-            gross: 70000,
-            discount: 1500,
-            taxAmount: 19180,
-            lineTotal: 92570,
-          },
-        ],
-      },
-    ]);
-    if (branchId && branchId !== "ALL") {
-      return invoices.filter((i) => i.branchId === branchId);
-    }
-    return invoices.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }
-
-  /**
-   * Syncs current local vehicles and movements directly to the Firestore `tests` database
-   */
   public static async syncToFirestore(): Promise<{ success: boolean; count: number; error?: string }> {
     try {
       const vehicles = this.getVehicles();
@@ -1375,53 +1319,6 @@ export class InventoryService {
   }
 
   /**
-   * Commit a Retail Sales Invoice and Lock Vehicle to SOLD (Focus 5A)
-   */
-  public static postSalesInvoice(invoice: SalesInvoiceRecord): void {
-    const vehicles = this.getVehicles();
-    const movements = this.getMovements();
-    const now = new Date().toISOString();
-
-    const targetVehicle = vehicles.find((v) => v.vehicleId === invoice.items[0].vehicleId);
-    if (!targetVehicle) {
-      throw new Error("Vehicle not found in inventory.");
-    }
-    if (targetVehicle.status !== "AVAILABLE" && targetVehicle.status !== "RESERVED") {
-      throw new Error(`Vehicle is not available for sale. Current status: ${targetVehicle.status}`);
-    }
-
-    targetVehicle.status = "SOLD";
-    targetVehicle.customerId = invoice.customerId;
-    targetVehicle.customerName = invoice.customerName;
-    targetVehicle.customerPhone = invoice.customerPhone;
-    targetVehicle.salesInvoiceId = invoice.invoiceId;
-    targetVehicle.updatedAt = now;
-
-    movements.unshift({
-      movementId: `MOV-${Date.now()}`,
-      vehicleId: targetVehicle.vehicleId,
-      chassisNumber: targetVehicle.chassisNumber,
-      movementType: "SALE",
-      referenceType: "SALES_INVOICE",
-      referenceId: invoice.invoiceId,
-      fromBranchId: targetVehicle.branchId,
-      fromBranchName: targetVehicle.branchName,
-      quantity: 1,
-      movementDate: now,
-      createdBy: "Sales Executive",
-      notes: `Sold to ${invoice.customerName} (Invoice: ${invoice.invoiceNumber})`,
-      createdAt: now,
-    });
-
-    const invoices = this.load<SalesInvoiceRecord[]>(STORAGE_KEYS.INVOICES, () => []);
-    invoices.unshift(invoice);
-
-    this.save(STORAGE_KEYS.VEHICLES, vehicles);
-    this.save(STORAGE_KEYS.MOVEMENTS, movements);
-    this.save(STORAGE_KEYS.INVOICES, invoices);
-  }
-
-  /**
    * Initiate and Dispatch a Stock Transfer (Focus 5B)
    */
   public static createAndDispatchTransfer(transfer: TransferRecord): void {
@@ -1538,7 +1435,6 @@ export class InventoryService {
     localStorage.removeItem(STORAGE_KEYS.VEHICLES);
     localStorage.removeItem(STORAGE_KEYS.MOVEMENTS);
     localStorage.removeItem(STORAGE_KEYS.TRANSFERS);
-    localStorage.removeItem(STORAGE_KEYS.INVOICES);
     localStorage.removeItem(STORAGE_KEYS.MODELS);
     window.location.reload();
   }

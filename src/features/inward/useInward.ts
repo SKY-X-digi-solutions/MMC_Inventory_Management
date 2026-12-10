@@ -79,7 +79,11 @@ export function useInward(
       setUploadProgress(35);
       await new Promise((resolve) => setTimeout(resolve, 16));
 
-      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiers();
+      const { chassisList, engineList } = InwardService.extractIdentifierKeys(buffer);
+      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiersForKeys(
+        chassisList,
+        engineList
+      );
       setUploadProgress(65);
       await new Promise((resolve) => setTimeout(resolve, 16));
 
@@ -123,7 +127,11 @@ export function useInward(
     setIsProcessing(true);
     try {
       const buffer = InwardService.buildSampleInvoiceCsvBuffer();
-      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiers();
+      const { chassisList, engineList } = InwardService.extractIdentifierKeys(buffer);
+      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiersForKeys(
+        chassisList,
+        engineList
+      );
       const parsed = InwardService.parseWorkbook(
         buffer,
         "SAMPLE_PUR_INVOICE_E126012181.csv",
@@ -233,7 +241,10 @@ export function useInward(
         return false;
       }
 
-      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiers();
+      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiersForKeys(
+        [ch],
+        [eng]
+      );
       if (chassisSet.has(ch)) {
         toast.error(`Chassis No. ${ch} already exists in dealership stock!`);
         return false;

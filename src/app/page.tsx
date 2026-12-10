@@ -3,10 +3,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import {
-  VehicleRecord,
-  TransferRecord,
-} from "@/types/inventory";
+import { VehicleRecord } from "@/types/inventory";
+import { TransfersRepo } from "@/features/transfers";
 import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
@@ -50,12 +48,8 @@ const YbcRegistryWorkspace = dynamic(
   () => import("@/features/ybc-registry").then((m) => m.YbcRegistryWorkspace),
   { loading: TabPageLoader }
 );
-const TransfersView = dynamic(
-  () => import("@/components/inventory/TransfersView").then((m) => m.TransfersView),
-  { loading: TabPageLoader }
-);
-const SalesInvoicingDashboardView = dynamic(
-  () => import("@/components/inventory/SalesInvoicingDashboardView").then((m) => m.SalesInvoicingDashboardView),
+const TransfersWorkspace = dynamic(
+  () => import("@/features/transfers").then((m) => m.TransfersWorkspace),
   { loading: TabPageLoader }
 );
 const YbcAccountsLedgerDashboardView = dynamic(
@@ -82,8 +76,8 @@ export default function InventoryDashboardPage() {
   const [inwardInitialMode, setInwardInitialMode] = useState<"dashboard" | "bulk" | "single">("dashboard");
   const [voucherInitialCreating, setVoucherInitialCreating] = useState(false);
 
-  // Core Data State (Live Firestore branch stock + legacy transfers)
-  const [transfers, setTransfers] = useState<TransferRecord[]>([]);
+  // Core Data State (Live Firestore branch stock + live in-transit transfer badge)
+  const [inTransitCount, setInTransitCount] = useState(0);
   const {
     vehicles,
     summaryList,
@@ -109,18 +103,26 @@ export default function InventoryDashboardPage() {
     }
   }, [router]);
 
-  // Refresh legacy transfers + trigger live Firestore branch stock reload
+  const loadInTransitCount = useCallback(async () => {
+    try {
+      const list = await TransfersRepo.listTransfers(selectedBranch);
+      setInTransitCount(list.filter((t) => t.status === "IN_TRANSIT").length);
+    } catch {
+      // Keep previous badge count on transient read failure
+    }
+  }, [selectedBranch]);
+
+  // Trigger live Firestore branch stock reload + refresh transfer badge count
   const refreshData = useCallback(() => {
-    const tList = InventoryService.getTransfers(selectedBranch);
-    setTransfers(tList);
+    void loadInTransitCount();
     void reloadBranchStock();
-  }, [selectedBranch, reloadBranchStock]);
+  }, [loadInTransitCount, reloadBranchStock]);
 
   useEffect(() => {
     if (!isCheckingAuth) {
-      setTransfers(InventoryService.getTransfers(selectedBranch));
+      void loadInTransitCount();
     }
-  }, [selectedBranch, isCheckingAuth]);
+  }, [isCheckingAuth, loadInTransitCount]);
 
   useEffect(() => {
     if (isCheckingAuth) return;
@@ -135,8 +137,7 @@ export default function InventoryDashboardPage() {
     };
   }, [isCheckingAuth, refreshData]);
 
-  // Count in-transit items for badge
-  const inTransitCount = transfers.filter((t) => t.status === "IN_TRANSIT").length;
+  // Live in-transit count comes from TransfersRepo.listTransfers above
 
   useEffect(() => {
     if (!isCheckingAuth) {
@@ -221,11 +222,6 @@ export default function InventoryDashboardPage() {
     toast.success("Stock yard inventory PDF report downloaded!");
   };
 
-  const handleOpenSale = (vehicle?: VehicleRecord) => {
-    setPreSelectedVehicleForAction(vehicle || null);
-    setActiveTab("sales-invoicing");
-  };
-
   const handleOpenTransfer = (vehicle?: VehicleRecord) => {
     setPreSelectedVehicleForAction(vehicle || null);
     setActiveTab("transfers");
@@ -290,8 +286,6 @@ export default function InventoryDashboardPage() {
               ? "Purchase Vouchers"
               : activeTab === "transfers"
               ? "Stock Transfers"
-              : activeTab === "sales-invoicing"
-              ? "Sales & Gate Pass"
               : activeTab === "ybc-ledger"
               ? "YBC & Sub-Dealers"
               : activeTab === "pricing-master"
@@ -329,7 +323,6 @@ export default function InventoryDashboardPage() {
                     setActiveTab("purchase-voucher");
                   }}
                   onOpenTransfer={handleOpenTransfer}
-                  onOpenSale={handleOpenSale}
                   onExportStock={handleExportStock}
                   onExportStockPdf={() => void handleExportStockPdf()}
                 />
@@ -356,24 +349,9 @@ export default function InventoryDashboardPage() {
               isStockLoading && vehicles.length === 0 ? (
                 <CircleSegmentLoader label="Loading..." />
               ) : (
-                <TransfersView
-                  transfers={transfers}
-                  vehicles={vehicles}
+                <TransfersWorkspace
                   selectedBranch={selectedBranch}
-                  onRefresh={refreshData}
-                  preSelectedVehicle={preSelectedVehicleForAction}
-                  onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
-                />
-              )
-            )}
-
-            {activeTab === "sales-invoicing" && (
-              isStockLoading && vehicles.length === 0 ? (
-                <CircleSegmentLoader label="Loading..." />
-              ) : (
-                <SalesInvoicingDashboardView
                   vehicles={vehicles}
-                  selectedBranch={selectedBranch}
                   onRefresh={refreshData}
                   preSelectedVehicle={preSelectedVehicleForAction}
                   onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
@@ -439,7 +417,6 @@ export default function InventoryDashboardPage() {
       <VehicleDetailDrawer
         vehicle={selectedVehicleForDrawer}
         onClose={() => setSelectedVehicleForDrawer(null)}
-        onOpenSale={handleOpenSale}
         onOpenTransfer={handleOpenTransfer}
         onViewModelMaster={handleViewModelMaster}
         onStatusUpdated={refreshData}

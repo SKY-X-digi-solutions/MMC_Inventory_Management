@@ -199,62 +199,6 @@ export interface TransferRecord {
   items: TransferItem[];
 }
 
-export interface SalesInvoiceItem {
-  itemId: string;
-  vehicleId: string;
-  modelId: string;
-  modelName: string;
-  modelCode: string;
-  colorId: string;
-  colorName: string;
-  chassisNumber: string;
-  engineNumber: string;
-  rate: number;
-  gross: number;
-  discount: number;
-  taxAmount: number;
-  lineTotal: number;
-}
-
-export interface SalesInvoiceRecord {
-  invoiceId: string;
-  invoiceNumber: string;
-  invoiceDate: string;
-  branchId: string;
-  branchName: string;
-  customerId: string;
-  customerName: string;
-  customerPhone: string;
-  customerAddress: string;
-  customerCity: string;
-  customerGstin?: string;
-  customerAadhaar?: string;
-  nomineeName?: string;
-  saleType?: "RETAIL" | "SUB_DEALER";
-  subDealerName?: string;
-  subtotal: number;
-  discount: number;
-  taxAmount: number;
-  productCharges: number;
-  rtoCharges?: number;
-  insuranceCharges?: number;
-  extendedWarrantyCharges?: number;
-  billValue: number;
-  paidAmount: number;
-  balanceAmount: number;
-  paymentMode: string;
-  financierName?: string;
-  loanReference?: string;
-  isHypothecated: boolean;
-  gatePassNumber?: string;
-  firstServiceDueDate?: string;
-  odometerReading?: number;
-  status: "POSTED" | "CANCELLED";
-  createdAt: string;
-  postedAt: string;
-  items: SalesInvoiceItem[];
-}
-
 export interface BranchMaster {
   branchId: string;
   branchCode: string;

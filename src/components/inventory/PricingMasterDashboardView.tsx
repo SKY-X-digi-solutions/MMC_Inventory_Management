@@ -24,13 +24,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-interface PricingMasterDashboardViewProps {
-  onOpenSale?: () => void;
-}
-
-export const PricingMasterDashboardView: React.FC<PricingMasterDashboardViewProps> = ({
-  onOpenSale,
-}) => {
+export const PricingMasterDashboardView: React.FC = () => {
   const [pricingList, setPricingList] = useState<VehiclePricingMaster[]>(() =>
     InventoryService.getPricingMasters()
   );

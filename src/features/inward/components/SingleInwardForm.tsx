@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { ChevronDown } from "lucide-react";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { APP_CONFIG, DEALERSHIP_BRANCHES } from "@/core/config";
+import { APP_CONFIG, getInwardReceivingBranches } from "@/core/config";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { InwardRepo } from "../inward.repo";
 import { formatInr, roundInr } from "@/shared/utils/currency";
@@ -258,7 +258,7 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             markTouched("branchId");
             onBranchChange(val);
           }}
-          options={DEALERSHIP_BRANCHES.map((b) => ({
+          options={getInwardReceivingBranches().map((b) => ({
             value: b.branchId,
             label: `${b.branchName} (${b.branchCode})`,
           }))}

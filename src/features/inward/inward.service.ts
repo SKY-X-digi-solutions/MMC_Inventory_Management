@@ -53,6 +53,29 @@ function buildHeaderLookup(headers: string[]): Record<keyof RawHeaderAliases, st
 }
 
 export class InwardService {
+  /**
+   * Extracts raw Chassis and Engine strings from a spreadsheet buffer before parsing
+   * so Firestore duplicate checks can run targeted documentId() queries (quota-safe).
+   */
+  public static extractIdentifierKeys(buffer: ArrayBuffer): {
+    chassisList: string[];
+    engineList: string[];
+  } {
+    const { headers, rows: rawRows } = parseSpreadsheetBuffer(buffer);
+    const colMap = buildHeaderLookup(headers);
+    const chassisList: string[] = [];
+    const engineList: string[] = [];
+
+    rawRows.forEach((raw) => {
+      const ch = colMap.chassisNo ? (raw[colMap.chassisNo] || "").trim().toUpperCase() : "";
+      const eng = colMap.engineNo ? (raw[colMap.engineNo] || "").trim().toUpperCase() : "";
+      if (ch) chassisList.push(ch);
+      if (eng) engineList.push(eng);
+    });
+
+    return { chassisList, engineList };
+  }
+
   public static parseWorkbook(
     buffer: ArrayBuffer,
     fileName: string,

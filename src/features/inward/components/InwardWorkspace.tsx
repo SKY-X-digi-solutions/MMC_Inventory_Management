@@ -8,7 +8,7 @@ import {
   LayoutDashboard,
   UploadCloud,
 } from "lucide-react";
-import { DEALERSHIP_BRANCHES } from "@/core/config";
+import { getInwardReceivingBranches } from "@/core/config";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
@@ -161,7 +161,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
                 value={branchId}
                 searchable={false}
                 onChange={setBranchId}
-                options={DEALERSHIP_BRANCHES.map((b) => ({
+                options={getInwardReceivingBranches().map((b) => ({
                   value: b.branchId,
                   label: `${b.branchName} (${b.branchCode})`,
                 }))}

@@ -11,7 +11,6 @@ import {
   Battery,
   Calendar,
   History,
-  ReceiptText,
   ArrowRightLeft,
   CheckCircle2,
   Clock,
@@ -22,7 +21,6 @@ import {
 interface VehicleDetailDrawerProps {
   vehicle: VehicleRecord | null;
   onClose: () => void;
-  onOpenSale: (vehicle: VehicleRecord) => void;
   onOpenTransfer: (vehicle: VehicleRecord) => void;
   onViewModelMaster?: (vehicle: VehicleRecord) => void;
   onStatusUpdated?: () => void;
@@ -31,7 +29,6 @@ interface VehicleDetailDrawerProps {
 export const VehicleDetailDrawer: React.FC<VehicleDetailDrawerProps> = ({
   vehicle,
   onClose,
-  onOpenSale,
   onOpenTransfer,
   onViewModelMaster,
   onStatusUpdated,
@@ -236,29 +233,16 @@ export const VehicleDetailDrawer: React.FC<VehicleDetailDrawerProps> = ({
         {/* Drawer Footer Actions */}
         <div className="p-5 border-t border-slate-200 bg-slate-50/80 flex items-center gap-3">
           {vehicle.status === "AVAILABLE" && (
-            <>
-              <button
-                onClick={() => {
-                  onClose();
-                  onOpenSale(vehicle);
-                }}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-xs transition-colors"
-              >
-                <ReceiptText className="w-4 h-4" />
-                <span>Sell Unit</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  onClose();
-                  onOpenTransfer(vehicle);
-                }}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm rounded-xl transition-colors"
-              >
-                <ArrowRightLeft className="w-4 h-4" />
-                <span>Transfer</span>
-              </button>
-            </>
+            <button
+              onClick={() => {
+                onClose();
+                onOpenTransfer(vehicle);
+              }}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm rounded-xl transition-colors"
+            >
+              <ArrowRightLeft className="w-4 h-4" />
+              <span>Transfer</span>
+            </button>
           )}
 
           <button

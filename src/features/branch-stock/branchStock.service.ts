@@ -1,4 +1,7 @@
-import { DEALERSHIP_BRANCHES, getBranchById } from "@/core/config";
+import {
+  getBranchById,
+  getLocalDealershipBranches,
+} from "@/core/config";
 import { COLLECTIONS } from "@/core/db/collections";
 import { BatchWriteOperation } from "@/core/db/firestore.helper";
 import { CommittedInwardPayload } from "@/features/purchase-vouchers/purchaseVouchers.schema";
@@ -202,7 +205,7 @@ export function computeInventorySummaries(vehicles: VehicleRecord[]): InventoryS
 export function computeBranchStockSnapshots(
   vehicles: VehicleRecord[]
 ): BranchStockSnapshot[] {
-  return DEALERSHIP_BRANCHES.map((branch) => {
+  return getLocalDealershipBranches().map((branch) => {
     const branchUnits = vehicles.filter((v) => v.branchId === branch.branchId);
     return {
       branchId: branch.branchId,
