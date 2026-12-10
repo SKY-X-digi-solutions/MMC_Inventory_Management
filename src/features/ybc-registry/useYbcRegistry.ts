@@ -48,25 +48,39 @@ export function useYbcRegistry(selectedBranch: string = "ALL", enabled: boolean 
     return () => unsubscribe();
   }, [selectedBranch, enabled]);
 
-  const saveDealer = async (
+  const createDealer = async (
     input: SubDealerInput,
     existing?: SubDealerRecord | null
-  ): Promise<boolean> => {
+  ): Promise<SubDealerRecord | null> => {
     setIsSaving(true);
     try {
       const user = AuthService.getCurrentUser();
       const record = buildSubDealerRecord(input, user?.name || "Admin", existing);
       await YbcRegistryRepo.saveSubDealer(record);
+      setDealers((prev) => {
+        const filtered = prev.filter((d) => d.subDealerId !== record.subDealerId);
+        return [...filtered, record].sort((a, b) =>
+          (a.dealerName || "").localeCompare(b.dealerName || "")
+        );
+      });
       toast.success(
         `Saved ${record.dealerName} (${record.dealerCode}) under ${record.parentBranchName} in Firestore (${FIREBASE_DATABASE_ID}).`
       );
-      return true;
+      return record;
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to save sub-dealer");
-      return false;
+      return null;
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const saveDealer = async (
+    input: SubDealerInput,
+    existing?: SubDealerRecord | null
+  ): Promise<boolean> => {
+    const saved = await createDealer(input, existing);
+    return saved !== null;
   };
 
   const archiveDealer = async (dealer: SubDealerRecord): Promise<boolean> => {
@@ -112,6 +126,7 @@ export function useYbcRegistry(selectedBranch: string = "ALL", enabled: boolean 
     isLoading,
     isSaving,
     dbError,
+    createDealer,
     saveDealer,
     archiveDealer,
     seedDealers,

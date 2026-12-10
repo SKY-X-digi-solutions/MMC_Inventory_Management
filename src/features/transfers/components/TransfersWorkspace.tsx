@@ -10,11 +10,12 @@ import {
   FileText,
   Plus,
   RefreshCw,
-  Search,
   Truck,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { getInwardReceivingBranches } from "@/core/config";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
@@ -25,8 +26,10 @@ import {
   downloadTransfersRegisterPdf,
 } from "../transfers.export";
 import { SprintTransferRecord } from "../transfers.schema";
-import { TransferQueueFilter, useTransfers } from "../useTransfers";
+import { getTransferTypeLabel, useTransferFilters } from "../useTransferFilters";
+import { useTransfers } from "../useTransfers";
 import { BulkTransferForm } from "./BulkTransferForm";
+import { TransferFilterBar } from "./TransferFilterBar";
 
 interface TransfersWorkspaceProps {
   selectedBranch: string;
@@ -36,13 +39,9 @@ interface TransfersWorkspaceProps {
   onClearPreSelected?: () => void;
 }
 
-const FILTER_TABS: { id: TransferQueueFilter; label: string }[] = [
-  { id: "ALL", label: "All Transfers" },
-  { id: "IN_TRANSIT", label: "In Transit" },
-  { id: "REMOTE_PENDING", label: "Tiruvannamalai Sync" },
-  { id: "DEALER", label: "YBC / External" },
-  { id: "COMPLETED", label: "Completed" },
-];
+function formatShortModelLabel(name: string): string {
+  return name.replace(/^YAMAHA(?:\s*[-–—]\s*|\s+)/i, "").trim() || name;
+}
 
 export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   selectedBranch,
@@ -52,24 +51,44 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   onClearPreSelected,
 }) => {
   const {
-    transfers,
+    rawTransfers,
+    allTransfersCount,
     pricingModels,
     subDealers,
+    isSavingDealer,
     databaseId,
     stats,
     isLoading,
     isSubmitting,
     dbError,
-    searchTerm,
-    setSearchTerm,
-    queueFilter,
-    setQueueFilter,
     activeChallan,
     setActiveChallan,
+    createDealer,
     dispatchBatch,
-    confirmReceipt,
     reloadTransfers,
   } = useTransfers(selectedBranch, onRefresh);
+
+  const {
+    filteredTransfers,
+    destinationOptions,
+    counts,
+    searchQuery,
+    setSearchQuery,
+    searchFields,
+    setSearchFields,
+    typeFilter,
+    setTypeFilter,
+    destinationFilter,
+    setDestinationFilter,
+    dateFilter,
+    setDateFilter,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    isFiltered,
+    resetFilters,
+  } = useTransferFilters(rawTransfers);
 
   const [isCreating, setIsCreating] = useState(Boolean(preSelectedVehicle));
   const [currentPage, setCurrentPage] = useState(1);
@@ -77,12 +96,39 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, queueFilter, selectedBranch]);
+  }, [
+    searchQuery,
+    searchFields,
+    typeFilter,
+    destinationFilter,
+    dateFilter,
+    dateFrom,
+    dateTo,
+    selectedBranch,
+  ]);
 
-  const totalItems = transfers.length;
+  const totalItems = filteredTransfers.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
-  const paginated = transfers.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const paginated = filteredTransfers.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const defaultSourceBranchId = getInwardReceivingBranches()[0]?.branchId || "BR001";
+  const sourceBranchId =
+    selectedBranch && selectedBranch !== "ALL" ? selectedBranch : defaultSourceBranchId;
+  const readyForDispatchUnits = vehicles.filter(
+    (v) => v.branchId === sourceBranchId && v.status === "AVAILABLE"
+  ).length;
+
+  const showDateCol = searchFields.includes("DATE");
+  const showChassisCol = searchFields.includes("CHASSIS_NO");
+  const showEngineCol = searchFields.includes("ENGINE_NO");
+  const showModelCol = searchFields.includes("MODEL_CODE");
+  const totalCols =
+    7 +
+    (showDateCol ? 1 : 0) +
+    (showChassisCol ? 1 : 0) +
+    (showEngineCol ? 1 : 0) +
+    (showModelCol ? 1 : 0);
 
   const renderDest = (t: SprintTransferRecord) =>
     t.transferType === "BRANCH_TO_BRANCH"
@@ -200,37 +246,28 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
             <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${isLoading ? "animate-spin" : ""}`} />
             <span>Sync</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              downloadTransfersRegisterExcel(transfers);
+          <ExportDropdown
+            disabled={filteredTransfers.length === 0}
+            onExportExcel={() => {
+              downloadTransfersRegisterExcel(filteredTransfers);
               toast.success("Downloaded Stock Transfers Excel (.xlsx)");
             }}
-            disabled={transfers.length === 0}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl disabled:opacity-50 ${BUTTON_VARIANTS.secondary}`}
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Excel</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              void downloadTransfersRegisterPdf(transfers, selectedBranch).then(() =>
+            onExportPdf={() =>
+              downloadTransfersRegisterPdf(filteredTransfers, selectedBranch).then(() =>
                 toast.success("Downloaded Stock Transfers PDF")
               )
             }
-            disabled={transfers.length === 0}
-            className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl disabled:opacity-50 ${BUTTON_VARIANTS.secondary}`}
-          >
-            <FileText className="w-3.5 h-3.5 text-rose-600" />
-            <span>PDF</span>
-          </button>
+          />
           <button
             type="button"
             onClick={() => setIsCreating((p) => !p)}
             className={`flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium rounded-xl cursor-pointer ${BUTTON_VARIANTS.primary}`}
           >
-            <Plus className="w-4 h-4" />
+            {isCreating ? (
+              <ArrowLeft className="w-4 h-4" />
+            ) : (
+              <Plus className="w-4 h-4" />
+            )}
             <span>{isCreating ? "View Register" : "New Batch Transfer"}</span>
           </button>
         </div>
@@ -242,24 +279,38 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className="bg-white p-4 rounded-2xl border border-slate-200">
           <div className="text-[11px] font-semibold text-slate-500 uppercase">Total Challans</div>
           <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{stats.totalChallans}</div>
         </div>
+        <div className="bg-white p-4 rounded-2xl border border-indigo-200">
+          <div className="text-[11px] font-semibold text-indigo-700 uppercase">Ready for Dispatch</div>
+          <div className="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">
+            {readyForDispatchUnits} units
+          </div>
+        </div>
         <div className="bg-white p-4 rounded-2xl border border-amber-200">
-          <div className="text-[11px] font-semibold text-amber-700 uppercase">In-Transit Locked</div>
+          <div className="text-[11px] font-semibold text-amber-700 uppercase">In Transit</div>
           <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
             {stats.lockedUnits} units
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase">Tiruvannamalai Pending</div>
-          <div className="text-2xl font-bold text-blue-700 mt-1 tabular-nums">{stats.remotePendingCount}</div>
+        <div className="bg-white p-4 rounded-2xl border border-emerald-200">
+          <div className="text-[11px] font-semibold text-emerald-700 uppercase">Completed</div>
+          <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{stats.completedCount}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase">YBC / Dealer Dispatches</div>
-          <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{stats.dealerCount}</div>
+        <div
+          className="bg-white p-4 rounded-2xl border border-blue-200"
+          title={`Total Transfer Amount: ₹${formatInr(stats.totalTransferValue)}`}
+        >
+          <div className="text-[11px] font-semibold text-blue-700 uppercase">Transfer Amount</div>
+          <div className="text-lg sm:text-xl font-bold text-blue-700 mt-1 tabular-nums truncate">
+            ₹{formatInr(stats.totalTransferValue)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5 font-mono truncate">
+            In-Transit: ₹{formatInr(stats.inTransitValue)}
+          </div>
         </div>
       </div>
 
@@ -269,8 +320,10 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           vehicles={vehicles}
           pricingModels={pricingModels}
           subDealers={subDealers}
+          isSavingDealer={isSavingDealer}
           preSelectedVehicle={preSelectedVehicle}
           isSubmitting={isSubmitting}
+          onCreateDealer={createDealer}
           onCancel={() => {
             setIsCreating(false);
             onClearPreSelected?.();
@@ -286,48 +339,57 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         />
       )}
 
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2 mr-2">
-              <ArrowRightLeft className="w-4 h-4 text-blue-600" />
-              <span>Transfer Register ({transfers.length})</span>
-            </h3>
-            <div className="inline-flex flex-wrap p-1 bg-slate-100 rounded-xl border border-slate-200 gap-1">
-              {FILTER_TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setQueueFilter(t.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                    queueFilter === t.id ? "bg-white text-blue-700 shadow-2xs" : "text-slate-600"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative w-full md:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search challan, VIN, dealer..."
-              className="w-full h-9.5 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none"
-            />
-          </div>
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 rounded-t-3xl">
+          <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+            <ArrowRightLeft className="w-4 h-4 text-blue-600" />
+            <span>Transfer Register ({filteredTransfers.length})</span>
+          </h3>
         </div>
 
+        <TransferFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchFields={searchFields}
+          onSearchFieldsChange={setSearchFields}
+          typeFilter={typeFilter}
+          onTypeChange={setTypeFilter}
+          destinationFilter={destinationFilter}
+          onDestinationChange={setDestinationFilter}
+          destinationOptions={destinationOptions}
+          dateFilter={dateFilter}
+          onDateFilterChange={setDateFilter}
+          dateFrom={dateFrom}
+          onDateFromChange={setDateFrom}
+          dateTo={dateTo}
+          onDateToChange={setDateTo}
+          counts={counts}
+          matchingCount={filteredTransfers.length}
+          isFiltered={isFiltered}
+          onReset={resetFilters}
+        />
+
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[980px]">
+          <table
+            className={`w-full text-left text-sm ${
+              totalCols > 8 ? "min-w-[1120px]" : "min-w-[820px]"
+            }`}
+          >
             <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Challan No</th>
+                {showDateCol && <th className="py-3 px-3 whitespace-nowrap">Date</th>}
                 <th className="py-3 px-3">Type</th>
                 <th className="py-3 px-4">Route (From &rarr; To)</th>
+                {showChassisCol && (
+                  <th className="py-3 px-3 whitespace-nowrap">Chassis No (VIN)</th>
+                )}
+                {showEngineCol && (
+                  <th className="py-3 px-3 whitespace-nowrap">Engine No</th>
+                )}
+                {showModelCol && (
+                  <th className="py-3 px-3 whitespace-nowrap">Model / Code</th>
+                )}
                 <th className="py-3 px-3 text-center">Units</th>
                 <th className="py-3 px-3 text-right">Value</th>
                 <th className="py-3 px-3 text-center">Status</th>
@@ -337,49 +399,113 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                  <td colSpan={totalCols} className="py-8 text-center text-slate-400">
                     Loading live transfers from Firestore...
                   </td>
                 </tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    No transfers recorded yet. Click <strong>New Batch Transfer</strong> to dispatch stock.
+                  <td colSpan={totalCols} className="py-8 text-center text-slate-400 space-y-2">
+                    <div>
+                      {allTransfersCount === 0 ? (
+                        <>
+                          No transfers recorded yet. Click <strong>New Batch Transfer</strong> to dispatch stock.
+                        </>
+                      ) : (
+                        "No transfers match the active filters."
+                      )}
+                    </div>
+                    {isFiltered && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
                   </td>
                 </tr>
               ) : (
-                paginated.map((t) => (
-                  <tr key={t.transferId} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 font-mono font-bold text-blue-700">
-                      <div>{t.challanNumber}</div>
-                      <div className="text-[11px] font-sans font-normal text-slate-500">{t.dispatchDate}</div>
-                    </td>
-                    <td className="py-3 px-3">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                          t.isRemoteTarget
-                            ? "bg-purple-50 text-purple-700 border border-purple-200"
-                            : t.transferType === "BRANCH_TO_BRANCH"
-                            ? "bg-blue-50 text-blue-700 border border-blue-200"
-                            : "bg-slate-100 text-slate-700 border border-slate-200"
-                        }`}
-                      >
-                        {t.isRemoteTarget
-                          ? "Remote DB (TVM)"
-                          : t.transferType === "BRANCH_TO_BRANCH"
-                          ? "Same-DB Branch"
-                          : "Dealer Folder"}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-900">
-                        {t.fromBranchName} &rarr; {renderDest(t)}
-                      </div>
-                      <div className="text-xs font-mono text-slate-500">
-                        {t.items[0]?.chassisNumber}
-                        {t.items.length > 1 ? ` +${t.items.length - 1} more` : ""}
-                      </div>
-                    </td>
+                paginated.map((t) => {
+                  const firstItem = t.items[0];
+                  const uniqueChassis = Array.from(
+                    new Set(t.items.map((it) => it.chassisNumber).filter(Boolean))
+                  );
+                  const uniqueEngines = Array.from(
+                    new Set(t.items.map((it) => it.engineNumber).filter(Boolean))
+                  );
+                  const uniqueModels = Array.from(
+                    new Map(
+                      t.items.map((it) => [
+                        `${it.modelCode}|${it.modelName}`,
+                        { name: formatShortModelLabel(it.modelName), code: it.modelCode },
+                      ])
+                    ).values()
+                  );
+                  const primaryModel = uniqueModels[0];
+
+                  return (
+                    <tr key={t.transferId} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">
+                        {t.challanNumber}
+                      </td>
+                      {showDateCol && (
+                        <td className="py-3 px-3 text-xs font-mono text-slate-600 whitespace-nowrap tabular-nums">
+                          {t.dispatchDate}
+                        </td>
+                      )}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                            t.isRemoteTarget
+                              ? "bg-purple-50 text-purple-700 border border-purple-200"
+                              : t.transferType === "BRANCH_TO_BRANCH"
+                              ? "bg-blue-50 text-blue-700 border border-blue-200"
+                              : "bg-slate-100 text-slate-700 border border-slate-200"
+                          }`}
+                        >
+                          {getTransferTypeLabel(t)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="font-semibold text-slate-900">
+                          {t.fromBranchName} &rarr; {renderDest(t)}
+                        </div>
+                      </td>
+                      {showChassisCol && (
+                        <td
+                          className="py-3 px-3 font-mono text-xs font-bold text-blue-900 whitespace-nowrap"
+                          title={uniqueChassis.join(", ")}
+                        >
+                          {firstItem?.chassisNumber || "—"}
+                        </td>
+                      )}
+                      {showEngineCol && (
+                        <td
+                          className="py-3 px-3 font-mono text-xs font-medium text-slate-800 whitespace-nowrap"
+                          title={uniqueEngines.join(", ")}
+                        >
+                          {firstItem?.engineNumber || "—"}
+                        </td>
+                      )}
+                      {showModelCol && (
+                        <td
+                          className="py-3 px-3 text-xs"
+                          title={uniqueModels.map((m) => `${m.name} (${m.code})`).join(", ")}
+                        >
+                          {primaryModel ? (
+                            <div>
+                              <div className="font-semibold text-slate-900">{primaryModel.name}</div>
+                              <div className="text-[11px] font-mono text-slate-500">
+                                {primaryModel.code}
+                              </div>
+                            </div>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      )}
                     <td className="py-3 px-3 text-center font-bold tabular-nums">{t.totalQuantity}</td>
                     <td className="py-3 px-3 text-right font-mono font-semibold">
                       ₹{formatInr(t.wholesaleTotalAmount)}
@@ -402,16 +528,6 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
-                        {t.status === "IN_TRANSIT" && !t.isRemoteTarget && (
-                          <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={() => void confirmReceipt(t)}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg cursor-pointer"
-                          >
-                            Confirm Receipt
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={() => setActiveChallan(t)}
@@ -421,8 +537,9 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
                         </button>
                       </div>
                     </td>
-                  </tr>
-                ))
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

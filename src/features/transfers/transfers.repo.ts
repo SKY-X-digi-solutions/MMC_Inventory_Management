@@ -83,15 +83,6 @@ export class TransfersRepo {
       };
     }
 
-    if (isBranchMove && input.fromBranchId === input.toBranchId) {
-      return {
-        synced: false,
-        databaseId: FIREBASE_DATABASE_ID,
-        writtenOps: 0,
-        error: "Source and destination branch cannot be the same.",
-      };
-    }
-
     try {
       const docIds = input.vehicleIds.map(safeTransferDocId);
       const freshVehicles = await FirestoreHelper.getByIds<

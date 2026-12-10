@@ -1,38 +1,64 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { CheckSquare, ClipboardPaste, Search, Send, ShieldOff, Truck } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  CheckSquare,
+  ClipboardPaste,
+  RotateCcw,
+  Search,
+  Send,
+  ShieldOff,
+  Truck,
+  X,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import {
+  getBranchById,
+  getInwardReceivingBranches,
   getLocalDealershipBranches,
   getRemoteDealershipBranches,
 } from "@/core/config";
 import { PricingModelRecord } from "@/features/pricing-models";
-import { SubDealerRecord } from "@/features/ybc-registry";
+import { SubDealerInput, SubDealerRecord } from "@/features/ybc-registry";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr, roundInr } from "@/shared/utils/currency";
+import { matchesFlexibleQuery } from "@/shared/utils/search";
 import { VehicleRecord } from "@/types/inventory";
 import { DispatchBatchTransferInput, TransferDestinationKind } from "../transfers.schema";
 import { resolveVehicleWholesaleRate } from "../transfers.service";
+import {
+  createEmptyDealerDraft,
+  InlineDealerDraft,
+  InlineDealerFieldErrors,
+  InlineExternalDealerForm,
+  OTHER_DEALER_OPTION,
+  validateInlineDealerDraft,
+} from "./InlineExternalDealerForm";
 
 interface BulkTransferFormProps {
   selectedBranch: string;
   vehicles: VehicleRecord[];
   pricingModels: PricingModelRecord[];
   subDealers: SubDealerRecord[];
+  isSavingDealer?: boolean;
   preSelectedVehicle?: VehicleRecord | null;
   isSubmitting: boolean;
+  onCreateDealer?: (input: SubDealerInput) => Promise<SubDealerRecord | null>;
   onCancel: () => void;
   onDispatch: (input: DispatchBatchTransferInput) => Promise<boolean>;
+}
+
+function formatShortModelLabel(name: string): string {
+  return name.replace(/^YAMAHA(?:\s*[-–—]\s*|\s+)/i, "").trim() || name;
 }
 
 const DEST_TABS: { id: TransferDestinationKind; label: string; hint: string }[] = [
   { id: "BRANCH_INTERNAL", label: "Tirupattur Branch", hint: "Same DB" },
   { id: "BRANCH_REMOTE", label: "Tiruvannamalai HQ", hint: "Remote DB Sync" },
   { id: "YBC_SUB_DEALER", label: "YBC Sub-Dealer", hint: "No MMC Push" },
-  { id: "OTHER_DEALER", label: "Other External Dealer", hint: "No MMC Push" },
 ];
 
 export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
@@ -40,23 +66,35 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   vehicles,
   pricingModels,
   subDealers,
+  isSavingDealer = false,
   preSelectedVehicle,
   isSubmitting,
+  onCreateDealer,
   onCancel,
   onDispatch,
 }) => {
   const localBranches = getLocalDealershipBranches();
   const remoteBranches = getRemoteDealershipBranches();
+  const hqBranches = getInwardReceivingBranches();
+  const fromBranchId = preSelectedVehicle?.branchId || hqBranches[0].branchId;
+  const activeSourceBranch = getBranchById(fromBranchId);
 
-  const initialFrom = preSelectedVehicle?.branchId
-    || (selectedBranch && selectedBranch !== "ALL" ? selectedBranch : localBranches[0].branchId);
+  const orderedLocalBranches = [
+    ...localBranches.filter((b) => b.branchCode === "TPT" || b.branchId === "BR001"),
+    ...localBranches.filter((b) => b.branchCode !== "TPT" && b.branchId !== "BR001"),
+  ];
 
   const [destKind, setDestKind] = useState<TransferDestinationKind>("BRANCH_INTERNAL");
-  const [fromBranchId, setFromBranchId] = useState(initialFrom);
   const [toBranchId, setToBranchId] = useState(
-    localBranches.find((b) => b.branchId !== initialFrom)?.branchId || localBranches[0].branchId
+    localBranches.find((b) => b.branchCode === "TPT" || b.branchId === "BR001")?.branchId ||
+      localBranches[0].branchId
   );
   const [toSubDealerId, setToSubDealerId] = useState(subDealers[0]?.subDealerId || "");
+  const [isAddingDealer, setIsAddingDealer] = useState(false);
+  const [dealerDraft, setDealerDraft] = useState<InlineDealerDraft>(() =>
+    createEmptyDealerDraft("YBC_SUB_DEALER")
+  );
+  const [dealerErrors, setDealerErrors] = useState<InlineDealerFieldErrors>({});
   const [dispatchDate, setDispatchDate] = useState(new Date().toISOString().split("T")[0]);
   const [transporterName, setTransporterName] = useState("");
   const [vehicleRegNo, setVehicleRegNo] = useState("");
@@ -69,6 +107,8 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   const [modelFilter, setModelFilter] = useState("ALL");
   const [colorFilter, setColorFilter] = useState("ALL");
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [bulkVinInput, setBulkVinInput] = useState("");
   const [showVinPaste, setShowVinPaste] = useState(false);
 
@@ -78,38 +118,96 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   );
 
   const modelOptions = useMemo(() => {
-    const names = Array.from(new Set(availableAtSource.map((v) => v.modelName))).sort();
-    return ["ALL", ...names];
+    const names = Array.from(
+      new Set(availableAtSource.map((v) => v.modelName?.trim()).filter(Boolean))
+    ).sort((a, b) => formatShortModelLabel(a).localeCompare(formatShortModelLabel(b)));
+    return [
+      { value: "ALL", label: "All Models" },
+      ...names.map((name) => ({ value: name, label: formatShortModelLabel(name) })),
+    ];
   }, [availableAtSource]);
 
   const colorOptions = useMemo(() => {
-    const colors = Array.from(new Set(availableAtSource.map((v) => v.colorName))).sort();
-    return ["ALL", ...colors];
-  }, [availableAtSource]);
+    const pool =
+      modelFilter === "ALL"
+        ? availableAtSource
+        : availableAtSource.filter(
+            (v) => v.modelName?.trim().toLowerCase() === modelFilter.toLowerCase()
+          );
+    const colors = Array.from(
+      new Set(pool.map((v) => v.colorName?.trim()).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b));
+    return [
+      { value: "ALL", label: "All Colors" },
+      ...colors.map((c) => ({ value: c, label: c })),
+    ];
+  }, [availableAtSource, modelFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, modelFilter, colorFilter, fromBranchId]);
 
   const filteredAvailable = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
     return availableAtSource.filter((v) => {
-      if (modelFilter !== "ALL" && v.modelName !== modelFilter) return false;
-      if (colorFilter !== "ALL" && v.colorName !== colorFilter) return false;
-      if (!q) return true;
-      return (
-        v.chassisNumber.toLowerCase().includes(q) ||
-        v.engineNumber.toLowerCase().includes(q) ||
-        v.modelName.toLowerCase().includes(q) ||
-        (v.modelCode || "").toLowerCase().includes(q)
+      if (
+        modelFilter !== "ALL" &&
+        v.modelName?.trim().toLowerCase() !== modelFilter.toLowerCase()
+      ) {
+        return false;
+      }
+      if (
+        colorFilter !== "ALL" &&
+        v.colorName?.trim().toLowerCase() !== colorFilter.toLowerCase()
+      ) {
+        return false;
+      }
+      if (!searchTerm.trim()) return true;
+      const rate = resolveVehicleWholesaleRate(v, pricingModels);
+      return matchesFlexibleQuery(
+        searchTerm,
+        v.chassisNumber,
+        v.engineNumber,
+        v.modelName,
+        v.modelCode,
+        v.colorName,
+        v.supplierInvoiceNo,
+        formatInr(rate)
       );
     });
-  }, [availableAtSource, modelFilter, colorFilter, searchTerm]);
+  }, [availableAtSource, modelFilter, colorFilter, searchTerm, pricingModels]);
 
-  const eligibleDealers = useMemo(() => {
-    if (destKind === "OTHER_DEALER") {
-      const ext = subDealers.filter((d) => d.dealerType === "OTHER_DEALER");
-      return ext.length > 0 ? ext : subDealers;
-    }
-    const ybc = subDealers.filter((d) => d.dealerType === "YBC_SUB_DEALER");
-    return ybc.length > 0 ? ybc : subDealers;
-  }, [destKind, subDealers]);
+  const isStockFiltered =
+    modelFilter !== "ALL" || colorFilter !== "ALL" || searchTerm.trim() !== "";
+
+  const resetStockFilters = () => {
+    setSearchTerm("");
+    setModelFilter("ALL");
+    setColorFilter("ALL");
+  };
+
+  const totalPages = Math.max(1, Math.ceil(filteredAvailable.length / pageSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const paginatedAvailable = filteredAvailable.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
+  const allOnPageSelected =
+    paginatedAvailable.length > 0 &&
+    paginatedAvailable.every((v) => selectedIds.has(v.vehicleId));
+
+  const toggleCurrentPageSelection = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allOnPageSelected) {
+        paginatedAvailable.forEach((v) => next.delete(v.vehicleId));
+      } else {
+        paginatedAvailable.forEach((v) => next.add(v.vehicleId));
+      }
+      return next;
+    });
+  };
+
+  const eligibleDealers = useMemo(() => subDealers, [subDealers]);
 
   const activeDealerId = useMemo(() => {
     if (eligibleDealers.some((d) => d.subDealerId === toSubDealerId)) return toSubDealerId;
@@ -134,12 +232,54 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
 
   const handleDestKindChange = (kind: TransferDestinationKind) => {
     setDestKind(kind);
+    setIsAddingDealer(false);
+    setDealerErrors({});
     if (kind === "BRANCH_REMOTE") {
       setToBranchId(remoteBranches[0]?.branchId || "BR-TVM");
     } else if (kind === "BRANCH_INTERNAL") {
-      const nextLocal = localBranches.find((b) => b.branchId !== fromBranchId);
-      if (nextLocal) setToBranchId(nextLocal.branchId);
+      setToBranchId(orderedLocalBranches[0]?.branchId || "BR001");
     }
+  };
+
+  const openInlineDealerForm = (typedQuery?: string) => {
+    setDealerDraft(createEmptyDealerDraft("YBC_SUB_DEALER", typedQuery || "", subDealers));
+    setDealerErrors({});
+    setIsAddingDealer(true);
+  };
+
+  const handleSaveInlineDealer = async (): Promise<SubDealerRecord | null> => {
+    const validationErrors = validateInlineDealerDraft(dealerDraft, subDealers);
+    if (Object.keys(validationErrors).length > 0) {
+      setDealerErrors(validationErrors);
+      toast.error("Please fill in the new dealer details correctly.");
+      return null;
+    }
+    if (!onCreateDealer) {
+      toast.error("Saving new dealers is unavailable.");
+      return null;
+    }
+
+    const cleanCity = dealerDraft.city.trim();
+    const saved = await onCreateDealer({
+      dealerCode: dealerDraft.dealerCode.trim().toUpperCase(),
+      dealerName: dealerDraft.dealerName.trim(),
+      dealerType: dealerDraft.dealerType,
+      parentBranchId: fromBranchId,
+      city: cleanCity,
+      rtoZone: dealerDraft.rtoZone.trim() || cleanCity,
+      contactPerson: dealerDraft.contactPerson.trim(),
+      mobile: dealerDraft.mobile.trim(),
+      enableYbcLedger: dealerDraft.dealerType === "YBC_SUB_DEALER",
+      openingBalance: 0,
+      openingStock: 0,
+    });
+    if (!saved) return null;
+
+    setDestKind("YBC_SUB_DEALER");
+    setToSubDealerId(saved.subDealerId);
+    setIsAddingDealer(false);
+    setDealerErrors({});
+    return saved;
   };
 
   const toggleVehicle = (id: string) => {
@@ -197,11 +337,30 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
       return;
     }
 
+    let resolvedDealerId = activeDealerId;
+    if (!isBranchMove) {
+      if (isAddingDealer) {
+        const saved = await handleSaveInlineDealer();
+        if (!saved) return;
+        resolvedDealerId = saved.subDealerId;
+      } else if (!resolvedDealerId || resolvedDealerId === OTHER_DEALER_OPTION) {
+        toast.error("Please select or add a Destination Dealer.");
+        return;
+      }
+    }
+
+    const selectedDealer = subDealers.find((d) => d.subDealerId === resolvedDealerId);
+    const resolvedDestKind: TransferDestinationKind = isBranchMove
+      ? destKind
+      : selectedDealer?.dealerType === "OTHER_DEALER"
+      ? "OTHER_DEALER"
+      : "YBC_SUB_DEALER";
+
     const ok = await onDispatch({
-      destinationKind: destKind,
+      destinationKind: resolvedDestKind,
       fromBranchId,
-      toBranchId: destKind === "BRANCH_INTERNAL" || destKind === "BRANCH_REMOTE" ? toBranchId : undefined,
-      toSubDealerId: destKind === "YBC_SUB_DEALER" || destKind === "OTHER_DEALER" ? activeDealerId : undefined,
+      toBranchId: isBranchMove ? toBranchId : undefined,
+      toSubDealerId: !isBranchMove ? resolvedDealerId : undefined,
       vehicleIds: selectedVehicles.map((v) => v.vehicleId),
       dispatchDate,
       transporterName,
@@ -249,20 +408,16 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-        <CustomDropdown
-          label="Source Branch (From)"
-          value={fromBranchId}
-          searchable={false}
-          onChange={(val) => {
-            setFromBranchId(val);
-            setSelectedIds(new Set());
-            if (destKind === "BRANCH_INTERNAL" && val === toBranchId) {
-              const other = localBranches.find((b) => b.branchId !== val);
-              if (other) setToBranchId(other.branchId);
-            }
-          }}
-          options={localBranches.map((b) => ({ value: b.branchId, label: `${b.branchName} (${b.branchCode})` }))}
-        />
+        <div>
+          <label className="text-sm font-semibold text-slate-700 block mb-1">
+            Source Branch (From)
+          </label>
+          <div className="w-full h-10 px-3 bg-slate-100/80 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 flex items-center select-none">
+            <span className="truncate">
+              {activeSourceBranch.branchName} ({activeSourceBranch.branchCode})
+            </span>
+          </div>
+        </div>
 
         {isBranchMove ? (
           <CustomDropdown
@@ -272,7 +427,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
             onChange={setToBranchId}
             options={(destKind === "BRANCH_REMOTE"
               ? remoteBranches
-              : localBranches.filter((b) => b.branchId !== fromBranchId)
+              : orderedLocalBranches
             ).map((b) => ({
               value: b.branchId,
               label: `${b.branchName} (${b.branchCode})`,
@@ -280,16 +435,43 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
             }))}
           />
         ) : (
-          <CustomDropdown
-            label="Destination Dealer"
-            value={activeDealerId}
-            onChange={setToSubDealerId}
-            options={eligibleDealers.map((d) => ({
-              value: d.subDealerId,
-              label: d.dealerName,
-              subLabel: `${d.dealerCode} - ${d.rtoZone}`,
-            }))}
-          />
+          <div className="space-y-1">
+            <CustomDropdown
+              label="Destination Dealer"
+              value={activeDealerId}
+              placeholder="Select YBC Sub-Dealer..."
+              searchPlaceholder="Search dealer name, code or RTO..."
+              pinnedValues={[OTHER_DEALER_OPTION]}
+              onChange={(val, typedQuery) => {
+                if (val === OTHER_DEALER_OPTION) {
+                  openInlineDealerForm(typedQuery);
+                } else {
+                  setIsAddingDealer(false);
+                  setDealerErrors({});
+                  setToSubDealerId(val);
+                }
+              }}
+              options={[
+                ...eligibleDealers.map((d) => ({
+                  value: d.subDealerId,
+                  label: d.dealerName,
+                  subLabel: `${d.dealerCode} - ${d.rtoZone || d.city}`,
+                })),
+                {
+                  value: OTHER_DEALER_OPTION,
+                  label: "+ Other (Add YBC Sub-Dealer)",
+                  subLabel: "New Sub-Dealer",
+                },
+              ]}
+            />
+            <button
+              type="button"
+              onClick={() => openInlineDealerForm()}
+              className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
+            >
+              + Add New YBC Sub-Dealer
+            </button>
+          </div>
         )}
 
         <CustomDatePicker id="transfer-dispatch-date" label="Dispatch Date" value={dispatchDate} onChange={setDispatchDate} />
@@ -336,6 +518,28 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
           />
         </div>
       </div>
+
+      <InlineExternalDealerForm
+        isOpen={!isBranchMove && isAddingDealer}
+        draft={dealerDraft}
+        errors={dealerErrors}
+        existingDealers={subDealers}
+        isSaving={isSavingDealer}
+        onChange={setDealerDraft}
+        onClearError={(field) =>
+          setDealerErrors((prev) => {
+            if (!prev[field]) return prev;
+            const next = { ...prev };
+            delete next[field];
+            return next;
+          })
+        }
+        onSave={() => void handleSaveInlineDealer()}
+        onCancel={() => {
+          setIsAddingDealer(false);
+          setDealerErrors({});
+        }}
+      />
 
       {!isBranchMove && (
         <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
@@ -402,77 +606,146 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search VIN, engine, model..."
-              className="w-full h-9 pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+              placeholder="Search VIN, engine, model, code, color..."
+              className="w-full h-10 pl-8.5 pr-8 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                title="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:w-auto shrink-0">
+            <CustomDropdown
+              value={modelFilter}
+              onChange={(val) => {
+                setModelFilter(val);
+                setColorFilter("ALL");
+              }}
+              placeholder="All Models"
+              searchPlaceholder="Filter model..."
+              pinnedValues={["ALL"]}
+              className="w-full lg:w-52"
+              options={modelOptions}
+            />
+            <CustomDropdown
+              value={colorFilter}
+              onChange={setColorFilter}
+              placeholder="All Colors"
+              searchPlaceholder="Filter color..."
+              pinnedValues={["ALL"]}
+              className="w-full lg:w-44"
+              options={colorOptions}
             />
           </div>
-          <CustomDropdown value={modelFilter} onChange={setModelFilter} options={modelOptions} searchable={false} />
-          <CustomDropdown value={colorFilter} onChange={setColorFilter} options={colorOptions} searchable={false} />
+
+          {isStockFiltered && (
+            <button
+              type="button"
+              onClick={resetStockFilters}
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
 
-        <div className="border border-slate-200 rounded-2xl overflow-x-auto max-h-72 overflow-y-auto">
-          <table className="w-full text-left text-xs min-w-[700px]">
-            <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase sticky top-0 border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3 w-10 text-center">Pick</th>
-                <th className="py-2.5 px-3">Chassis No (VIN)</th>
-                <th className="py-2.5 px-3">Engine No</th>
-                <th className="py-2.5 px-3">Model / Code</th>
-                <th className="py-2.5 px-3">Color</th>
-                <th className="py-2.5 px-3 text-right">Wholesale / Rate</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredAvailable.length === 0 ? (
+        <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[700px]">
+              <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    No AVAILABLE vehicles match this filter at {fromBranchId}.
-                  </td>
+                  <th className="py-2.5 px-3 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={allOnPageSelected}
+                      disabled={paginatedAvailable.length === 0}
+                      onChange={toggleCurrentPageSelection}
+                      aria-label="Select all on current page"
+                      className="w-4 h-4 accent-blue-600 cursor-pointer align-middle"
+                    />
+                  </th>
+                  <th className="py-2.5 px-3">Chassis No (VIN)</th>
+                  <th className="py-2.5 px-3">Engine No</th>
+                  <th className="py-2.5 px-3">Model / Code</th>
+                  <th className="py-2.5 px-3">Color</th>
+                  <th className="py-2.5 px-3 text-right">Wholesale / Rate</th>
                 </tr>
-              ) : (
-                filteredAvailable.map((v) => {
-                  const checked = selectedIds.has(v.vehicleId);
-                  const rate = resolveVehicleWholesaleRate(v, pricingModels);
-                  return (
-                    <tr
-                      key={v.vehicleId}
-                      onClick={() => toggleVehicle(v.vehicleId)}
-                      className={`cursor-pointer transition-colors ${
-                        checked ? "bg-blue-50/70" : "hover:bg-slate-50"
-                      }`}
-                    >
-                      <td className="py-2 px-3 text-center">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleVehicle(v.vehicleId)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="w-4 h-4 accent-blue-600 cursor-pointer"
-                        />
-                      </td>
-                      <td className="py-2 px-3 font-mono font-bold text-blue-900">{v.chassisNumber}</td>
-                      <td className="py-2 px-3 font-mono text-slate-700">{v.engineNumber}</td>
-                      <td className="py-2 px-3">
-                        <span className="font-semibold text-slate-900">{v.modelName}</span>{" "}
-                        <span className="text-[10px] font-mono text-slate-500">{v.modelCode}</span>
-                      </td>
-                      <td className="py-2 px-3 text-slate-700">{v.colorName}</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
-                        ₹{formatInr(rate)}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {paginatedAvailable.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                      No AVAILABLE vehicles match this filter at {activeSourceBranch.branchName}.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedAvailable.map((v) => {
+                    const checked = selectedIds.has(v.vehicleId);
+                    const rate = resolveVehicleWholesaleRate(v, pricingModels);
+                    return (
+                      <tr
+                        key={v.vehicleId}
+                        onClick={() => toggleVehicle(v.vehicleId)}
+                        className={`cursor-pointer transition-colors ${
+                          checked ? "bg-blue-50/70" : "hover:bg-slate-50"
+                        }`}
+                      >
+                        <td className="py-2 px-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleVehicle(v.vehicleId)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-4 h-4 accent-blue-600 cursor-pointer"
+                          />
+                        </td>
+                        <td className="py-2 px-3 font-mono font-bold text-blue-900">{v.chassisNumber}</td>
+                        <td className="py-2 px-3 font-mono text-slate-700">{v.engineNumber}</td>
+                        <td className="py-2 px-3">
+                          <span className="font-semibold text-slate-900" title={v.modelName}>
+                            {formatShortModelLabel(v.modelName)}
+                          </span>{" "}
+                          <span className="text-[10px] font-mono text-slate-500">{v.modelCode}</span>
+                        </td>
+                        <td className="py-2 px-3 text-slate-700">{v.colorName}</td>
+                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-900">
+                          ₹{formatInr(rate)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            currentPage={safePage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            pageSizeOptions={[5, 10, 20, 50]}
+            totalItems={filteredAvailable.length}
+            itemLabel="vehicles"
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
+          />
         </div>
       </div>
 
@@ -483,7 +756,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
         </div>
         <button
           type="submit"
-          disabled={isSubmitting || selectedVehicles.length === 0}
+          disabled={isSubmitting || isSavingDealer || selectedVehicles.length === 0}
           className={`flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold rounded-xl disabled:opacity-50 cursor-pointer ${BUTTON_VARIANTS.primary}`}
         >
           <Send className="w-4 h-4" />

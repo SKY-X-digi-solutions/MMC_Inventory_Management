@@ -6,6 +6,7 @@ import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { usePricingModels } from "@/features/pricing-models";
 import { useYbcRegistry } from "@/features/ybc-registry";
 import { AuthService } from "@/services/auth.service";
+import { roundInr } from "@/shared/utils/currency";
 import { TransfersRepo } from "./transfers.repo";
 import {
   DispatchBatchTransferInput,
@@ -31,7 +32,11 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
   );
 
   const { models: pricingModels } = usePricingModels(true);
-  const { dealers: subDealers } = useYbcRegistry("ALL", true);
+  const {
+    dealers: subDealers,
+    isSaving: isSavingDealer,
+    createDealer,
+  } = useYbcRegistry("ALL", true);
 
   const reloadTransfers = useCallback(async () => {
     setIsLoading(true);
@@ -73,6 +78,12 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
     );
     const completed = transfers.filter((t) => t.status === "COMPLETED");
     const lockedUnits = inTransit.reduce((s, t) => s + (t.totalQuantity || 0), 0);
+    const inTransitValue = roundInr(
+      inTransit.reduce((s, t) => s + (t.wholesaleTotalAmount || 0), 0)
+    );
+    const totalTransferValue = roundInr(
+      transfers.reduce((s, t) => s + (t.wholesaleTotalAmount || 0), 0)
+    );
 
     return {
       totalChallans: transfers.length,
@@ -81,6 +92,8 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
       remotePendingCount: remotePending.length,
       dealerCount: dealerDispatches.length,
       completedCount: completed.length,
+      inTransitValue,
+      totalTransferValue,
     };
   }, [transfers]);
 
@@ -173,9 +186,11 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
 
   return {
     transfers: filteredTransfers,
+    rawTransfers: transfers,
     allTransfersCount: transfers.length,
     pricingModels,
     subDealers,
+    isSavingDealer,
     databaseId: FIREBASE_DATABASE_ID,
     stats,
     isLoading,
@@ -187,6 +202,7 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
     setQueueFilter,
     activeChallan,
     setActiveChallan,
+    createDealer,
     dispatchBatch,
     confirmReceipt,
     reloadTransfers,
