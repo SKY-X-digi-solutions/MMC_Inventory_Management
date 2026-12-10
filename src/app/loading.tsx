@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { RefreshLoadingOverlay } from "@/shared/ui/RefreshLoadingOverlay";
+import { STOCK_YARD_FULL_MOBILE_SOURCES } from "@/shared/ui/refreshLoadingSources";
 
 export default function AppLoading() {
   const [fromLogin, setFromLogin] = useState(true);
@@ -22,5 +23,10 @@ export default function AppLoading() {
     );
   }
 
-  return <CircleSegmentLoader fullScreen label="Loading..." />;
+  return (
+    <RefreshLoadingOverlay
+      mobileBackgroundImage="/stock-yard-refresh-background-mobile-v2.webp"
+      mobileBackgroundSources={STOCK_YARD_FULL_MOBILE_SOURCES}
+    />
+  );
 }

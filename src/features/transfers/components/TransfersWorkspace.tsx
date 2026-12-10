@@ -4,12 +4,14 @@ import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRightLeft,
+  CircleDollarSign,
   CheckCircle2,
-  Database,
+  Clock3,
   FileSpreadsheet,
   FileText,
+  Layers3,
   Plus,
-  RefreshCw,
+  Send,
   Truck,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -56,7 +58,6 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
     pricingModels,
     subDealers,
     isSavingDealer,
-    databaseId,
     stats,
     isLoading,
     isSubmitting,
@@ -65,7 +66,6 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
     setActiveChallan,
     createDealer,
     dispatchBatch,
-    reloadTransfers,
   } = useTransfers(selectedBranch, onRefresh);
 
   const {
@@ -221,31 +221,11 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200 shadow-xs">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              Stock Transfers &amp; Batch Dispatch
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <Database className="w-3 h-3 text-emerald-600" />
-              Live Firestore ({databaseId})
-            </span>
-          </div>
-          <p className="text-xs text-slate-500">
-            Tirupattur branches, Tiruvannamalai remote sync queue &amp; YBC Sub-Dealer folder dispatches
-          </p>
-        </div>
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          Stock Transfers &amp; Batch Dispatch
+        </h1>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void reloadTransfers()}
-            disabled={isLoading}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${isLoading ? "animate-spin" : ""}`} />
-            <span>Sync</span>
-          </button>
           <ExportDropdown
             disabled={filteredTransfers.length === 0}
             onExportExcel={() => {
@@ -280,31 +260,56 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase">Total Challans</div>
+        <div className="group bg-white p-4 rounded-2xl border border-slate-200 cursor-pointer transition-all duration-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-[11px] font-semibold text-slate-500 uppercase">Total Challans</div>
+            <span className="p-2 rounded-lg bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-700 group-hover:text-white">
+              <Layers3 className="w-4 h-4" />
+            </span>
+          </div>
           <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{stats.totalChallans}</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-indigo-200">
-          <div className="text-[11px] font-semibold text-indigo-700 uppercase">Ready for Dispatch</div>
+        <div className="group bg-white p-4 rounded-2xl border border-indigo-200 cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:bg-indigo-50 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-[11px] font-semibold text-indigo-700 uppercase">Ready for Dispatch</div>
+            <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600 transition-colors group-hover:bg-indigo-600 group-hover:text-white">
+              <Send className="w-4 h-4" />
+            </span>
+          </div>
           <div className="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">
             {readyForDispatchUnits} units
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-amber-200">
-          <div className="text-[11px] font-semibold text-amber-700 uppercase">In Transit</div>
+        <div className="group bg-white p-4 rounded-2xl border border-amber-200 cursor-pointer transition-all duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-[11px] font-semibold text-amber-700 uppercase">In Transit</div>
+            <span className="p-2 rounded-lg bg-amber-50 text-amber-600 transition-colors group-hover:bg-amber-500 group-hover:text-white">
+              <Clock3 className="w-4 h-4" />
+            </span>
+          </div>
           <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
             {stats.lockedUnits} units
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-emerald-200">
-          <div className="text-[11px] font-semibold text-emerald-700 uppercase">Completed</div>
+        <div className="group bg-white p-4 rounded-2xl border border-emerald-200 cursor-pointer transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-[11px] font-semibold text-emerald-700 uppercase">Completed</div>
+            <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+              <CheckCircle2 className="w-4 h-4" />
+            </span>
+          </div>
           <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{stats.completedCount}</div>
         </div>
         <div
-          className="bg-white p-4 rounded-2xl border border-blue-200"
+          className="group bg-white p-4 rounded-2xl border border-blue-200 cursor-pointer transition-all duration-200 hover:border-blue-500 hover:bg-blue-50 hover:shadow-md"
           title={`Total Transfer Amount: ₹${formatInr(stats.totalTransferValue)}`}
         >
-          <div className="text-[11px] font-semibold text-blue-700 uppercase">Transfer Amount</div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-[11px] font-semibold text-blue-700 uppercase">Transfer Amount</div>
+            <span className="p-2 rounded-lg bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-600 group-hover:text-white">
+              <CircleDollarSign className="w-4 h-4" />
+            </span>
+          </div>
           <div className="text-lg sm:text-xl font-bold text-blue-700 mt-1 tabular-nums truncate">
             ₹{formatInr(stats.totalTransferValue)}
           </div>

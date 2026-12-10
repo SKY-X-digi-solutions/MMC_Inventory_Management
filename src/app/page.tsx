@@ -12,6 +12,13 @@ import { AuthService } from "@/services/auth.service";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import dynamic from "next/dynamic";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { RefreshLoadingOverlay } from "@/shared/ui/RefreshLoadingOverlay";
+import {
+  PURCHASE_VOUCHER_MOBILE_SOURCES,
+  RefreshLoadingSource,
+  STOCK_YARD_DETAILS_MOBILE_SOURCES,
+  STOCK_YARD_FULL_MOBILE_SOURCES,
+} from "@/shared/ui/refreshLoadingSources";
 
 import { Sidebar, ActiveTab } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
@@ -22,43 +29,88 @@ import { VehicleDetailDrawer } from "@/components/inventory/VehicleDetailDrawer"
 
 import toast from "react-hot-toast";
 
-const TabPageLoader = () => <CircleSegmentLoader delayMs={0} label="Loading..." />;
+const createRefreshPageLoader = (
+  backgroundImage: string,
+  contained = true,
+  backgroundSize: "cover" | "100% 100%" = "cover",
+  mobileBackgroundImage?: string,
+  mobileBackgroundSources?: RefreshLoadingSource[]
+) => {
+  return function RefreshPageLoader() {
+    return (
+      <RefreshLoadingOverlay
+        backgroundImage={backgroundImage}
+        contained={contained}
+        backgroundSize={backgroundSize}
+        mobileBackgroundImage={mobileBackgroundImage}
+        mobileBackgroundSources={mobileBackgroundSources}
+      />
+    );
+  };
+};
+
+const StockYardPageLoader = createRefreshPageLoader(
+  "/stock-yard-refresh-background.webp",
+  true,
+  "cover",
+  "/stock-yard-details-refresh-background-mobile-v2.webp",
+  STOCK_YARD_DETAILS_MOBILE_SOURCES
+);
+const InwardPageLoader = createRefreshPageLoader(
+  "/inward-refresh-background.webp",
+  true,
+  "100% 100%",
+  "/inward-refresh-background-mobile-v2.webp"
+);
+const PurchaseVoucherPageLoader = createRefreshPageLoader(
+  "/purchase-voucher-refresh-background.webp",
+  true,
+  "100% 100%",
+  "/purchase-voucher-mobile-v2.webp",
+  PURCHASE_VOUCHER_MOBILE_SOURCES
+);
+const TransfersPageLoader = createRefreshPageLoader("/transfers-refresh-background.webp");
+const YbcPageLoader = createRefreshPageLoader("/ybc-refresh-background.webp");
+const YbcLedgerPageLoader = createRefreshPageLoader("/ybc-ledger-refresh-background.webp");
+const PricingPageLoader = createRefreshPageLoader("/pricing-refresh-background.webp");
+const ModelMastersPageLoader = createRefreshPageLoader("/model-masters-refresh-background.webp");
+const MovementAuditPageLoader = createRefreshPageLoader("/movement-audit-refresh-background.webp");
 
 const StockYardView = dynamic(
   () => import("@/components/inventory/StockYardView").then((m) => m.StockYardView),
-  { loading: TabPageLoader }
+  { loading: StockYardPageLoader }
 );
 const InwardWorkspace = dynamic(
   () => import("@/features/inward").then((m) => m.InwardWorkspace),
-  { loading: TabPageLoader }
+  { loading: InwardPageLoader }
 );
 const PurchaseVouchersWorkspace = dynamic(
   () => import("@/features/purchase-vouchers").then((m) => m.PurchaseVouchersWorkspace),
-  { loading: TabPageLoader }
+  { loading: PurchaseVoucherPageLoader }
 );
 const ModelMastersWorkspace = dynamic(
   () => import("@/features/pricing-models").then((m) => m.ModelMastersWorkspace),
-  { loading: TabPageLoader }
+  { loading: ModelMastersPageLoader }
 );
 const PricingOnRoadWorkspace = dynamic(
   () => import("@/features/pricing-models").then((m) => m.PricingOnRoadWorkspace),
-  { loading: TabPageLoader }
+  { loading: PricingPageLoader }
 );
 const YbcRegistryWorkspace = dynamic(
   () => import("@/features/ybc-registry").then((m) => m.YbcRegistryWorkspace),
-  { loading: TabPageLoader }
+  { loading: YbcPageLoader }
 );
 const TransfersWorkspace = dynamic(
   () => import("@/features/transfers").then((m) => m.TransfersWorkspace),
-  { loading: TabPageLoader }
+  { loading: TransfersPageLoader }
 );
 const YbcAccountsLedgerDashboardView = dynamic(
   () => import("@/components/inventory/YbcAccountsLedgerDashboardView").then((m) => m.YbcAccountsLedgerDashboardView),
-  { loading: TabPageLoader }
+  { loading: YbcLedgerPageLoader }
 );
 const MovementAuditDashboardView = dynamic(
   () => import("@/components/inventory/MovementAuditDashboardView").then((m) => m.MovementAuditDashboardView),
-  { loading: TabPageLoader }
+  { loading: MovementAuditPageLoader }
 );
 
 export default function InventoryDashboardPage() {
@@ -247,7 +299,12 @@ export default function InventoryDashboardPage() {
         <div className="min-h-screen w-full bg-gradient-to-br from-[#eef4ff] via-[#e5efff] to-[#dbe9ff]" />
       );
     }
-    return <CircleSegmentLoader fullScreen label="Loading..." />;
+    return (
+      <RefreshLoadingOverlay
+        mobileBackgroundImage="/stock-yard-refresh-background-mobile-v2.webp"
+        mobileBackgroundSources={STOCK_YARD_FULL_MOBILE_SOURCES}
+      />
+    );
   }
 
   return (
@@ -300,11 +357,16 @@ export default function InventoryDashboardPage() {
         />
 
         {/* Dynamic Full Dashboard Workspace View */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
+        <main className="relative flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
           <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
               isStockLoading && vehicles.length === 0 && !suppressInitialStockLoader ? (
-                <CircleSegmentLoader label="Loading..." />
+                <RefreshLoadingOverlay
+                  backgroundImage="/stock-yard-refresh-background.webp"
+                  mobileBackgroundImage="/stock-yard-details-refresh-background-mobile-v2.webp"
+                  mobileBackgroundSources={STOCK_YARD_DETAILS_MOBILE_SOURCES}
+                  contained
+                />
               ) : (
                 <StockYardView
                   vehicles={vehicles}

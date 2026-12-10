@@ -19,12 +19,16 @@ import { getBranchById } from "@/core/config";
 
 export type VoucherModeFilter = "ALL" | "BULK_DISPATCH" | "SINGLE_ENTRY";
 
+const voucherCache = new Map<string, SprintVoucherRecord[]>();
+
 export function usePurchaseVouchers(
   selectedBranch: string,
   onRefresh: () => void,
   initialCreating = false
 ) {
-  const [vouchers, setVouchers] = useState<SprintVoucherRecord[]>([]);
+  const [vouchers, setVouchers] = useState<SprintVoucherRecord[]>(
+    () => voucherCache.get(selectedBranch) ?? []
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -42,6 +46,7 @@ export function usePurchaseVouchers(
     setDbError(null);
     try {
       const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
+      voucherCache.set(selectedBranch, list);
       setVouchers(list);
     } catch (err: unknown) {
       setDbError(err instanceof Error ? err.message : "Failed to load vouchers");
@@ -57,6 +62,7 @@ export function usePurchaseVouchers(
     const unsubscribe = PurchaseVouchersRepo.subscribeVouchers(
       selectedBranch,
       (list) => {
+        voucherCache.set(selectedBranch, list);
         setVouchers(list);
         setIsLoading(false);
       },

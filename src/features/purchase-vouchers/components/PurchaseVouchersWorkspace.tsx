@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowLeft, Plus } from "lucide-react";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { usePurchaseVoucherFilters } from "../usePurchaseVoucherFilters";
 import { usePurchaseVouchers } from "../usePurchaseVouchers";
 import { OfficialVoucherPrint } from "./OfficialVoucherPrint";
@@ -34,17 +35,15 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
 
   const filterState = usePurchaseVoucherFilters(allVouchers);
 
-  if (selectedVoucher) {
-    return (
-      <OfficialVoucherPrint
-        voucher={selectedVoucher}
-        onBack={() => setSelectedVoucher(null)}
-      />
-    );
-  }
-
   return (
-    <div className="space-y-4">
+    <div className="relative space-y-4" aria-busy={isLoading}>
+      <div
+        className={
+          isLoading
+            ? "purchase-voucher-loading-content space-y-4 pointer-events-none select-none"
+            : "space-y-4"
+        }
+      >
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
         <div className="min-w-0 flex-1">
           <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
@@ -85,7 +84,12 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
         </div>
       )}
 
-      {isCreating ? (
+      {selectedVoucher ? (
+        <OfficialVoucherPrint
+          voucher={selectedVoucher}
+          onBack={() => setSelectedVoucher(null)}
+        />
+      ) : isCreating ? (
         <SingleVoucherForm
           defaultBranchId={selectedBranch}
           isSaving={isSaving}
@@ -99,6 +103,16 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
           filterState={filterState}
           onViewVoucher={setSelectedVoucher}
         />
+      )}
+      </div>
+
+      {isLoading && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-[100] bg-white/35"
+        >
+          <CircleSegmentLoader fillContainer label="Loading..." />
+        </div>
       )}
     </div>
   );

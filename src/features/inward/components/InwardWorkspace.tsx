@@ -13,6 +13,7 @@ import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import { FileUploadZone } from "@/shared/ui/FileUploadZone";
+import { RefreshLoadingOverlay } from "@/shared/ui/RefreshLoadingOverlay";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
 import { InwardWorkspaceMode, useInward } from "../useInward";
 import { BulkStagingPreview } from "./BulkStagingPreview";
@@ -58,6 +59,17 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     commitBulkImport,
     commitSingleInward,
   } = useInward(selectedBranch, onRefresh, initialMode);
+
+  if (isLoadingRecords) {
+    return (
+      <RefreshLoadingOverlay
+        backgroundImage="/inward-refresh-background.webp"
+        mobileBackgroundImage="/inward-refresh-background-mobile-v2.webp"
+        contained
+        backgroundSize="100% 100%"
+      />
+    );
+  }
 
   if (activeVoucher) {
     return (
