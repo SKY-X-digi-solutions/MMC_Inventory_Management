@@ -188,7 +188,7 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
 
         <div className="p-4 sm:p-6 space-y-4">
           {/* 4-Card Summary Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
             <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Voucher Number

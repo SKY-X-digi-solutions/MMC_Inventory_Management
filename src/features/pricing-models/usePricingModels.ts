@@ -8,8 +8,12 @@ import { PricingModelsRepo } from "./pricingModels.repo";
 import { PricingModelInput, PricingModelRecord } from "./pricingModels.schema";
 import { buildPricingModelRecord } from "./pricingModels.service";
 
+let pricingModelCache: PricingModelRecord[] | null = null;
+
 export function usePricingModels(enabled: boolean = true) {
-  const [models, setModels] = useState<PricingModelRecord[]>([]);
+  const [models, setModels] = useState<PricingModelRecord[]>(
+    () => pricingModelCache ?? []
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -20,11 +24,12 @@ export function usePricingModels(enabled: boolean = true) {
     setDbError(null);
     try {
       const list = await PricingModelsRepo.listModels();
+      pricingModelCache = list;
       setModels(list);
     } catch (err: unknown) {
       setDbError(err instanceof Error ? err.message : "Failed to load pricing models");
     } finally {
-      setIsLoading(false);
+      window.setTimeout(() => setIsLoading(false), 180);
     }
   }, [enabled]);
 
@@ -35,12 +40,13 @@ export function usePricingModels(enabled: boolean = true) {
 
     const unsubscribe = PricingModelsRepo.subscribeModels(
       (list) => {
+        pricingModelCache = list;
         setModels(list);
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       },
       (err) => {
         setDbError(err.message || "Live pricingModels sync failed");
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       }
     );
 

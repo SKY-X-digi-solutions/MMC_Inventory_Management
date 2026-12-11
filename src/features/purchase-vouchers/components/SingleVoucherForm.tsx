@@ -89,8 +89,8 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white p-4 sm:p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-5">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <form onSubmit={handleSubmit} className="ipad-single-voucher-form bg-white p-4 sm:p-6 rounded-3xl border-2 border-blue-200 shadow-md space-y-5">
+      <div className="ipad-single-voucher-header flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <FileSpreadsheet className="w-5 h-5 text-blue-600" />
           <h3 className="text-lg font-semibold text-slate-900">New Single Purchase Voucher &amp; Vehicle Entry</h3>
@@ -102,7 +102,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
+      <div className="ipad-single-voucher-summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
         <CustomDropdown
           label="Destination Branch"
           value={branchId}
@@ -141,28 +141,30 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         </div>
       </div>
 
-      <VehicleModelTaxFields
-        models={models}
-        selectedModelId={selectedModelId}
-        onModelChange={handleModelChange}
-        specCode={specCode}
-        onSpecCodeChange={setSpecCode}
-        colorId={colorId}
-        onColorChange={setColorId}
-        grossAmount={unitGross}
-        onGrossChange={setUnitGross}
-        gstPercent={gstPercent}
-        onGstPercentChange={setGstPercent}
-        cessAmount={cessAmount}
-        onCessChange={setCessAmount}
-        customDraft={customDraft}
-        onCustomDraftChange={setCustomDraft}
-        onSaveCustomModel={handleSaveCustomModel}
-        onCancelCustomModel={handleCancelCustomModel}
-        isSavingCustomModel={isSavingCustomModel}
-      />
+      <div className="ipad-single-voucher-model-fields">
+        <VehicleModelTaxFields
+          models={models}
+          selectedModelId={selectedModelId}
+          onModelChange={handleModelChange}
+          specCode={specCode}
+          onSpecCodeChange={setSpecCode}
+          colorId={colorId}
+          onColorChange={setColorId}
+          grossAmount={unitGross}
+          onGrossChange={setUnitGross}
+          gstPercent={gstPercent}
+          onGstPercentChange={setGstPercent}
+          cessAmount={cessAmount}
+          onCessChange={setCessAmount}
+          customDraft={customDraft}
+          onCustomDraftChange={setCustomDraft}
+          onSaveCustomModel={handleSaveCustomModel}
+          onCancelCustomModel={handleCancelCustomModel}
+          isSavingCustomModel={isSavingCustomModel}
+        />
+      </div>
 
-      <div className="space-y-2.5">
+      <div className="ipad-single-voucher-vehicle-grid space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold text-slate-800">Vehicle Chassis &amp; Engine Grid ({units.length})</span>
           <button
@@ -175,8 +177,8 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
           </button>
         </div>
 
-        <div className="border border-slate-200 rounded-2xl overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+        <div className="ipad-horizontal-table border border-slate-200 rounded-2xl overflow-x-auto">
+          <table className="ipad-single-voucher-table w-full min-w-[640px] text-left text-sm">
             <thead className="bg-slate-100 text-xs font-semibold text-slate-600">
               <tr>
                 <th className="py-2.5 px-3 text-center w-12">S.No</th>
@@ -268,7 +270,7 @@ export const SingleVoucherForm: React.FC<SingleVoucherFormProps> = ({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+      <div className="ipad-single-voucher-footer flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <div className="text-sm text-slate-600">
           Net per unit: <strong className="text-slate-900">₹{formatInr(unitNet)}</strong> &bull; Total ({units.length}):{" "}
           <strong className="text-blue-700 tabular-nums">₹{formatInr(unitNet * units.length)}</strong>

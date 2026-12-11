@@ -54,7 +54,7 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
   return (
     <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
       {/* Row 1: Search & Dropdown Filters */}
-      <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2.5">
+      <div className="ipad-inward-filter-controls flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
         <div className="relative flex-1 min-w-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -76,7 +76,7 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1 sm:gap-2 w-full xl:w-auto shrink-0">
+        <div className="ipad-inward-dropdowns grid grid-cols-3 md:grid-cols-1 lg:flex lg:flex-nowrap items-center gap-1 sm:gap-2 w-full lg:w-auto shrink-0">
           {/* Dispatch Plant Filter */}
           <CustomDropdown
             value={plantFilter}
@@ -109,18 +109,20 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
           />
 
           {/* Date Filter (Matching Stock Yard Date Range Filter) */}
-          <DateRangeFilterPopover
-            isAllSelected={dateFilter === "ALL"}
-            startDate={dateFrom}
-            endDate={dateTo}
-            onApplyRange={(preset, fromIso, toIso) => {
-              onDateFromChange(fromIso);
-              onDateToChange(toIso);
-              onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
-            }}
-            matchingLabel={`${counts.total} inward entries`}
-            triggerClassName="!h-9 sm:!h-10 !px-2 sm:!px-3.5"
-          />
+          <div className="ipad-inward-date-filter">
+            <DateRangeFilterPopover
+              isAllSelected={dateFilter === "ALL"}
+              startDate={dateFrom}
+              endDate={dateTo}
+              onApplyRange={(preset, fromIso, toIso) => {
+                onDateFromChange(fromIso);
+                onDateToChange(toIso);
+                onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
+              }}
+              matchingLabel={`${counts.total} inward entries`}
+              triggerClassName="!h-9 sm:!h-10 !px-2 sm:!px-3.5"
+            />
+          </div>
         </div>
       </div>
 

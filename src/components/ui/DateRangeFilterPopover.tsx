@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Calendar, ChevronDown } from "lucide-react";
+import { CustomDatePicker } from "./CustomDatePicker";
 
 export type DatePresetId =
   | "all"
@@ -69,9 +70,10 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
   useEffect(() => {
     if (!open) return;
     const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('[role="dialog"][aria-label^="Choose "]')) return;
+      if (containerRef.current && !containerRef.current.contains(target)) setOpen(false);
     };
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
@@ -150,7 +152,7 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
 
       {open && (
         <div
-          className={`absolute ${
+          className={`ipad-filter-popover absolute ${
             popoverAlign === "left" ? "left-0" : "right-0"
           } top-full mt-2 z-50 w-[min(320px,calc(100vw-2rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150`}
         >
@@ -204,26 +206,26 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 text-xs">
               <div>
                 <label className="text-xs font-medium text-slate-600 block mb-0.5">From Date</label>
-                <input
-                  type="date"
+                <CustomDatePicker
+                  compact
+                  placeholder="mm/dd/yyyy"
                   value={startDate}
-                  onChange={(e) => {
+                  onChange={(date) => {
                     setActivePreset("custom");
-                    onApplyRange("custom", e.target.value, endDate);
+                    onApplyRange("custom", date, endDate);
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
                 />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-600 block mb-0.5">To Date</label>
-                <input
-                  type="date"
+                <CustomDatePicker
+                  compact
+                  placeholder="mm/dd/yyyy"
                   value={endDate}
-                  onChange={(e) => {
+                  onChange={(date) => {
                     setActivePreset("custom");
-                    onApplyRange("custom", startDate, e.target.value);
+                    onApplyRange("custom", startDate, date);
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
                 />
               </div>
             </div>

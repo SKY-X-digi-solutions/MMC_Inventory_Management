@@ -44,15 +44,15 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
             : "space-y-4"
         }
       >
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div className="min-w-0 flex-1">
+      <div className="dashboard-page-header flex flex-row items-center justify-between gap-2 sm:gap-3 md:flex-col md:items-stretch lg:flex-row lg:items-center bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="min-w-0 flex-1 md:w-full lg:w-auto">
           <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
             <span className="sm:hidden">Purchase Vouchers</span>
             <span className="hidden sm:inline">Purchase Vouchers Dashboard</span>
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div data-dashboard-actions className="flex items-center justify-end gap-2 shrink-0 md:w-full lg:w-auto">
           {isCreating ? (
             <button
               type="button"

@@ -12,7 +12,6 @@ import {
   Sparkles,
   UploadCloud,
 } from "lucide-react";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { SprintVoucherRecord } from "../purchaseVouchers.schema";
@@ -124,7 +123,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
   return (
     <div className="space-y-4">
       {/* Interactive KPI Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+      <div className="ipad-purchase-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={() => {
@@ -469,8 +468,8 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
           </h3>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="ipad-horizontal-table overflow-x-auto no-scrollbar">
+          <table className="w-full min-w-[920px] text-left text-xs border-collapse">
             <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="py-2.5 px-2 text-center w-9">S.No</th>
@@ -488,17 +487,11 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
                 )}
                 <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Net Total (₹)</th>
                 <th className="py-2.5 px-2.5 text-center whitespace-nowrap">Date</th>
-                <th className="py-2.5 px-2.5 text-center whitespace-nowrap">Action</th>
+                <th className="sticky right-0 z-10 bg-slate-50 py-2.5 px-2.5 text-center whitespace-nowrap">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={totalCols} className="py-4 text-center">
-                    <CircleSegmentLoader compact label="Loading..." />
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
+              {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={totalCols} className="py-8 text-center text-slate-400">
                     {isFiltered
@@ -511,7 +504,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
                   <tr
                     key={v.purchaseId}
                     onClick={() => onViewVoucher(v)}
-                    className="hover:bg-blue-50/40 cursor-pointer transition-colors"
+                    className="h-12 hover:bg-blue-50/40 cursor-pointer transition-colors"
                   >
                     <td className="py-3 px-2 text-center tabular-nums text-slate-400 font-medium text-xs">
                       {startIndex + idx + 1}
@@ -565,7 +558,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
                       {v.invoiceDate || "—"}
                     </td>
                     <td
-                      className="py-3 px-2.5 text-center whitespace-nowrap"
+                      className="sticky right-0 z-[1] bg-white py-3 px-2.5 text-center whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <button

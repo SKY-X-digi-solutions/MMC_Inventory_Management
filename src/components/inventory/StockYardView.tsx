@@ -392,12 +392,12 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   return (
     <div className="space-y-3.5 animate-fadeIn font-sans">
       {/* Top Banner & Fast Actions */}
-      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div className="min-w-0 w-full xl:w-auto">
+      <div className="dashboard-page-header flex flex-col min-[1100px]:flex-row items-start min-[1100px]:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="min-w-0 w-full min-[1100px]:w-auto">
           <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">Stock Yard &amp; Live Inventory</h1>
         </div>
 
-        <div className="grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto shrink-0">
+        <div data-dashboard-actions className="ipad-stock-yard-actions grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full min-[1100px]:w-auto shrink-0">
           <button
             type="button"
             onClick={onOpenInward}
@@ -405,8 +405,8 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
           >
             <UploadCloud className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="sm:hidden">Bulk Upload</span>
-            <span className="hidden sm:inline">Bulk Inward Upload</span>
+            <span className="ipad-action-short-label sm:hidden">Bulk Upload</span>
+            <span className="ipad-action-full-label hidden sm:inline">Bulk Inward Upload</span>
           </button>
 
           <button
@@ -416,8 +416,8 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
           >
             <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="sm:hidden">Voucher</span>
-            <span className="hidden sm:inline">Manual Voucher</span>
+            <span className="ipad-action-short-label sm:hidden">Voucher</span>
+            <span className="ipad-action-full-label hidden sm:inline">Manual Voucher</span>
           </button>
 
           <div ref={reportMenuRef} className="relative">
@@ -470,7 +470,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       </div>
 
       {/* KPI Stats Ribbon - Interactive One-Click Status Filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
+      <div className="ipad-stock-yard-kpi-grid grid grid-cols-2 min-[1100px]:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
         {/* 1. Total Stock */}
         <button
           type="button"
@@ -634,7 +634,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
       {/* SINGLE LINE CONTROL BAR: EXACT MMC DESIGN */}
       <div className="space-y-2">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3 bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-3 bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
           {/* Search Box */}
           <div className="relative flex-1 w-full">
             <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
@@ -659,7 +659,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           </div>
 
           {/* Right Controls: Date Filter & Vehicle Filters */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full md:w-auto md:justify-end shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto lg:justify-end shrink-0">
               {/* 1. SEPARATE SMALL DATE FILTER TUBE (EXACT MMC PATTERN) */}
               <div ref={dateTubeRef} className="relative w-full sm:w-auto">
                 <button
@@ -695,7 +695,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
               {/* DATE FILTER FLOATING POPOVER */}
               {dateTubeOpen && (
-                <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-40 w-[min(320px,calc(100vw-2.5rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
+                <div className="ipad-filter-popover absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-40 w-[min(320px,calc(100vw-2.5rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-blue-600" />
@@ -826,7 +826,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
               {/* VEHICLE FILTERS FLOATING POPOVER (COMPACT MMC SPEC) */}
               {fieldFiltersOpen && (
-                <div className="absolute right-0 top-full mt-2 z-40 w-[min(285px,calc(100vw-2.5rem))] sm:w-80 max-h-[60dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-2.5 space-y-2 animate-in fade-in zoom-in-95 duration-150">
+                <div className="ipad-filter-popover ipad-vehicle-filter-popover absolute right-0 top-full mt-2 z-40 w-[min(285px,calc(100vw-2.5rem))] sm:w-80 max-h-[60dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-2.5 space-y-2 animate-in fade-in zoom-in-95 duration-150">
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                     <div className="flex items-center gap-1.5">
                       <div className="p-1 bg-blue-50 text-blue-600 rounded-lg">
@@ -1056,7 +1056,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
       {/* Main Vehicle Table with Built-in Pagination */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="ipad-horizontal-table overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600 [&>tr>th]:whitespace-nowrap">
               <tr>
@@ -1069,7 +1069,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                 <th className="py-3 px-4">Yard Location / Bay</th>
                 {visibleFields.key && <th className="py-3 px-4">Key Number</th>}
                 {visibleFields.battery && <th className="py-3 px-4">Battery Number</th>}
-                <th className="py-3 px-4 text-center">Actions</th>
+                <th className="sticky right-0 z-10 bg-slate-50/80 py-3 px-4 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1122,12 +1122,12 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
                       {visibleFields.color && (
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 whitespace-nowrap">
                             <span
                               className="w-3.5 h-3.5 rounded-full border border-slate-300 shadow-2xs shrink-0"
                               style={{ backgroundColor: v.colorCode || "#64748b" }}
                             />
-                            <span className="font-medium text-slate-800">{v.colorName}</span>
+                            <span className="whitespace-nowrap font-medium text-slate-800">{v.colorName}</span>
                           </div>
                         </td>
                       )}
@@ -1170,7 +1170,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                         </td>
                       )}
 
-                      <td className="py-3.5 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td className="sticky right-0 z-10 bg-white py-3.5 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1.5">
                           {v.status === "AVAILABLE" && (
                             <button

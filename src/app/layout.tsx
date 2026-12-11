@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import { CancelHoverEffects } from "@/shared/ui/CancelHoverEffects";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -26,6 +27,7 @@ export default function RootLayout({
         <link rel="icon" href="/logo.png" />
       </head>
       <body className={`${poppins.className} font-sans antialiased bg-slate-50 text-slate-900 min-h-screen`}>
+        <CancelHoverEffects />
         <Toaster
           position="top-right"
           toastOptions={{

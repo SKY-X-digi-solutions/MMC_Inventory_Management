@@ -20,8 +20,12 @@ export type TransferQueueFilter =
   | "DEALER"
   | "COMPLETED";
 
+const transferCache = new Map<string, SprintTransferRecord[]>();
+
 export function useTransfers(selectedBranch: string, onRefresh: () => void) {
-  const [transfers, setTransfers] = useState<SprintTransferRecord[]>([]);
+  const [transfers, setTransfers] = useState<SprintTransferRecord[]>(
+    () => transferCache.get(selectedBranch) ?? []
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -43,23 +47,26 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
     setDbError(null);
     try {
       const rows = await TransfersRepo.listTransfers(selectedBranch);
+      transferCache.set(selectedBranch, rows);
       setTransfers(rows);
     } catch (err: unknown) {
       setDbError(err instanceof Error ? err.message : "Failed to load transfers");
     } finally {
-      setIsLoading(false);
+      window.setTimeout(() => setIsLoading(false), 180);
     }
   }, [selectedBranch]);
 
   useEffect(() => {
+    setTransfers(transferCache.get(selectedBranch) ?? []);
     setIsLoading(true);
     setDbError(null);
 
     const unsubscribe = TransfersRepo.subscribeTransfers(
       selectedBranch,
       (rows) => {
+        transferCache.set(selectedBranch, rows);
         setTransfers(rows);
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       },
       (err) => {
         setDbError(err.message || "Live transfers sync failed");

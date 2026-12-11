@@ -48,7 +48,7 @@ export const VehicleDetailDrawer: React.FC<VehicleDetailDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-2xs animate-fadeIn">
-      <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between border-l border-slate-200 animate-slideInRight">
+      <div className="ipad-detail-surface bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between border-l border-slate-200 animate-slideInRight">
         {/* Drawer Header */}
         <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/70">
           <div>

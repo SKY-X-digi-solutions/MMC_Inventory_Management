@@ -18,6 +18,8 @@ import { InwardService } from "./inward.service";
 
 export type InwardWorkspaceMode = "dashboard" | "bulk" | "single";
 
+const inwardCache = new Map<string, SprintVoucherRecord[]>();
+
 export function useInward(
   selectedBranch: string,
   onRefresh: () => void,
@@ -40,7 +42,9 @@ export function useInward(
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split("T")[0]);
   const [invoiceDocumentUrl, setInvoiceDocumentUrl] = useState("");
 
-  const [rawInwardRecords, setRawInwardRecords] = useState<SprintVoucherRecord[]>([]);
+  const [rawInwardRecords, setRawInwardRecords] = useState<SprintVoucherRecord[]>(
+    () => inwardCache.get(selectedBranch) ?? []
+  );
   const inwardRecords = useMemo(
     () => consolidateBulkBatchVouchers(rawInwardRecords),
     [rawInwardRecords]
@@ -58,13 +62,15 @@ export function useInward(
     setIsLoadingRecords(true);
     try {
       const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
+      inwardCache.set(selectedBranch, list);
       setRawInwardRecords(list);
     } finally {
-      setIsLoadingRecords(false);
+      window.setTimeout(() => setIsLoadingRecords(false), 180);
     }
   }, [selectedBranch]);
 
   useEffect(() => {
+    setRawInwardRecords(inwardCache.get(selectedBranch) ?? []);
     loadInwardRecords();
   }, [loadInwardRecords]);
 

@@ -23,6 +23,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 
 interface EventTypeOption {
   value: string;
@@ -99,6 +100,7 @@ const EVENT_TYPE_OPTIONS: EventTypeOption[] = [
 ];
 
 export const MovementAuditDashboardView: React.FC = () => {
+  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [dateFilter, setDateFilter] = useState("ALL");
@@ -110,6 +112,13 @@ export const MovementAuditDashboardView: React.FC = () => {
   const [pageSize, setPageSize] = useState<number>(5);
 
   const movements = useMemo(() => InventoryService.getMovements(), []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setIsLoading(false);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Quick event counts for quick filter chips
   const counts = useMemo(() => {
@@ -226,7 +235,14 @@ export const MovementAuditDashboardView: React.FC = () => {
   }, [typeFilter]);
 
   return (
-    <div className="space-y-3 animate-fadeIn font-sans">
+    <div className="relative space-y-3 animate-fadeIn font-sans" aria-busy={isLoading}>
+      <div
+        className={
+          isLoading
+            ? "workspace-loading-content space-y-3 pointer-events-none select-none"
+            : "space-y-3"
+        }
+      >
       {/* Top Header Banner */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
         <div className="min-w-0 flex-1">
@@ -652,6 +668,13 @@ export const MovementAuditDashboardView: React.FC = () => {
           </div>
         </div>
       </div>
+      </div>
+
+      {isLoading && (
+        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
+          <CircleSegmentLoader fillContainer label="Loading..." />
+        </div>
+      )}
     </div>
   );
 };

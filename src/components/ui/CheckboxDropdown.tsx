@@ -35,10 +35,10 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) setIsOpen(false);
     };
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen]);
@@ -57,7 +57,10 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
       : placeholder;
 
   return (
-    <div ref={containerRef} className={`relative w-full ${className}`}>
+    <div
+      ref={containerRef}
+      className={`relative w-full ${isOpen ? "z-50" : ""} ${className}`}
+    >
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -79,7 +82,7 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 z-50 min-w-full w-max max-w-[min(280px,calc(100vw-2rem))] bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 top-full mt-1.5 z-[60] w-[220px] max-w-[calc(100vw-2rem)] max-h-60 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
           {options.map((opt) => {
             const checked = selectedValues.includes(opt.value);
             return (
@@ -102,7 +105,7 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
                 >
                   {checked && <Check className="w-3 h-3 stroke-[3]" />}
                 </span>
-                <span className="truncate">{opt.label}</span>
+                <span className="whitespace-nowrap">{opt.label}</span>
               </button>
             );
           })}

@@ -72,13 +72,14 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
   onReset,
 }) => {
   return (
-    <div className="px-4 py-3 sm:px-5 bg-slate-50/50 border-b border-slate-100 space-y-2.5">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+    <div className="px-3 py-3 sm:px-5 bg-slate-50/50 border-b border-slate-100 space-y-2.5">
+      <div className="ipad-transfer-filter-grid grid grid-cols-3 gap-1.5 sm:gap-2">
         <CustomDropdown
           value={typeFilter}
           onChange={(val) => onTypeChange(val as TransferTypeFilter)}
           searchable={false}
           placeholder="Transfer Types"
+          triggerClassName="!h-9 !px-1.5 !text-xs"
           options={[
             { value: "ALL", label: `Transfer Types (${counts.total})` },
             { value: "BRANCH_LOCAL", label: `Branch to Branch (${counts.branchLocal})` },
@@ -93,34 +94,37 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
           searchable={destinationOptions.length > 4}
           searchPlaceholder="Filter destination..."
           placeholder="All Destinations"
+          triggerClassName="!h-9 !px-1.5 !text-xs"
           options={[
             { value: "ALL", label: "All Destinations" },
             ...destinationOptions.map((dest) => ({ value: dest, label: dest })),
           ]}
         />
 
-        <DateRangeFilterPopover
-          fullWidth
-          isAllSelected={dateFilter === "ALL"}
-          startDate={dateFrom}
-          endDate={dateTo}
-          onApplyRange={(preset, fromIso, toIso) => {
-            onDateFromChange(fromIso);
-            onDateToChange(toIso);
-            onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
-          }}
-          matchingLabel={`${matchingCount} challans`}
-          triggerClassName="!h-10"
-        />
+        <div className="ipad-transfer-date-filter min-w-0">
+          <DateRangeFilterPopover
+            fullWidth
+            isAllSelected={dateFilter === "ALL"}
+            startDate={dateFrom}
+            endDate={dateTo}
+            onApplyRange={(preset, fromIso, toIso) => {
+              onDateFromChange(fromIso);
+              onDateToChange(toIso);
+              onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
+            }}
+            matchingLabel={`${matchingCount} challans`}
+            triggerClassName="!h-9 !px-1.5 !text-xs"
+          />
+        </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <div className="ipad-transfer-search-row grid grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-1.5 sm:flex sm:gap-2">
         <CheckboxDropdown
           selectedValues={searchFields}
           onChange={(next) => onSearchFieldsChange(next as TransferSearchField[])}
           options={SEARCH_FIELD_OPTIONS}
           placeholder="Field Filters"
-          className="w-full sm:w-52 shrink-0"
+          className="w-[118px] sm:w-52 shrink-0"
         />
 
         <div className="relative flex-1 min-w-0">
@@ -129,8 +133,8 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={buildSearchPlaceholder(searchFields)}
-            className="w-full h-10 pl-8.5 pr-8 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder={searchFields.length === 0 ? "Search challan or route..." : buildSearchPlaceholder(searchFields)}
+            className="w-full min-w-0 h-10 pl-8.5 pr-8 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
           />
           {searchQuery && (
             <button
@@ -148,10 +152,11 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer sm:w-auto sm:px-3"
+            aria-label="Reset filters"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset</span>
+            <span className="hidden sm:inline">Reset</span>
           </button>
         )}
       </div>

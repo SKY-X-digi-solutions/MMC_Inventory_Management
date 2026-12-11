@@ -9,8 +9,12 @@ import {
   computeInventorySummaries,
 } from "./branchStock.service";
 
+const branchStockCache = new Map<string, BranchVehicleDoc[]>();
+
 export function useBranchStock(selectedBranch: string, enabled: boolean = true) {
-  const [vehicles, setVehicles] = useState<BranchVehicleDoc[]>([]);
+  const [vehicles, setVehicles] = useState<BranchVehicleDoc[]>(
+    () => branchStockCache.get(selectedBranch) ?? []
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [dbError, setDbError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -21,12 +25,13 @@ export function useBranchStock(selectedBranch: string, enabled: boolean = true) 
     setDbError(null);
     try {
       const rows = await BranchStockRepo.listBranchVehicles(selectedBranch);
+      branchStockCache.set(selectedBranch, rows);
       setVehicles(rows);
       setLastSyncedAt(new Date().toISOString());
     } catch (err: unknown) {
       setDbError(err instanceof Error ? err.message : "Failed to load branch stock");
     } finally {
-      setIsLoading(false);
+      window.setTimeout(() => setIsLoading(false), 180);
     }
   }, [selectedBranch, enabled]);
 
@@ -38,13 +43,14 @@ export function useBranchStock(selectedBranch: string, enabled: boolean = true) 
     const unsubscribe = BranchStockRepo.subscribeBranchVehicles(
       selectedBranch,
       (rows) => {
+        branchStockCache.set(selectedBranch, rows);
         setVehicles(rows);
         setLastSyncedAt(new Date().toISOString());
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       },
       (err) => {
         setDbError(err.message || "Live Firestore subscription failed");
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       }
     );
 

@@ -13,7 +13,7 @@ import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import { FileUploadZone } from "@/shared/ui/FileUploadZone";
-import { RefreshLoadingOverlay } from "@/shared/ui/RefreshLoadingOverlay";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
 import { InwardWorkspaceMode, useInward } from "../useInward";
 import { BulkStagingPreview } from "./BulkStagingPreview";
@@ -60,20 +60,10 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     commitSingleInward,
   } = useInward(selectedBranch, onRefresh, initialMode);
 
-  if (isLoadingRecords) {
-    return (
-      <RefreshLoadingOverlay
-        backgroundImage="/inward-refresh-background.webp"
-        mobileBackgroundImage="/inward-refresh-background-mobile-v2.webp"
-        contained
-        backgroundSize="100% 100%"
-      />
-    );
-  }
-
   if (activeVoucher) {
     return (
-      <div className="space-y-4">
+      <div className="relative space-y-4" aria-busy={isLoadingRecords}>
+        <div className={isLoadingRecords ? "inward-loading-content space-y-4 pointer-events-none select-none" : "space-y-4"}>
         {generatedBatchVouchers.length > 1 && (
           <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-blue-900">
@@ -98,19 +88,26 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
           </div>
         )}
         <OfficialVoucherPrint voucher={activeVoucher} onBack={clearActiveVoucher} />
+        </div>
+        {isLoadingRecords && (
+          <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
+            <CircleSegmentLoader fillContainer label="Loading..." />
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <h1 className="text-[15px] sm:text-xl font-bold leading-snug text-slate-900 tracking-tight min-w-0 w-full xl:w-auto truncate">
-          <span className="sm:hidden">Vehicle Inward Dashboard</span>
-          <span className="hidden sm:inline">Vehicle Inward Dashboard (Bulk &amp; Single-Unit)</span>
+    <div className="relative space-y-5" aria-busy={isLoadingRecords}>
+      <div className={isLoadingRecords ? "inward-loading-content space-y-5 pointer-events-none select-none" : "space-y-5"}>
+      <div className="dashboard-page-header flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <h1 className="text-[15px] sm:text-xl font-bold leading-snug text-slate-900 tracking-tight min-w-0 w-full lg:w-auto truncate">
+          <span className="xl:hidden">Vehicle Inward Dashboard</span>
+          <span className="hidden xl:inline">Vehicle Inward Dashboard (Bulk &amp; Single-Unit)</span>
         </h1>
 
-        <div className={HEADER_TAB_GROUP}>
+        <div data-dashboard-actions className={HEADER_TAB_GROUP}>
           <button
             type="button"
             onClick={() => setMode("dashboard")}
@@ -121,8 +118,8 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
             }`}
           >
             <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Dashboard</span>
-            <span className="hidden sm:inline">Inward Dashboard</span>
+            <span className="xl:hidden">Dashboard</span>
+            <span className="hidden xl:inline">Inward Dashboard</span>
           </button>
           <button
             type="button"
@@ -134,8 +131,8 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
             }`}
           >
             <UploadCloud className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Bulk</span>
-            <span className="hidden sm:inline">Bulk Inward (.xlsx / .csv)</span>
+            <span className="xl:hidden">Bulk</span>
+            <span className="hidden xl:inline">Bulk Inward (.xlsx / .csv)</span>
           </button>
           <button
             type="button"
@@ -147,8 +144,8 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
             }`}
           >
             <Bike className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Single-Unit</span>
-            <span className="hidden sm:inline">Single-Unit Entry</span>
+            <span className="xl:hidden">Single-Unit</span>
+            <span className="hidden xl:inline">Single-Unit Entry</span>
           </button>
         </div>
       </div>
@@ -167,7 +164,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
               <span>Receiving Branch &amp; Invoice Configuration</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start">
               <CustomDropdown
                 label="Receiving Branch"
                 value={branchId}
@@ -233,6 +230,12 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
             isProcessing={isProcessing}
             onSubmit={commitSingleInward}
           />
+        </div>
+      )}
+      </div>
+      {isLoadingRecords && (
+        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
+          <CircleSegmentLoader fillContainer label="Loading..." />
         </div>
       )}
     </div>

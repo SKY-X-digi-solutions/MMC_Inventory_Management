@@ -32,11 +32,15 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   const endItem = totalItems && totalItems > 0 ? Math.min(safePage * pageSize, totalItems) : 0;
 
   return (
-    <div className="p-3 sm:px-5 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs">
-      <div className="flex flex-wrap items-center gap-2 text-slate-500">
+    <div
+      role="navigation"
+      aria-label="Table pagination"
+      className="min-h-14 px-3 py-2.5 sm:px-5 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs"
+    >
+      <div className="flex flex-wrap items-center gap-2 text-slate-600">
         {typeof totalItems === "number" && (
           <>
-            <span className="text-xs text-slate-600 tabular-nums">
+            <span className="text-xs text-slate-600 tabular-nums font-medium">
               Showing <strong className="text-slate-900">{startItem}</strong> to{" "}
               <strong className="text-slate-900">{endItem}</strong> of{" "}
               <strong className="text-slate-900">{totalItems}</strong> {itemLabel}
@@ -66,7 +70,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           type="button"
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
           disabled={safePage <= 1}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
+          className="flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:border-blue-300 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
           title="Previous Page"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
@@ -84,10 +88,11 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
                 key={pg}
                 type="button"
                 onClick={() => onPageChange(pg)}
-                className={`w-7 h-7 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                aria-current={safePage === pg ? "page" : undefined}
+                className={`w-8 h-8 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                   safePage === pg
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+                    ? "bg-blue-600 text-white ring-2 ring-blue-100 shadow-md"
+                    : "bg-white border border-slate-300 text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                 }`}
               >
                 {pg}
@@ -108,7 +113,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
           disabled={safePage >= totalPages}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
+          className="flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:border-blue-300 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs shadow-2xs"
           title="Next Page"
         >
           <span>Next</span>

@@ -219,7 +219,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
     <div className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950/75 backdrop-blur-xs flex items-start justify-center p-3 sm:p-5 md:p-6 animate-in fade-in duration-200">
       
       {/* Modal Container */}
-      <div className="relative w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col font-sans my-4 sm:my-6 overflow-hidden">
+      <div className="ipad-detail-surface relative w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col font-sans my-4 sm:my-6 overflow-hidden">
         
         {/* Top Sticky Control Bar (Hidden during Print) */}
         <div className="sticky top-0 z-30 flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white border-b border-slate-800 print:hidden shrink-0">

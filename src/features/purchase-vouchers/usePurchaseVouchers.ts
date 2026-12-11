@@ -51,7 +51,7 @@ export function usePurchaseVouchers(
     } catch (err: unknown) {
       setDbError(err instanceof Error ? err.message : "Failed to load vouchers");
     } finally {
-      setIsLoading(false);
+      window.setTimeout(() => setIsLoading(false), 180);
     }
   }, [selectedBranch]);
 
@@ -64,7 +64,7 @@ export function usePurchaseVouchers(
       (list) => {
         voucherCache.set(selectedBranch, list);
         setVouchers(list);
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       },
       (err) => {
         setDbError(err.message || "Live vouchers sync failed");

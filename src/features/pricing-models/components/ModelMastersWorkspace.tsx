@@ -99,8 +99,15 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
   }, [activeDetail, vehicles]);
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+    <div className="relative space-y-4" aria-busy={isLoading}>
+      <div
+        className={
+          isLoading
+            ? "workspace-loading-content space-y-4 pointer-events-none select-none"
+            : "space-y-4"
+        }
+      >
+      <div className="dashboard-page-header bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
         <div className="min-w-0 w-full xl:w-auto">
           <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
             <span className="sm:hidden">Yamaha Model Masters</span>
@@ -108,7 +115,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
           </h1>
         </div>
 
-        <div className={HEADER_ACTION_GROUP}>
+        <div data-dashboard-actions className={HEADER_ACTION_GROUP}>
           <button
             type="button"
             onClick={() => void seedCatalog()}
@@ -172,11 +179,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 text-center">
-          <CircleSegmentLoader compact label="Loading..." />
-        </div>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">
           No models found in Firestore ({databaseId}). Click <strong>Seed Yamaha Defaults</strong> to load the standard catalog.
         </div>
@@ -356,6 +359,13 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
           onClose={() => setIsModalOpen(false)}
           onSave={saveModel}
         />
+      )}
+      </div>
+
+      {isLoading && (
+        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
+          <CircleSegmentLoader fillContainer label="Loading..." />
+        </div>
       )}
     </div>
   );

@@ -179,9 +179,10 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       {/* Floating Popover List with Live Field Filtration */}
       {isOpen && (
         <div
+          style={{ width: "calc(100vw - 32px)", maxWidth: "180px", minWidth: 0 }}
           className={`absolute ${menuAlign === "right" ? "right-0" : "left-0"} top-full mt-1 z-50 ${
-            searchable ? "min-w-[220px] w-full sm:w-max" : "min-w-full w-max"
-          } max-w-[min(320px,calc(100vw-2rem))] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100`}
+            searchable ? "w-[280px]" : "w-[280px]"
+          } max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100`}
         >
           {searchable && (
             <div className="p-1.5 border-b border-slate-100 bg-slate-50/70">
@@ -220,7 +221,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
             </div>
           )}
 
-          <div className="p-1 space-y-0.5 max-h-56 overflow-y-auto">
+          <div className="p-1 space-y-0 max-h-56 overflow-y-auto overflow-x-hidden w-full">
             {matchedOptions.length === 0 ? (
               <div className="px-3 py-2 text-xs text-slate-400 font-medium text-center">
                 No matching options found
@@ -233,21 +234,21 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                     key={`${opt.value}-${idx}`}
                     type="button"
                     onClick={() => handleSelectOption(opt)}
-                    className={`w-full flex items-center px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-left ${
+                    className={`w-full h-9 flex items-center px-3 rounded-none text-xs font-bold transition-all cursor-pointer text-left whitespace-nowrap ${
                       isSelected
                         ? "bg-blue-50 text-blue-700"
                         : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                     }`}
                   >
-                    <div className="flex items-center gap-2 truncate pr-2 flex-1">
+                    <div className="flex h-full items-center gap-2 pr-2 w-full whitespace-nowrap">
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           isSelected ? "bg-blue-600" : "bg-slate-300"
                         }`}
                       />
-                      <span className="truncate">{opt.label}</span>
+                      <span className="whitespace-nowrap overflow-visible">{opt.label}</span>
                       {opt.subLabel && (
-                        <span className="text-[10px] text-slate-400 font-normal truncate">
+                        <span className="text-[10px] text-slate-400 font-normal whitespace-nowrap">
                           ({opt.subLabel})
                         </span>
                       )}
@@ -267,21 +268,21 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                       key={`pinned-${opt.value}-${idx}`}
                       type="button"
                       onClick={() => handleSelectOption(opt)}
-                      className={`w-full flex items-center px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-left ${
+                      className={`w-full h-9 flex items-center px-3 rounded-none text-xs font-bold transition-all cursor-pointer text-left whitespace-nowrap ${
                         isSelected
                           ? "bg-blue-50 text-blue-700"
                           : "text-blue-700 hover:bg-blue-50/70"
                       }`}
                     >
-                      <div className="flex items-center gap-2 truncate pr-2">
+                      <div className="flex h-full w-full items-center gap-2 pr-2 whitespace-nowrap">
                         <span
                           className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                             isSelected ? "bg-blue-600" : "bg-blue-400"
                           }`}
                         />
-                        <span className="truncate">{opt.label}</span>
+                        <span className="whitespace-nowrap">{opt.label}</span>
                         {opt.subLabel && (
-                          <span className="text-[10px] text-blue-400 font-normal truncate">
+                          <span className="text-[10px] text-blue-400 font-normal whitespace-nowrap">
                             ({opt.subLabel})
                           </span>
                         )}

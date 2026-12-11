@@ -112,7 +112,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
         />
       </button>
       <div className={`space-y-3 ${isMobileOpen ? "block" : "hidden sm:block"}`}>
-      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 items-start">
+      <div className="ipad-vehicle-model-tax-grid grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 items-start">
         <div className="sm:col-span-2">
           <CustomDropdown
             label="Yamaha Model"

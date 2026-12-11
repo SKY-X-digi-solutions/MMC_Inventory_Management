@@ -9,7 +9,6 @@ import {
   Layers,
   UploadCloud,
 } from "lucide-react";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { normalizeToIsoDate } from "@/shared/utils/date";
@@ -172,7 +171,7 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
   return (
     <div className="space-y-4">
       {/* Combined KPI Summary Strip */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
+      <div className="ipad-inward-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={() => setModeFilter("ALL")}
@@ -337,8 +336,8 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
           </span>
         </div>
 
-        <div className="w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          <table className="w-full text-left text-xs sm:text-[13px] border-collapse">
+        <div className="ipad-horizontal-table w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <table className="w-full md:min-w-[980px] text-left text-xs sm:text-[13px] border-collapse">
             <thead className="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold text-slate-600">
               <tr>
                 <th className="py-3 px-3 text-center w-12">S.No</th>
@@ -348,17 +347,11 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
                 <th className="py-3 px-3">Branch / Plant</th>
                 <th className="py-3 px-3">Models &amp; Qty</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">Net Total (₹)</th>
-                <th className="py-3 px-3 text-center w-24">Action</th>
+                <th className="sticky right-0 z-10 bg-slate-50/90 py-3 px-3 text-center w-24">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={8} className="py-4 text-center">
-                    <CircleSegmentLoader compact label="Loading..." />
-                  </td>
-                </tr>
-              ) : paginated.length === 0 ? (
+              {paginated.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-slate-400">
                     <div>No matching Bulk Inward or Single-Unit entries found.</div>
@@ -421,7 +414,7 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
                       <td className="py-3.5 px-3 text-right font-semibold text-emerald-700 whitespace-nowrap">
                         ₹{formatInr(rec.grandTotal)}
                       </td>
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td className="sticky right-0 z-10 bg-white py-3.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => onViewVoucher(rec)}

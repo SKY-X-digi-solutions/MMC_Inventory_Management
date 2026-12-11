@@ -500,7 +500,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ref={asideRef}
         aria-label="Primary sidebar"
         style={{ width: isCollapsed ? 74 : sidebarWidth }}
-        className={`relative hidden lg:flex flex-col h-dvh shrink-0 bg-white text-slate-800 border-r border-slate-200/90 select-none overflow-hidden ${
+        className={`ipad-sidebar relative hidden md:flex flex-col h-dvh shrink-0 bg-white text-slate-800 border-r border-slate-200/90 select-none overflow-hidden ${
           isResizing ? "transition-none" : "transition-[width] duration-200 ease-out motion-reduce:transition-none"
         }`}
       >
@@ -631,7 +631,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         id="mobile-sidebar-drawer"
         inert={!isMobileOpen || undefined}
         aria-hidden={!isMobileOpen}
-        className={`fixed inset-0 z-[60] lg:hidden ${
+        className={`fixed inset-0 z-[60] md:hidden ${
           isMobileOpen ? "visible" : "invisible pointer-events-none"
         }`}
       >
@@ -696,7 +696,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           id="sidebar-floating-tooltip"
           role="tooltip"
           style={{ top: tooltip.top, left: tooltip.left }}
-          className="fixed z-[70] pointer-events-none hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-xl whitespace-nowrap"
+          className="fixed z-[70] pointer-events-none hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-xl whitespace-nowrap"
         >
           <span
             aria-hidden="true"

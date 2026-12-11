@@ -10,6 +10,7 @@ import { SprintTransferRecord } from "./transfers.schema";
 export type TransferSearchField = "DATE" | "ENGINE_NO" | "CHASSIS_NO" | "MODEL_CODE";
 export type TransferTypeFilter = "ALL" | "BRANCH_LOCAL" | "DEALER" | "REMOTE";
 export type TransferDateFilter = "ALL" | "CUSTOM";
+export type TransferStatusFilter = "ALL" | "IN_TRANSIT" | "COMPLETED";
 
 function getTransferDestinationLabel(t: SprintTransferRecord): string {
   return t.transferType === "BRANCH_TO_BRANCH"
@@ -27,6 +28,7 @@ export function useTransferFilters(records: SprintTransferRecord[]) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFields, setSearchFields] = useState<TransferSearchField[]>([]);
   const [typeFilter, setTypeFilter] = useState<TransferTypeFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<TransferStatusFilter>("ALL");
   const [destinationFilter, setDestinationFilter] = useState<string>("ALL");
   const [dateFilter, setDateFilter] = useState<TransferDateFilter>("ALL");
   const [dateFrom, setDateFrom] = useState("");
@@ -70,6 +72,7 @@ export function useTransferFilters(records: SprintTransferRecord[]) {
         return false;
       }
       if (typeFilter === "REMOTE" && !t.isRemoteTarget) return false;
+      if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
 
       const destLabel = getTransferDestinationLabel(t);
       if (
@@ -136,6 +139,7 @@ export function useTransferFilters(records: SprintTransferRecord[]) {
   }, [
     records,
     typeFilter,
+    statusFilter,
     destinationFilter,
     dateFilter,
     dateFrom,
@@ -146,6 +150,7 @@ export function useTransferFilters(records: SprintTransferRecord[]) {
 
   const isFiltered =
     typeFilter !== "ALL" ||
+    statusFilter !== "ALL" ||
     destinationFilter !== "ALL" ||
     dateFilter !== "ALL" ||
     searchFields.length > 0 ||
@@ -155,6 +160,7 @@ export function useTransferFilters(records: SprintTransferRecord[]) {
     setSearchQuery("");
     setSearchFields([]);
     setTypeFilter("ALL");
+    setStatusFilter("ALL");
     setDestinationFilter("ALL");
     setDateFilter("ALL");
     setDateFrom("");
@@ -171,6 +177,8 @@ export function useTransferFilters(records: SprintTransferRecord[]) {
     setSearchFields,
     typeFilter,
     setTypeFilter,
+    statusFilter,
+    setStatusFilter,
     destinationFilter,
     setDestinationFilter,
     dateFilter,

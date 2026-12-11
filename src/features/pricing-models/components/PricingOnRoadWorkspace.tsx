@@ -80,15 +80,22 @@ export const PricingOnRoadWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+    <div className="relative space-y-4" aria-busy={isLoading}>
+      <div
+        className={
+          isLoading
+            ? "workspace-loading-content space-y-4 pointer-events-none select-none"
+            : "space-y-4"
+        }
+      >
+      <div className="dashboard-page-header bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
         <div className="min-w-0 w-full xl:w-auto">
           <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
             Pricing &amp; On-Road Master
           </h1>
         </div>
 
-        <div className={HEADER_ACTION_GROUP}>
+        <div data-dashboard-actions className={HEADER_ACTION_GROUP}>
           <button
             type="button"
             onClick={() => void seedCatalog()}
@@ -210,13 +217,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="py-4 text-center">
-                    <CircleSegmentLoader compact label="Loading..." />
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
+              {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-slate-500">
                     No pricing models found in Firestore ({databaseId}). Click{" "}
@@ -292,6 +293,13 @@ export const PricingOnRoadWorkspace: React.FC = () => {
           onClose={() => setIsModalOpen(false)}
           onSave={saveModel}
         />
+      )}
+      </div>
+
+      {isLoading && (
+        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
+          <CircleSegmentLoader fillContainer label="Loading..." />
+        </div>
       )}
     </div>
   );

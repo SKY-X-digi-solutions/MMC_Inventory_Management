@@ -4,11 +4,9 @@ import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRightLeft,
-  CircleDollarSign,
   CheckCircle2,
   Clock3,
-  FileSpreadsheet,
-  FileText,
+  IndianRupee,
   Layers3,
   Plus,
   Send,
@@ -19,6 +17,7 @@ import { getInwardReceivingBranches } from "@/core/config";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
+import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { formatInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
@@ -78,6 +77,8 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
     setSearchFields,
     typeFilter,
     setTypeFilter,
+    statusFilter,
+    setStatusFilter,
     destinationFilter,
     setDestinationFilter,
     dateFilter,
@@ -93,6 +94,9 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   const [isCreating, setIsCreating] = useState(Boolean(preSelectedVehicle));
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
+  const [activeCard, setActiveCard] = useState<
+    "ALL" | "READY" | "IN_TRANSIT" | "COMPLETED"
+  >("ALL");
 
   useEffect(() => {
     setCurrentPage(1);
@@ -105,12 +109,37 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
     dateFrom,
     dateTo,
     selectedBranch,
+    statusFilter,
   ]);
 
-  const totalItems = filteredTransfers.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const cardFilteredTransfers = filteredTransfers;
+  const cardTotalPages = Math.max(1, Math.ceil(cardFilteredTransfers.length / pageSize));
+  const totalItems = cardFilteredTransfers.length;
+  const totalPages = cardTotalPages;
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
-  const paginated = filteredTransfers.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const paginated = cardFilteredTransfers.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const applyCardFilter = (
+    card: "ALL" | "READY" | "IN_TRANSIT" | "COMPLETED"
+  ) => {
+    setSearchQuery("");
+    setSearchFields([]);
+    setDestinationFilter("ALL");
+    setDateFilter("ALL");
+    setDateFrom("");
+    setDateTo("");
+    setTypeFilter("ALL");
+    setCurrentPage(1);
+    setActiveCard(card);
+
+    if (card === "IN_TRANSIT" || card === "COMPLETED") {
+      setStatusFilter(card);
+    } else if (card === "READY") {
+      setStatusFilter("COMPLETED");
+    } else {
+      setStatusFilter("ALL");
+    }
+  };
 
   const defaultSourceBranchId = getInwardReceivingBranches()[0]?.branchId || "BR001";
   const sourceBranchId =
@@ -129,6 +158,32 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
     (showChassisCol ? 1 : 0) +
     (showEngineCol ? 1 : 0) +
     (showModelCol ? 1 : 0);
+  const mobileGridColumns = [
+    "170px",
+    ...(showDateCol ? ["120px"] : []),
+    ...(showChassisCol ? ["180px"] : []),
+    ...(showEngineCol ? ["180px"] : []),
+    ...(showModelCol ? ["300px"] : []),
+    "180px",
+    "260px",
+    "90px",
+    "130px",
+    "120px",
+    "100px",
+  ].join(" ");
+  const mobileTableMinWidth = [
+    170,
+    ...(showDateCol ? [120] : []),
+    ...(showChassisCol ? [180] : []),
+    ...(showEngineCol ? [180] : []),
+    ...(showModelCol ? [300] : []),
+    180,
+    260,
+    90,
+    130,
+    120,
+    100,
+  ].reduce((total, width) => total + width, 0);
 
   const renderDest = (t: SprintTransferRecord) =>
     t.transferType === "BRANCH_TO_BRANCH"
@@ -138,76 +193,67 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   if (activeChallan) {
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setActiveChallan(null)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
-            >
-              <ArrowLeft className="w-4 h-4 text-blue-600" />
-              <span>Back to Transfers</span>
-            </button>
-            <span className="text-sm font-bold font-mono bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg">
-              {activeChallan.challanNumber}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
+        <div className="flex flex-nowrap items-center justify-between gap-2 bg-white p-2 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <span className="whitespace-nowrap text-[10px] sm:text-sm font-bold font-mono bg-blue-50 text-blue-800 border border-blue-200 px-1.5 sm:px-2.5 py-1 rounded-lg">
+            {activeChallan.challanNumber}
+          </span>
+          <div className="challan-detail-actions ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+            <ExportDropdown
+              label="Report"
+              excelLabel="Excel (.xlsx)"
+              pdfLabel="Download Challan PDF"
+              onExportExcel={() => {
                 downloadTransferChallanExcel(activeChallan);
                 toast.success(`Downloaded ${activeChallan.challanNumber}.xlsx`);
               }}
-              className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.secondary}`}
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-              <span>Export Excel (.xlsx)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
+              onExportPdf={() =>
                 void downloadTransferChallanPdf(activeChallan).then(() =>
                   toast.success(`Downloaded ${activeChallan.challanNumber}.pdf`)
                 )
               }
-              className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
+            />
+            <button
+              type="button"
+              onClick={() => setActiveChallan(null)}
+              aria-label="Back to Transfers"
+              className={`flex shrink-0 items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-xl whitespace-nowrap sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm ${BUTTON_VARIANTS.primary}`}
             >
-              <FileText className="w-4 h-4" />
-              <span>Download Challan PDF</span>
+              <ArrowLeft className="w-4 h-4" />
+              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">Back to Transfers</span>
             </button>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <div><span className="text-slate-500 block">Route</span><strong className="text-slate-900">{activeChallan.fromBranchName} &rarr; {renderDest(activeChallan)}</strong></div>
-            <div><span className="text-slate-500 block">Dispatch Date</span><strong className="text-slate-900">{activeChallan.dispatchDate}</strong></div>
-            <div><span className="text-slate-500 block">Status</span><strong className="text-blue-700">{activeChallan.status}</strong></div>
-            <div><span className="text-slate-500 block">Total Wholesale</span><strong className="font-mono text-slate-900">₹{formatInr(activeChallan.wholesaleTotalAmount)}</strong></div>
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 space-y-3.5 sm:space-y-4">
+          <div className="grid grid-cols-1 gap-2 text-xs bg-slate-50 p-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-x-4 sm:gap-y-3 sm:p-4 rounded-xl border border-slate-200">
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2"><span className="text-slate-500 block mb-0.5">Route</span><strong className="block text-slate-900 leading-5">{activeChallan.fromBranchName} &rarr; {renderDest(activeChallan)}</strong></div>
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2"><span className="text-slate-500 block mb-0.5">Dispatch Date</span><strong className="block text-slate-900 leading-5">{activeChallan.dispatchDate}</strong></div>
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2"><span className="text-slate-500 block mb-0.5">Status</span><strong className="block text-blue-700 leading-5">{activeChallan.status}</strong></div>
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2"><span className="text-slate-500 block mb-0.5">Total Wholesale</span><strong className="block font-mono text-slate-900 leading-5">₹{formatInr(activeChallan.wholesaleTotalAmount)}</strong></div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs min-w-[650px]">
-              <thead className="bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
+          <div className="ipad-horizontal-table overflow-x-auto no-scrollbar border border-slate-200 rounded-xl">
+            <table className="ipad-challan-detail-table w-full table-fixed text-left text-xs min-w-[650px]">
+              <thead className="bg-slate-50 text-[9.5px] md:text-[10px] font-bold uppercase text-slate-500">
                 <tr>
-                  <th className="py-2.5 px-3">#</th>
-                  <th className="py-2.5 px-3">Chassis No (VIN)</th>
-                  <th className="py-2.5 px-3">Engine No</th>
-                  <th className="py-2.5 px-3">Model</th>
-                  <th className="py-2.5 px-3">Color</th>
-                  <th className="py-2.5 px-3 text-right">Wholesale Rate</th>
+                  <th className="ipad-challan-index-col w-12 py-2.5 px-3 text-center">#</th>
+                  <th className="ipad-challan-vin-col w-[24%] py-2.5 px-3 whitespace-nowrap">Chassis No (VIN)</th>
+                  <th className="ipad-challan-engine-col w-[18%] py-2.5 px-3 whitespace-nowrap">Engine No</th>
+                  <th className="ipad-challan-model-col w-[30%] py-2.5 px-3">Model</th>
+                  <th className="ipad-challan-color-col hidden md:table-cell w-[12%] py-2.5 px-3 whitespace-nowrap">Color</th>
+                  <th className="ipad-challan-rate-col hidden md:table-cell w-[16%] py-2.5 px-3 text-right">Wholesale Rate</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {activeChallan.items.map((it, idx) => (
                   <tr key={it.itemId}>
-                    <td className="py-2 px-3 text-slate-400">{idx + 1}</td>
-                    <td className="py-2 px-3 font-mono font-bold text-blue-900">{it.chassisNumber}</td>
-                    <td className="py-2 px-3 font-mono">{it.engineNumber}</td>
-                    <td className="py-2 px-3 font-semibold">{it.modelName} ({it.modelCode})</td>
-                    <td className="py-2 px-3">{it.colorName}</td>
-                    <td className="py-2 px-3 text-right font-mono font-bold">₹{formatInr(it.wholesaleRate)}</td>
+                    <td className="ipad-challan-index-col py-2.5 px-3 text-center text-slate-400">{idx + 1}</td>
+                    <td className="ipad-challan-vin-col py-2.5 px-3 font-mono text-[11px] md:text-xs font-bold text-blue-900 whitespace-nowrap align-middle">{it.chassisNumber}</td>
+                    <td className="ipad-challan-engine-col py-2.5 px-3 font-mono text-[11px] md:text-xs whitespace-nowrap align-middle">{it.engineNumber}</td>
+                    <td className="ipad-challan-model-col py-2.5 px-3 text-[11px] md:text-xs font-semibold leading-4 align-middle whitespace-nowrap">{it.modelName} ({it.modelCode})</td>
+                    <td className="ipad-challan-color-col hidden md:table-cell py-2.5 px-3 align-middle">{it.colorName}</td>
+                    <td className="ipad-challan-rate-col hidden md:table-cell py-2.5 px-3 text-right font-mono font-bold align-middle">₹{formatInr(it.wholesaleRate)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -219,13 +265,20 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200 shadow-xs">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+    <div className="relative space-y-4" aria-busy={isLoading}>
+      <div
+        className={
+          isLoading
+            ? "transfer-loading-content space-y-4 pointer-events-none select-none"
+            : "space-y-4"
+        }
+      >
+      <div className="ipad-transfer-header dashboard-page-header flex min-h-[72px] flex-col items-start gap-3 bg-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+        <h1 className="shrink-0 whitespace-nowrap text-base sm:text-xl lg:text-2xl font-bold text-slate-900 tracking-tight leading-tight">
           Stock Transfers &amp; Batch Dispatch
         </h1>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-dashboard-actions className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 lg:w-auto">
           <ExportDropdown
             disabled={filteredTransfers.length === 0}
             onExportExcel={() => {
@@ -241,7 +294,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setIsCreating((p) => !p)}
-            className={`flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium rounded-xl cursor-pointer ${BUTTON_VARIANTS.primary}`}
+            className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl cursor-pointer ${BUTTON_VARIANTS.primary}`}
           >
             {isCreating ? (
               <ArrowLeft className="w-4 h-4" />
@@ -259,55 +312,55 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="group bg-white p-4 rounded-2xl border border-slate-200 cursor-pointer transition-all duration-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md">
+      <div className="ipad-transfer-kpi-grid grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+        <button type="button" onClick={() => applyCardFilter("ALL")} aria-pressed={activeCard === "ALL"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md active:border-slate-500 active:bg-slate-100 active:shadow-md touch-manipulation ${activeCard === "ALL" ? "border-slate-500 ring-2 ring-slate-500/10" : "border-slate-200"}`}>
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold text-slate-500 uppercase">Total Challans</div>
-            <span className="p-2 rounded-lg bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-700 group-hover:text-white">
+            <span className="p-2 rounded-lg bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-700 group-hover:text-white group-active:bg-slate-700 group-active:text-white">
               <Layers3 className="w-4 h-4" />
             </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{stats.totalChallans}</div>
-        </div>
-        <div className="group bg-white p-4 rounded-2xl border border-indigo-200 cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:bg-indigo-50 hover:shadow-md">
+        </button>
+        <button type="button" onClick={() => applyCardFilter("READY")} aria-pressed={activeCard === "READY"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:bg-indigo-50 hover:shadow-md active:border-indigo-600 active:bg-indigo-100 active:shadow-md touch-manipulation ${activeCard === "READY" ? "border-indigo-500 ring-2 ring-indigo-500/15" : "border-indigo-200"}`}>
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold text-indigo-700 uppercase">Ready for Dispatch</div>
-            <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600 transition-colors group-hover:bg-indigo-600 group-hover:text-white">
+            <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600 transition-colors group-hover:bg-indigo-600 group-hover:text-white group-active:bg-indigo-600 group-active:text-white">
               <Send className="w-4 h-4" />
             </span>
           </div>
           <div className="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">
             {readyForDispatchUnits} units
           </div>
-        </div>
-        <div className="group bg-white p-4 rounded-2xl border border-amber-200 cursor-pointer transition-all duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-md">
+        </button>
+        <button type="button" onClick={() => applyCardFilter("IN_TRANSIT")} aria-pressed={activeCard === "IN_TRANSIT"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-md active:border-amber-600 active:bg-amber-100 active:shadow-md touch-manipulation ${activeCard === "IN_TRANSIT" ? "border-amber-500 ring-2 ring-amber-500/15" : "border-amber-200"}`}>
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold text-amber-700 uppercase">In Transit</div>
-            <span className="p-2 rounded-lg bg-amber-50 text-amber-600 transition-colors group-hover:bg-amber-500 group-hover:text-white">
+            <span className="p-2 rounded-lg bg-amber-50 text-amber-600 transition-colors group-hover:bg-amber-500 group-hover:text-white group-active:bg-amber-500 group-active:text-white">
               <Clock3 className="w-4 h-4" />
             </span>
           </div>
           <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
             {stats.lockedUnits} units
           </div>
-        </div>
-        <div className="group bg-white p-4 rounded-2xl border border-emerald-200 cursor-pointer transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md">
+        </button>
+        <button type="button" onClick={() => applyCardFilter("COMPLETED")} aria-pressed={activeCard === "COMPLETED"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md active:border-emerald-600 active:bg-emerald-100 active:shadow-md touch-manipulation ${activeCard === "COMPLETED" ? "border-emerald-500 ring-2 ring-emerald-500/15" : "border-emerald-200"}`}>
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold text-emerald-700 uppercase">Completed</div>
-            <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+            <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white group-active:bg-emerald-600 group-active:text-white">
               <CheckCircle2 className="w-4 h-4" />
             </span>
           </div>
           <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{stats.completedCount}</div>
-        </div>
+        </button>
         <div
-          className="group bg-white p-4 rounded-2xl border border-blue-200 cursor-pointer transition-all duration-200 hover:border-blue-500 hover:bg-blue-50 hover:shadow-md"
+          className="ipad-transfer-amount-card group min-h-[118px] text-left bg-white p-4 rounded-2xl border border-blue-200 cursor-default select-none transition-all duration-200 hover:border-blue-500 hover:bg-blue-50 hover:shadow-md"
           title={`Total Transfer Amount: ₹${formatInr(stats.totalTransferValue)}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold text-blue-700 uppercase">Transfer Amount</div>
-            <span className="p-2 rounded-lg bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-600 group-hover:text-white">
-              <CircleDollarSign className="w-4 h-4" />
+            <span className="ipad-transfer-amount-icon p-2 rounded-lg bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-600 group-hover:text-white">
+              <IndianRupee className="w-4 h-4" />
             </span>
           </div>
           <div className="text-lg sm:text-xl font-bold text-blue-700 mt-1 tabular-nums truncate">
@@ -345,7 +398,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
       )}
 
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs">
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3 rounded-t-3xl">
+        <div className="px-4 py-3.5 sm:px-5 border-b border-slate-100 flex items-center justify-between gap-3 rounded-t-3xl">
           <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
             <ArrowRightLeft className="w-4 h-4 text-blue-600" />
             <span>Transfer Register ({filteredTransfers.length})</span>
@@ -374,17 +427,17 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           onReset={resetFilters}
         />
 
-        <div className="overflow-x-auto">
+        <div className="hidden md:block ipad-horizontal-table overflow-x-auto">
           <table
-            className={`w-full text-left text-sm ${
+            className={`ipad-transfer-register-table w-full text-left text-sm ${
               totalCols > 8 ? "min-w-[1120px]" : "min-w-[820px]"
             }`}
           >
-            <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
+            <thead className="bg-slate-50/90 text-xs font-semibold text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Challan No</th>
                 {showDateCol && <th className="py-3 px-3 whitespace-nowrap">Date</th>}
-                <th className="py-3 px-3">Type</th>
+                <th className="ipad-transfer-type-column py-3 px-3">Type</th>
                 <th className="py-3 px-4">Route (From &rarr; To)</th>
                 {showChassisCol && (
                   <th className="py-3 px-3 whitespace-nowrap">Chassis No (VIN)</th>
@@ -393,22 +446,16 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
                   <th className="py-3 px-3 whitespace-nowrap">Engine No</th>
                 )}
                 {showModelCol && (
-                  <th className="py-3 px-3 whitespace-nowrap">Model / Code</th>
+                  <th className="ipad-transfer-model-column py-3 px-3 whitespace-nowrap">Model / Code</th>
                 )}
                 <th className="py-3 px-3 text-center">Units</th>
                 <th className="py-3 px-3 text-right">Value</th>
                 <th className="py-3 px-3 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="sticky right-0 z-10 bg-slate-50/90 py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={totalCols} className="py-8 text-center text-slate-400">
-                    Loading live transfers from Firestore...
-                  </td>
-                </tr>
-              ) : paginated.length === 0 ? (
+              {paginated.length === 0 ? (
                 <tr>
                   <td colSpan={totalCols} className="py-8 text-center text-slate-400 space-y-2">
                     <div>
@@ -451,7 +498,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
                   const primaryModel = uniqueModels[0];
 
                   return (
-                    <tr key={t.transferId} className="hover:bg-slate-50/70">
+                    <tr key={t.transferId} className="hover:bg-blue-50/40 even:bg-slate-50/20 transition-colors">
                       <td className="py-3 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">
                         {t.challanNumber}
                       </td>
@@ -460,7 +507,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
                           {t.dispatchDate}
                         </td>
                       )}
-                      <td className="py-3 px-3 whitespace-nowrap">
+                      <td className="ipad-transfer-type-column py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold ${
                             t.isRemoteTarget
@@ -496,15 +543,17 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
                       )}
                       {showModelCol && (
                         <td
-                          className="py-3 px-3 text-xs"
+                          className="ipad-transfer-model-column py-3 px-3 text-xs whitespace-nowrap"
                           title={uniqueModels.map((m) => `${m.name} (${m.code})`).join(", ")}
                         >
                           {primaryModel ? (
-                            <div>
-                              <div className="font-semibold text-slate-900">{primaryModel.name}</div>
-                              <div className="text-[11px] font-mono text-slate-500">
-                                {primaryModel.code}
-                              </div>
+                            <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+                              <span className="font-semibold text-slate-900">
+                                {primaryModel.name}
+                              </span>
+                              <span className="text-[11px] font-mono text-slate-500">
+                                ({primaryModel.code})
+                              </span>
                             </div>
                           ) : (
                             "—"
@@ -531,7 +580,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
                         {t.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="sticky right-0 z-10 bg-white py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -550,10 +599,137 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           </table>
         </div>
 
+        <div className="md:hidden overflow-x-auto no-scrollbar bg-white">
+          <div style={{ minWidth: `${mobileTableMinWidth}px` }}>
+            <div
+              className="grid h-[44px] items-stretch border-b border-slate-200 bg-slate-50/90 text-[12px] font-semibold text-slate-600"
+              style={{ gridTemplateColumns: mobileGridColumns }}
+            >
+              <div className="flex h-full items-center border-r border-slate-200 px-4">Challan No</div>
+              {showDateCol && (
+                <div className="flex h-full items-center border-r border-slate-200 px-4">Date</div>
+              )}
+              {showChassisCol && (
+                <div className="flex h-full items-center border-r border-slate-200 px-4 whitespace-nowrap">Chassis No (VIN)</div>
+              )}
+              {showEngineCol && (
+                <div className="flex h-full items-center border-r border-slate-200 px-4 whitespace-nowrap">Engine No</div>
+              )}
+              {showModelCol && (
+                <div className="flex h-full items-center border-r border-slate-200 px-4 whitespace-nowrap">Model / Code</div>
+              )}
+              <div className="flex h-full items-center border-r border-slate-200 px-4">Type</div>
+              <div className="flex h-full items-center border-r border-slate-200 px-4 whitespace-nowrap">Route (From → To)</div>
+              <div className="flex h-full items-center justify-center border-r border-slate-200 px-4">Units</div>
+              <div className="flex h-full items-center justify-end border-r border-slate-200 px-4">Value</div>
+              <div className="flex h-full items-center justify-center border-r border-slate-200 px-4">Status</div>
+              <div className="flex h-full items-center justify-end px-4">Action</div>
+            </div>
+
+            {paginated.length === 0 ? (
+              <div className="px-4 py-8 text-center text-xs text-slate-500">
+                {allTransfersCount === 0
+                  ? "No transfers recorded yet."
+                  : "No transfers match the active filters."}
+              </div>
+            ) : (
+              paginated.map((transfer) => (
+                <div
+                  key={transfer.transferId}
+                  className="grid h-[52px] items-stretch border-b border-slate-100 text-[13px]"
+                  style={{ gridTemplateColumns: mobileGridColumns }}
+                >
+                  <div className="flex h-full items-center border-r border-slate-100 px-4 font-mono text-sm font-bold text-blue-700 whitespace-nowrap">
+                    {transfer.challanNumber}
+                  </div>
+                  {showDateCol && (
+                    <div className="flex h-full items-center border-r border-slate-100 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
+                      {transfer.dispatchDate || "—"}
+                    </div>
+                  )}
+                  {showChassisCol && (
+                    <div
+                      className="flex h-full items-center border-r border-slate-100 px-4 font-mono text-xs font-bold text-blue-900 whitespace-nowrap"
+                      title={transfer.items.map((item) => item.chassisNumber).filter(Boolean).join(", ")}
+                    >
+                      {transfer.items[0]?.chassisNumber || "—"}
+                    </div>
+                  )}
+                  {showEngineCol && (
+                    <div
+                      className="flex h-full items-center border-r border-slate-100 px-4 font-mono text-xs text-slate-800 whitespace-nowrap"
+                      title={transfer.items.map((item) => item.engineNumber).filter(Boolean).join(", ")}
+                    >
+                      {transfer.items[0]?.engineNumber || "—"}
+                    </div>
+                  )}
+                  {showModelCol && (
+                    <div
+                      className="flex h-full min-w-0 items-center border-r border-slate-100 px-4 text-xs"
+                      title={transfer.items.map((item) => `${item.modelName} (${item.modelCode})`).join(", ")}
+                    >
+                      <span className="min-w-0 truncate whitespace-nowrap">
+                        {transfer.items[0]
+                          ? `${formatShortModelLabel(transfer.items[0].modelName)} (${transfer.items[0].modelCode})`
+                          : "—"}
+                      </span>
+                    </div>
+                  )}
+                  <div
+                    className="flex h-full min-w-0 items-center border-r border-slate-100 px-4 font-semibold text-slate-700"
+                    title={getTransferTypeLabel(transfer)}
+                  >
+                    <span className="min-w-0 truncate whitespace-nowrap">
+                      {getTransferTypeLabel(transfer)}
+                    </span>
+                  </div>
+                  <div className="flex h-full items-center border-r border-slate-100 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                    {transfer.fromBranchName} <span className="text-blue-500">→</span>{" "}
+                    {renderDest(transfer)}
+                  </div>
+                  <div className="flex h-full items-center justify-center border-r border-slate-100 px-4 font-bold tabular-nums text-slate-900">
+                    {transfer.totalQuantity}
+                  </div>
+                  <div className="flex h-full items-center justify-end border-r border-slate-100 px-4 font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
+                    ₹{formatInr(transfer.wholesaleTotalAmount)}
+                  </div>
+                  <div className="flex h-full items-center justify-center border-r border-slate-100 px-4">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${
+                        transfer.status === "IN_TRANSIT"
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-emerald-100 text-emerald-800"
+                      }`}
+                    >
+                      {transfer.status === "IN_TRANSIT" ? (
+                        <Truck className="h-3 w-3" />
+                      ) : (
+                        <CheckCircle2 className="h-3 w-3" />
+                      )}
+                      {transfer.status}
+                    </span>
+                  </div>
+                  <div className="flex h-full items-center justify-end px-4">
+                    <button
+                      type="button"
+                      onClick={() => setActiveChallan(transfer)}
+                      className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 whitespace-nowrap"
+                    >
+                      Challan
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
         <PaginationBar
           currentPage={safePage}
           totalPages={totalPages}
           pageSize={pageSize}
+          totalItems={filteredTransfers.length}
+          itemLabel="challans"
           onPageChange={setCurrentPage}
           onPageSizeChange={(size) => {
             setPageSize(size);
@@ -561,6 +737,13 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           }}
         />
       </div>
+      </div>
+
+      {isLoading && (
+        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
+          <CircleSegmentLoader fillContainer label="Loading..." />
+        </div>
+      )}
     </div>
   );
 };

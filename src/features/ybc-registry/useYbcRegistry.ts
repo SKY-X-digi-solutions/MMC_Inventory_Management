@@ -8,8 +8,12 @@ import { YbcRegistryRepo } from "./ybcRegistry.repo";
 import { SubDealerInput, SubDealerRecord } from "./ybcRegistry.schema";
 import { buildSubDealerRecord } from "./ybcRegistry.service";
 
+const ybcDealerCache = new Map<string, SubDealerRecord[]>();
+
 export function useYbcRegistry(selectedBranch: string = "ALL", enabled: boolean = true) {
-  const [dealers, setDealers] = useState<SubDealerRecord[]>([]);
+  const [dealers, setDealers] = useState<SubDealerRecord[]>(
+    () => ybcDealerCache.get(selectedBranch) ?? []
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -20,11 +24,12 @@ export function useYbcRegistry(selectedBranch: string = "ALL", enabled: boolean 
     setDbError(null);
     try {
       const rows = await YbcRegistryRepo.listSubDealers(selectedBranch);
+      ybcDealerCache.set(selectedBranch, rows);
       setDealers(rows);
     } catch (err: unknown) {
       setDbError(err instanceof Error ? err.message : "Failed to load YBC sub-dealers");
     } finally {
-      setIsLoading(false);
+      window.setTimeout(() => setIsLoading(false), 180);
     }
   }, [selectedBranch, enabled]);
 
@@ -36,12 +41,13 @@ export function useYbcRegistry(selectedBranch: string = "ALL", enabled: boolean 
     const unsubscribe = YbcRegistryRepo.subscribeSubDealers(
       selectedBranch,
       (rows) => {
+        ybcDealerCache.set(selectedBranch, rows);
         setDealers(rows);
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       },
       (err) => {
         setDbError(err.message || "Live subDealers sync failed");
-        setIsLoading(false);
+        window.setTimeout(() => setIsLoading(false), 180);
       }
     );
 

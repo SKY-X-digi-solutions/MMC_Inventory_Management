@@ -21,8 +21,10 @@ const MONTH_NAMES = [
 
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-const POPUP_WIDTH = 276;
-const POPUP_ESTIMATED_HEIGHT = 324;
+const POPUP_WIDTH = 248;
+const POPUP_ESTIMATED_HEIGHT = 300;
+const COMPACT_POPUP_WIDTH = 220;
+const COMPACT_POPUP_ESTIMATED_HEIGHT = 270;
 const VIEWPORT_MARGIN = 12;
 
 export interface ParsedIsoDate {
@@ -122,6 +124,7 @@ interface CustomDatePickerProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  compact?: boolean;
 }
 
 export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
@@ -133,6 +136,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   placeholder = "DD-MM-YYYY",
   disabled = false,
   className = "",
+  compact = false,
 }) => {
   const generatedId = useId();
   const triggerId = id || `date-picker-${generatedId}`;
@@ -182,8 +186,13 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     if (!triggerEl) return;
     const rect = triggerEl.getBoundingClientRect();
     const maxAllowedWidth = Math.max(220, window.innerWidth - VIEWPORT_MARGIN * 2);
-    const popupHeight = popupRef.current?.offsetHeight || POPUP_ESTIMATED_HEIGHT;
-    const popupWidth = Math.min(popupRef.current?.offsetWidth || POPUP_WIDTH, maxAllowedWidth);
+    const popupHeight =
+      popupRef.current?.offsetHeight ||
+      (compact ? COMPACT_POPUP_ESTIMATED_HEIGHT : POPUP_ESTIMATED_HEIGHT);
+    const popupWidth = Math.min(
+      popupRef.current?.offsetWidth || (compact ? COMPACT_POPUP_WIDTH : POPUP_WIDTH),
+      maxAllowedWidth
+    );
 
     let left = rect.left;
     if (left + popupWidth > window.innerWidth - VIEWPORT_MARGIN) {
@@ -194,17 +203,14 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
       Math.min(left, window.innerWidth - popupWidth - VIEWPORT_MARGIN)
     );
 
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
     let top = rect.bottom + 6;
-    if (spaceBelow < popupHeight + VIEWPORT_MARGIN && spaceAbove > spaceBelow) {
-      top = Math.max(VIEWPORT_MARGIN, rect.top - popupHeight - 6);
-    } else if (top + popupHeight > window.innerHeight - VIEWPORT_MARGIN) {
-      top = Math.max(VIEWPORT_MARGIN, window.innerHeight - popupHeight - VIEWPORT_MARGIN);
+    const maxTop = window.innerHeight - popupHeight - VIEWPORT_MARGIN;
+    if (top + popupHeight > window.innerHeight - VIEWPORT_MARGIN) {
+      top = Math.max(VIEWPORT_MARGIN, maxTop);
     }
 
     setPopupCoords({ top, left });
-  }, []);
+  }, [compact]);
 
   const openPicker = useCallback(() => {
     if (disabled) return;
@@ -481,7 +487,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
         aria-controls={isOpen ? dialogId : undefined}
         aria-invalid={Boolean(validationError) || undefined}
         aria-describedby={validationError ? errorId : undefined}
-        className={`w-full h-10 px-3 bg-white rounded-xl text-sm flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 focus-visible:border-blue-600 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+        className={`w-full ${compact ? "h-8 px-2 text-xs rounded-lg" : "h-10 px-3 text-sm rounded-xl"} bg-white flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 focus-visible:border-blue-600 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
           validationError
             ? "border-rose-400 ring-2 ring-rose-500/15"
             : isOpen
@@ -499,7 +505,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
 
         <span
           aria-hidden="true"
-          className={`flex items-center justify-center h-6 w-6 rounded-lg shrink-0 transition-colors ${
+          className={`flex items-center justify-center ${compact ? "h-5 w-5 rounded-md" : "h-6 w-6 rounded-lg"} shrink-0 transition-colors ${
             isOpen
               ? "bg-blue-50 text-blue-600"
               : "text-blue-600"
@@ -527,10 +533,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             style={{
               top: popupCoords.top,
               left: popupCoords.left,
-              width: POPUP_WIDTH,
+              width: compact ? COMPACT_POPUP_WIDTH : POPUP_WIDTH,
               maxWidth: "calc(100vw - 24px)",
             }}
-            className="fixed z-[90] bg-white rounded-xl border border-slate-200 shadow-xl p-3 space-y-2.5 font-sans select-none animate-scaleUp motion-reduce:animate-none"
+            className={`fixed z-[90] bg-white rounded-xl border border-slate-200 shadow-xl font-sans select-none animate-scaleUp motion-reduce:animate-none ${
+              compact ? "p-2 space-y-1.5" : "p-2.5 space-y-2"
+            }`}
           >
             {/* Month / Year Header & Navigation */}
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
@@ -538,14 +546,16 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 type="button"
                 onClick={() => navigateMonth(-1)}
                 aria-label="Previous month"
-                className="flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
+                className={`flex items-center justify-center ${compact ? "h-6 w-6 rounded-md" : "h-7 w-7 rounded-lg"} border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer`}
               >
                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
               <div
                 aria-live="polite"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 text-center"
+                className={`inline-flex items-center gap-1.5 ${
+                  compact ? "text-xs" : "text-sm"
+                } font-semibold text-slate-900 text-center`}
               >
                 <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
                 <span>{monthYearLabel}</span>
@@ -555,18 +565,20 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 type="button"
                 onClick={() => navigateMonth(1)}
                 aria-label="Next month"
-                className="flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
+                className={`flex items-center justify-center ${compact ? "h-6 w-6 rounded-md" : "h-7 w-7 rounded-lg"} border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer`}
               >
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
 
             {/* Weekday Column Headings */}
-            <div className="grid grid-cols-7 gap-1" role="row">
+            <div className="grid grid-cols-7 gap-0.5" role="row">
               {WEEKDAY_LABELS.map((dayName) => (
                 <div
                   key={dayName}
-                  className="h-6 flex items-center justify-center text-xs font-semibold text-slate-500"
+                  className={`${
+                    compact ? "h-4 text-[10px]" : "h-5 text-[11px]"
+                  } flex items-center justify-center font-semibold text-slate-500`}
                 >
                   {dayName}
                 </div>
@@ -574,7 +586,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             </div>
 
             {/* 6x7 Calendar Day Grid */}
-            <div className="grid grid-cols-7 gap-1" role="grid" aria-label={monthYearLabel}>
+            <div className="grid grid-cols-7 gap-0.5" role="grid" aria-label={monthYearLabel}>
               {calendarCells.map((cell) => {
                 const isSelected = normalizedSelectedIso === cell.iso;
                 const isToday = todayIso === cell.iso;
@@ -592,7 +604,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     aria-current={isToday ? "date" : undefined}
                     onClick={() => handleSelectIso(cell.iso, false)}
                     onKeyDown={(e) => handleDayKeyDown(e, cell.iso)}
-                    className={`h-8 w-8 mx-auto rounded-lg text-xs tabular-nums flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 ${
+                    className={`${compact ? "h-6 w-6 text-[10px] rounded-md" : "h-7 w-7 text-[11px] rounded-lg"} mx-auto tabular-nums flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 ${
                       isSelected
                         ? "bg-blue-600 text-white font-semibold shadow-xs hover:bg-blue-700"
                         : isToday

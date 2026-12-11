@@ -10,12 +10,9 @@ import { ExportService } from "@/services/export.service";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService } from "@/services/auth.service";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
-import dynamic from "next/dynamic";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { RefreshLoadingOverlay } from "@/shared/ui/RefreshLoadingOverlay";
 import {
-  PURCHASE_VOUCHER_MOBILE_SOURCES,
-  RefreshLoadingSource,
   STOCK_YARD_DETAILS_MOBILE_SOURCES,
   STOCK_YARD_FULL_MOBILE_SOURCES,
 } from "@/shared/ui/refreshLoadingSources";
@@ -26,92 +23,17 @@ import { Header } from "@/components/layout/Header";
 import { OneHourAutoLogout } from "@/core/auth/OneHourAutoLogout";
 import { useBranchStock } from "@/features/branch-stock";
 import { VehicleDetailDrawer } from "@/components/inventory/VehicleDetailDrawer";
+import { StockYardView } from "@/components/inventory/StockYardView";
+import { InwardWorkspace } from "@/features/inward";
+import { PurchaseVouchersWorkspace } from "@/features/purchase-vouchers";
+import { ModelMastersWorkspace, PricingOnRoadWorkspace } from "@/features/pricing-models";
+import { YbcRegistryWorkspace } from "@/features/ybc-registry";
+import { TransfersWorkspace } from "@/features/transfers";
+import { YbcAccountsLedgerDashboardView } from "@/components/inventory/YbcAccountsLedgerDashboardView";
+import { MovementAuditDashboardView } from "@/components/inventory/MovementAuditDashboardView";
 
 import toast from "react-hot-toast";
 
-const createRefreshPageLoader = (
-  backgroundImage: string,
-  contained = true,
-  backgroundSize: "cover" | "100% 100%" = "cover",
-  mobileBackgroundImage?: string,
-  mobileBackgroundSources?: RefreshLoadingSource[]
-) => {
-  return function RefreshPageLoader() {
-    return (
-      <RefreshLoadingOverlay
-        backgroundImage={backgroundImage}
-        contained={contained}
-        backgroundSize={backgroundSize}
-        mobileBackgroundImage={mobileBackgroundImage}
-        mobileBackgroundSources={mobileBackgroundSources}
-      />
-    );
-  };
-};
-
-const StockYardPageLoader = createRefreshPageLoader(
-  "/stock-yard-refresh-background.webp",
-  true,
-  "cover",
-  "/stock-yard-details-refresh-background-mobile-v2.webp",
-  STOCK_YARD_DETAILS_MOBILE_SOURCES
-);
-const InwardPageLoader = createRefreshPageLoader(
-  "/inward-refresh-background.webp",
-  true,
-  "100% 100%",
-  "/inward-refresh-background-mobile-v2.webp"
-);
-const PurchaseVoucherPageLoader = createRefreshPageLoader(
-  "/purchase-voucher-refresh-background.webp",
-  true,
-  "100% 100%",
-  "/purchase-voucher-mobile-v2.webp",
-  PURCHASE_VOUCHER_MOBILE_SOURCES
-);
-const TransfersPageLoader = createRefreshPageLoader("/transfers-refresh-background.webp");
-const YbcPageLoader = createRefreshPageLoader("/ybc-refresh-background.webp");
-const YbcLedgerPageLoader = createRefreshPageLoader("/ybc-ledger-refresh-background.webp");
-const PricingPageLoader = createRefreshPageLoader("/pricing-refresh-background.webp");
-const ModelMastersPageLoader = createRefreshPageLoader("/model-masters-refresh-background.webp");
-const MovementAuditPageLoader = createRefreshPageLoader("/movement-audit-refresh-background.webp");
-
-const StockYardView = dynamic(
-  () => import("@/components/inventory/StockYardView").then((m) => m.StockYardView),
-  { loading: StockYardPageLoader }
-);
-const InwardWorkspace = dynamic(
-  () => import("@/features/inward").then((m) => m.InwardWorkspace),
-  { loading: InwardPageLoader }
-);
-const PurchaseVouchersWorkspace = dynamic(
-  () => import("@/features/purchase-vouchers").then((m) => m.PurchaseVouchersWorkspace),
-  { loading: PurchaseVoucherPageLoader }
-);
-const ModelMastersWorkspace = dynamic(
-  () => import("@/features/pricing-models").then((m) => m.ModelMastersWorkspace),
-  { loading: ModelMastersPageLoader }
-);
-const PricingOnRoadWorkspace = dynamic(
-  () => import("@/features/pricing-models").then((m) => m.PricingOnRoadWorkspace),
-  { loading: PricingPageLoader }
-);
-const YbcRegistryWorkspace = dynamic(
-  () => import("@/features/ybc-registry").then((m) => m.YbcRegistryWorkspace),
-  { loading: YbcPageLoader }
-);
-const TransfersWorkspace = dynamic(
-  () => import("@/features/transfers").then((m) => m.TransfersWorkspace),
-  { loading: TransfersPageLoader }
-);
-const YbcAccountsLedgerDashboardView = dynamic(
-  () => import("@/components/inventory/YbcAccountsLedgerDashboardView").then((m) => m.YbcAccountsLedgerDashboardView),
-  { loading: YbcLedgerPageLoader }
-);
-const MovementAuditDashboardView = dynamic(
-  () => import("@/components/inventory/MovementAuditDashboardView").then((m) => m.MovementAuditDashboardView),
-  { loading: MovementAuditPageLoader }
-);
 
 export default function InventoryDashboardPage() {
   const router = useRouter();
@@ -357,38 +279,47 @@ export default function InventoryDashboardPage() {
         />
 
         {/* Dynamic Full Dashboard Workspace View */}
-        <main className="relative flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] px-3 py-3 sm:px-6 sm:py-3.5 md:px-8 md:py-4 min-w-0">
+        <main className="relative flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] px-3 py-3 sm:px-6 sm:py-3.5 md:px-4 md:py-4 lg:px-8 min-w-0">
           <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
-              isStockLoading && vehicles.length === 0 && !suppressInitialStockLoader ? (
-                <RefreshLoadingOverlay
-                  backgroundImage="/stock-yard-refresh-background.webp"
-                  mobileBackgroundImage="/stock-yard-details-refresh-background-mobile-v2.webp"
-                  mobileBackgroundSources={STOCK_YARD_DETAILS_MOBILE_SOURCES}
-                  contained
-                />
-              ) : (
-                <StockYardView
-                  vehicles={vehicles}
-                  summaryList={summaryList}
-                  selectedBranch={selectedBranch}
-                  statusFilter={kpiStatusFilter}
-                  onStatusFilterChange={setKpiStatusFilter}
-                  onSelectVehicle={(v) => setSelectedVehicleForDrawer(v)}
-                  onViewModelMaster={handleViewModelMaster}
-                  onOpenInward={() => {
-                    setInwardInitialMode("bulk");
-                    setActiveTab("inward-upload");
-                  }}
-                  onOpenVoucher={() => {
-                    setVoucherInitialCreating(true);
-                    setActiveTab("purchase-voucher");
-                  }}
-                  onOpenTransfer={handleOpenTransfer}
-                  onExportStock={handleExportStock}
-                  onExportStockPdf={() => void handleExportStockPdf()}
-                />
-              )
+              <div className="relative" aria-busy={isStockLoading}>
+                <div
+                  className={
+                    isStockLoading
+                      ? "stock-yard-loading-content pointer-events-none select-none"
+                      : ""
+                  }
+                >
+                  <StockYardView
+                    vehicles={vehicles}
+                    summaryList={summaryList}
+                    selectedBranch={selectedBranch}
+                    statusFilter={kpiStatusFilter}
+                    onStatusFilterChange={setKpiStatusFilter}
+                    onSelectVehicle={(v) => setSelectedVehicleForDrawer(v)}
+                    onViewModelMaster={handleViewModelMaster}
+                    onOpenInward={() => {
+                      setInwardInitialMode("bulk");
+                      setActiveTab("inward-upload");
+                    }}
+                    onOpenVoucher={() => {
+                      setVoucherInitialCreating(true);
+                      setActiveTab("purchase-voucher");
+                    }}
+                    onOpenTransfer={handleOpenTransfer}
+                    onExportStock={handleExportStock}
+                    onExportStockPdf={() => void handleExportStockPdf()}
+                  />
+                </div>
+                {isStockLoading && !isCheckingAuth && (
+                  <div
+                    aria-hidden="true"
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-50/35"
+                  >
+                    <CircleSegmentLoader fullScreen label="Loading..." />
+                  </div>
+                )}
+              </div>
             )}
 
             {activeTab === "inward-upload" && (
@@ -408,17 +339,13 @@ export default function InventoryDashboardPage() {
             )}
 
             {activeTab === "transfers" && (
-              isStockLoading && vehicles.length === 0 ? (
-                <CircleSegmentLoader label="Loading..." />
-              ) : (
-                <TransfersWorkspace
-                  selectedBranch={selectedBranch}
-                  vehicles={vehicles}
-                  onRefresh={refreshData}
-                  preSelectedVehicle={preSelectedVehicleForAction}
-                  onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
-                />
-              )
+              <TransfersWorkspace
+                selectedBranch={selectedBranch}
+                vehicles={vehicles}
+                onRefresh={refreshData}
+                preSelectedVehicle={preSelectedVehicleForAction}
+                onClearPreSelected={() => setPreSelectedVehicleForAction(null)}
+              />
             )}
 
             {activeTab === "ybc-ledger" && (
