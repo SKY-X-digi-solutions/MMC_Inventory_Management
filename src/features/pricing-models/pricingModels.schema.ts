@@ -1,6 +1,16 @@
 import { CanonicalRecord } from "@/core/db/firestore.helper";
 
-export type ModelCategory = "SCOOTER" | "FZ SERIES" | "SPORTS" | "RACING";
+export type ModelCategory =
+  | "SCOOTER"
+  | "FZ SERIES"
+  | "RETRO -155"
+  | "SPORTS - 155 CC"
+  | "RACING - 150CC"
+  | "SPORTS - SCOOTER"
+  | "ELECTRIC SCOOTER"
+  | "RACING - 200 CC"
+  | "SPORTS"
+  | "RACING";
 
 export interface PricingColorVariant {
   colorId: string;
@@ -25,6 +35,7 @@ export interface PricingModelRecord extends CanonicalRecord {
   colors: PricingColorVariant[];
 
   // Pricing & On-Road Engine (INR)
+  cc?: string;
   oemPurchaseCost: number;
   exShowroomBase: number;
   gstRate: number; // Percentage, e.g., 18 or 28
@@ -35,8 +46,13 @@ export interface PricingModelRecord extends CanonicalRecord {
   mandatoryAccessories: number;
   handlingAndMisc: number;
   totalOnRoadPrice: number;
+  optionalExtraFitting?: number;
+  optionalRsaAndPp?: number;
+  grandTotalWithOptionals?: number;
+  effectiveFrom?: string;
 
   // YBC Sub-Dealer Wholesale Rate (used in Sprint 2 Transfers & Sprint 3 Ledger)
+  ybcLtrt?: number;
   subDealerWholesaleRate: number;
   subDealerMargin: number;
 }
@@ -51,6 +67,7 @@ export interface PricingModelInput {
   hsnCode: string;
   description?: string;
   colors: PricingColorVariant[];
+  cc?: string;
   oemPurchaseCost: number;
   exShowroomBase: number;
   gstRate: number;
@@ -58,6 +75,10 @@ export interface PricingModelInput {
   insurance1Plus5: number;
   mandatoryAccessories: number;
   handlingAndMisc?: number;
+  optionalExtraFitting?: number;
+  optionalRsaAndPp?: number;
+  effectiveFrom?: string;
+  ybcLtrt?: number;
   subDealerWholesaleRate: number;
 }
 
@@ -65,6 +86,7 @@ export interface ComputedPricingBreakdown {
   gstAmount: number;
   exShowroomPrice: number;
   totalOnRoadPrice: number;
+  grandTotalWithOptionals: number;
   subDealerMargin: number;
 }
 

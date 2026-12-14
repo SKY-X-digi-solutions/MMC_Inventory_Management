@@ -22,6 +22,8 @@ export function calculatePricingBreakdown(input: {
   insurance1Plus5: number;
   mandatoryAccessories: number;
   handlingAndMisc?: number;
+  optionalExtraFitting?: number;
+  optionalRsaAndPp?: number;
   subDealerWholesaleRate: number;
 }): ComputedPricingBreakdown {
   const base = Math.max(0, Number(input.exShowroomBase) || 0);
@@ -30,17 +32,21 @@ export function calculatePricingBreakdown(input: {
   const ins = Math.max(0, Number(input.insurance1Plus5) || 0);
   const acc = Math.max(0, Number(input.mandatoryAccessories) || 0);
   const misc = Math.max(0, Number(input.handlingAndMisc) || 0);
+  const optFit = Math.max(0, Number(input.optionalExtraFitting) || 0);
+  const optRsa = Math.max(0, Number(input.optionalRsaAndPp) || 0);
   const wholesale = Math.max(0, Number(input.subDealerWholesaleRate) || 0);
 
   const gstAmount = roundInr((base * rate) / 100);
   const exShowroomPrice = roundInr(base + gstAmount);
   const totalOnRoadPrice = roundInr(exShowroomPrice + rto + ins + acc + misc);
+  const grandTotalWithOptionals = roundInr(totalOnRoadPrice + optFit + optRsa);
   const subDealerMargin = roundInr(Math.max(0, exShowroomPrice - wholesale));
 
   return {
     gstAmount,
     exShowroomPrice,
     totalOnRoadPrice,
+    grandTotalWithOptionals,
     subDealerMargin,
   };
 }
@@ -78,6 +84,7 @@ export function buildPricingModelRecord(
       input.colors.length > 0
         ? input.colors
         : [{ colorId: "STD", colorCode: "STD", colorName: "Standard", hexCode: "#1F2937" }],
+    cc: (input.cc || "").trim() || undefined,
     oemPurchaseCost: roundInr(Number(input.oemPurchaseCost) || 0),
     exShowroomBase: roundInr(Number(input.exShowroomBase) || 0),
     gstRate: Number(input.gstRate) || 18,
@@ -88,6 +95,11 @@ export function buildPricingModelRecord(
     mandatoryAccessories: roundInr(Number(input.mandatoryAccessories) || 0),
     handlingAndMisc: roundInr(Number(input.handlingAndMisc) || 0),
     totalOnRoadPrice: calc.totalOnRoadPrice,
+    optionalExtraFitting: roundInr(Number(input.optionalExtraFitting) || 0),
+    optionalRsaAndPp: roundInr(Number(input.optionalRsaAndPp) || 0),
+    grandTotalWithOptionals: calc.grandTotalWithOptionals,
+    effectiveFrom: (input.effectiveFrom || "").trim() || undefined,
+    ybcLtrt: input.ybcLtrt !== undefined ? roundInr(Number(input.ybcLtrt) || 0) : undefined,
     subDealerWholesaleRate: roundInr(Number(input.subDealerWholesaleRate) || 0),
     subDealerMargin: calc.subDealerMargin,
   };

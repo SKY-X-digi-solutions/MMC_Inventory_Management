@@ -2,35 +2,42 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  CheckCircle2,
   Edit3,
   FileSpreadsheet,
   FileText,
+  Layers,
   Plus,
   Search,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { useBranchStock } from "@/features/branch-stock";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
-import {
-  HEADER_ACTION_BUTTONS,
-  HEADER_ACTION_GROUP,
-} from "@/shared/ui/buttonStyles";
+import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { formatInr } from "@/shared/utils/currency";
 import { ModelCategory, PricingModelRecord } from "../pricingModels.schema";
 import {
+  buildPricingModelRecord,
   exportPricingCatalogExcel,
-  exportPricingCatalogPdf,
+  safePricingModelId,
 } from "../pricingModels.service";
+import { exportOfficialTamilNaduPriceListPdf } from "../pricingPriceList.service";
+import { PricingModelsRepo } from "../pricingModels.repo";
 import { usePricingModels } from "../usePricingModels";
+import { BulkPricingApplyModal } from "./BulkPricingApplyModal";
 import { PricingModelEditorModal } from "./PricingModelEditorModal";
 
 const CATEGORY_TABS: ("ALL" | ModelCategory)[] = [
   "ALL",
   "SCOOTER",
   "FZ SERIES",
-  "SPORTS",
-  "RACING",
+  "RETRO -155",
+  "SPORTS - 155 CC",
+  "RACING - 150CC",
+  "SPORTS - SCOOTER",
+  "ELECTRIC SCOOTER",
+  "RACING - 200 CC",
 ];
 
 export const PricingOnRoadWorkspace: React.FC = () => {
@@ -42,17 +49,70 @@ export const PricingOnRoadWorkspace: React.FC = () => {
     dbError,
     saveModel,
     archiveModel,
-    seedCatalog,
   } = usePricingModels(true);
+
+  const { vehicles } = useBranchStock("ALL", true);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState<"ALL" | ModelCategory>("ALL");
   const [editingModel, setEditingModel] = useState<PricingModelRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [isBulkSaving, setIsBulkSaving] = useState(false);
+
+  // Merge saved pricingModels with any newly inwarded models from vehicles
+  const mergedModels = useMemo(() => {
+    const byKey = new Map<string, PricingModelRecord>();
+    models.forEach((m) => {
+      byKey.set(`${m.modelCode.toUpperCase()}_${m.specCode.toUpperCase()}`, m);
+    });
+
+    const pending: PricingModelRecord[] = [];
+    const seenPending = new Set<string>();
+    vehicles.forEach((v) => {
+      const code = (v.modelCode || v.modelName || "MOD").toUpperCase().trim();
+      const spec = (v.specCode || "STD").toUpperCase().trim();
+      const key = `${code}_${spec}`;
+      if (byKey.has(key) || seenPending.has(key)) return;
+      seenPending.add(key);
+      pending.push(
+        buildPricingModelRecord(
+          {
+            modelId: safePricingModelId(key),
+            modelCode: code,
+            specCode: spec,
+            modelName: v.modelName || code,
+            variantName: v.specCode || "Inwarded Stock",
+            category: "FZ SERIES",
+            hsnCode: "8711",
+            colors: [
+              {
+                colorId: v.colorCode || "STD",
+                colorCode: v.colorCode || "STD",
+                colorName: v.colorName || "Standard",
+                hexCode: "#1F2937",
+              },
+            ],
+            oemPurchaseCost: Number((v as unknown as Record<string, unknown>).basicRate ?? v.purchaseCost ?? 0) || 0,
+            exShowroomBase: 0,
+            gstRate: 18,
+            rtoRoadTax: 0,
+            insurance1Plus5: 0,
+            mandatoryAccessories: 0,
+            subDealerWholesaleRate: 0,
+          },
+          "Inward Sync"
+        )
+      );
+    });
+
+    return [...pending, ...models];
+  }, [models, vehicles]);
 
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return models.filter((m) => {
+    return mergedModels.filter((m) => {
       if (category !== "ALL" && m.category !== category) return false;
       if (!q) return true;
       return (
@@ -62,7 +122,44 @@ export const PricingOnRoadWorkspace: React.FC = () => {
         m.variantName.toLowerCase().includes(q)
       );
     });
-  }, [models, category, searchTerm]);
+  }, [mergedModels, category, searchTerm]);
+
+  const selectedModels = useMemo(
+    () => mergedModels.filter((m) => selectedIds.has(m.modelId)),
+    [mergedModels, selectedIds]
+  );
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllFiltered = () => {
+    const allSelected = filtered.length > 0 && filtered.every((m) => selectedIds.has(m.modelId));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allSelected) filtered.forEach((m) => next.delete(m.modelId));
+      else filtered.forEach((m) => next.add(m.modelId));
+      return next;
+    });
+  };
+
+  const handleBulkApply = async (updated: PricingModelRecord[]) => {
+    setIsBulkSaving(true);
+    try {
+      await PricingModelsRepo.upsertMany(updated);
+      toast.success(`Updated pricing & marked ${updated.length} model(s) Transferable.`);
+      setSelectedIds(new Set());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to apply bulk pricing.");
+    } finally {
+      setIsBulkSaving(false);
+    }
+  };
 
   const avgOnRoad = useMemo(() => {
     if (!models.length) return 0;
@@ -95,18 +192,17 @@ export const PricingOnRoadWorkspace: React.FC = () => {
           </h1>
         </div>
 
-        <div data-dashboard-actions className={HEADER_ACTION_GROUP}>
-          <button
-            type="button"
-            onClick={() => void seedCatalog()}
-            disabled={isSaving}
-            aria-label="Seed Yamaha Defaults"
-            className={HEADER_ACTION_BUTTONS.secondary}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Seed</span>
-            <span className="hidden sm:inline">Seed Yamaha Defaults</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {selectedModels.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsBulkModalOpen(true)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold ${BUTTON_VARIANTS.primary}`}
+            >
+              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <span>Apply Pricing ({selectedModels.length})</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -115,7 +211,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
             }}
             disabled={filtered.length === 0}
             aria-label="Export Excel"
-            className={HEADER_ACTION_BUTTONS.secondary}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold ${BUTTON_VARIANTS.secondary}`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Excel</span>
@@ -123,26 +219,25 @@ export const PricingOnRoadWorkspace: React.FC = () => {
           <button
             type="button"
             onClick={() =>
-              void exportPricingCatalogPdf(filtered).then(() =>
-                toast.success("Downloaded Pricing & On-Road PDF")
+              void exportOfficialTamilNaduPriceListPdf(filtered).then(() =>
+                toast.success("Downloaded Official Tamil Nadu On-Road Price PDF")
               )
             }
             disabled={filtered.length === 0}
-            aria-label="Export PDF"
-            className={HEADER_ACTION_BUTTONS.secondary}
+            aria-label="Export Official Price List PDF"
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold ${BUTTON_VARIANTS.secondary}`}
           >
             <FileText className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-            <span>PDF</span>
+            <span>Official PDF</span>
           </button>
           <button
             type="button"
             onClick={openCreate}
             aria-label="Add Model Pricing"
-            className={HEADER_ACTION_BUTTONS.primary}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold ${BUTTON_VARIANTS.primary}`}
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Add Pricing</span>
-            <span className="hidden sm:inline">Add Model Pricing</span>
+            <span>Add Model Pricing</span>
           </button>
         </div>
       </div>
@@ -173,14 +268,14 @@ export const PricingOnRoadWorkspace: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex flex-nowrap w-full sm:w-auto gap-0.5 sm:gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 [&>button]:flex-1 sm:[&>button]:flex-initial [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:min-w-0">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
             {CATEGORY_TABS.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                   category === cat
                     ? "bg-white text-blue-700 shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -191,7 +286,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
             ))}
           </div>
 
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -208,6 +303,16 @@ export const PricingOnRoadWorkspace: React.FC = () => {
             <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Model / Code / Spec</th>
+                <th className="py-3 px-3 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={filtered.length > 0 && filtered.every((m) => selectedIds.has(m.modelId))}
+                    onChange={toggleSelectAllFiltered}
+                    aria-label="Select all visible models"
+                    className="rounded border-slate-300"
+                  />
+                </th>
+                <th className="py-3 px-3">Model / Code / Status</th>
                 <th className="py-3 px-3 text-right">OEM Cost</th>
                 <th className="py-3 px-3 text-right">Ex-Showroom</th>
                 <th className="py-3 px-3 text-right">RTO + Ins + Acc</th>
@@ -225,10 +330,32 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filtered.map((m) => (
+                filtered.map((m) => {
+                  const isTransferable = m.totalOnRoadPrice > 0 && m.subDealerWholesaleRate > 0;
+                  return (
                   <tr key={m.modelId} className="hover:bg-blue-50/35 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900">{m.modelName}</div>
+                    <td className="py-3.5 px-3 text-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(m.modelId)}
+                        onChange={() => toggleSelect(m.modelId)}
+                        aria-label={`Select ${m.modelName}`}
+                        className="rounded border-slate-300"
+                      />
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-slate-900">{m.modelName}</span>
+                        {isTransferable ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                            <CheckCircle2 className="w-3 h-3" /> Transferable
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                            Pricing Pending
+                          </span>
+                        )}
+                      </div>
                       <div className="text-xs text-slate-500">{m.variantName}</div>
                       <div className="text-xs text-blue-700 font-medium mt-0.5">
                         {m.modelCode} / {m.specCode} &bull; {m.category}
@@ -277,12 +404,23 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {isBulkModalOpen && (
+        <BulkPricingApplyModal
+          isOpen={isBulkModalOpen}
+          selectedModels={selectedModels}
+          isSaving={isBulkSaving}
+          onClose={() => setIsBulkModalOpen(false)}
+          onApply={handleBulkApply}
+        />
+      )}
 
       {isModalOpen && (
         <PricingModelEditorModal

@@ -148,5 +148,15 @@ export class PricingModelsRepo {
     await FirestoreHelper.commitBatch(ops);
     return toInsert.length;
   }
+
+  public static async upsertMany(models: PricingModelRecord[]): Promise<void> {
+    if (models.length === 0) return;
+    const ops: BatchWriteOperation[] = models.map((m) => ({
+      collectionName: COLLECTIONS.PRICING_MODELS,
+      id: safePricingModelId(m.modelId),
+      data: m as unknown as Record<string, unknown>,
+    }));
+    await FirestoreHelper.commitBatch(ops);
+  }
 }
 

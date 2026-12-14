@@ -22,7 +22,16 @@ interface PricingModelEditorModalProps {
   onSave: (input: PricingModelInput, existingCreatedAt?: string) => Promise<boolean>;
 }
 
-const CATEGORIES: ModelCategory[] = ["SCOOTER", "FZ SERIES", "SPORTS", "RACING"];
+const CATEGORIES: ModelCategory[] = [
+  "SCOOTER",
+  "FZ SERIES",
+  "RETRO -155",
+  "SPORTS - 155 CC",
+  "RACING - 150CC",
+  "SPORTS - SCOOTER",
+  "ELECTRIC SCOOTER",
+  "RACING - 200 CC",
+];
 
 export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = ({
   isOpen,

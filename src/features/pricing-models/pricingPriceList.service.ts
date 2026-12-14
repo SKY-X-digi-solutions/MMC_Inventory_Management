@@ -1,0 +1,336 @@
+import * as XLSX from "xlsx";
+import { roundInr } from "@/shared/utils/currency";
+import { ModelCategory, PricingModelRecord } from "./pricingModels.schema";
+import { buildPricingModelRecord, safePricingModelId } from "./pricingModels.service";
+
+const OFFICIAL_CATEGORIES: ModelCategory[] = [
+  "SCOOTER",
+  "FZ SERIES",
+  "RETRO -155",
+  "SPORTS - 155 CC",
+  "RACING - 150CC",
+  "SPORTS - SCOOTER",
+  "ELECTRIC SCOOTER",
+  "RACING - 200 CC",
+];
+
+const CATEGORY_COLORS: Record<string, [number, number, number]> = {
+  SCOOTER: [255, 217, 102],
+  "FZ SERIES": [255, 242, 204],
+  "RETRO -155": [244, 176, 132],
+  "SPORTS - 155 CC": [217, 210, 233],
+  "RACING - 150CC": [180, 198, 231],
+  "SPORTS - SCOOTER": [234, 209, 220],
+  "ELECTRIC SCOOTER": [238, 238, 238],
+  "RACING - 200 CC": [217, 234, 211],
+};
+
+function normalizeCategory(raw: string): ModelCategory | null {
+  const s = raw.toUpperCase().replace(/\s+/g, " ").trim();
+  if (s === "SCOOTER") return "SCOOTER";
+  if (s === "FZ SERIES") return "FZ SERIES";
+  if (s.startsWith("RETRO")) return "RETRO -155";
+  if (s.includes("SPORTS") && s.includes("155")) return "SPORTS - 155 CC";
+  if (s.includes("RACING") && s.includes("150")) return "RACING - 150CC";
+  if (s.includes("SPORTS") && s.includes("SCOOTER")) return "SPORTS - SCOOTER";
+  if (s.includes("ELECTRIC")) return "ELECTRIC SCOOTER";
+  if (s.includes("RACING") && s.includes("200")) return "RACING - 200 CC";
+  return null;
+}
+
+/**
+ * Parses `PRICE LIST YAMAHA (1).xlsx` (`MARUTHI PRICE` / `PRICE LIST` + `Margin YBC`)
+ * into canonical `PricingModelRecord[]` ready for Firestore upsert.
+ */
+export function parseYamahaPriceListWorkbook(
+  buffer: ArrayBuffer,
+  createdBy: string
+): { models: PricingModelRecord[]; effectiveFrom: string } {
+  const wb = XLSX.read(buffer, { type: "array" });
+  const priceSheetName =
+    wb.SheetNames.find((n) => n.trim().toUpperCase() === "MARUTHI PRICE") ||
+    wb.SheetNames.find((n) => n.trim().toUpperCase() === "PRICE LIST") ||
+    wb.SheetNames[0];
+
+  const ybcSheetName = wb.SheetNames.find((n) =>
+    n.trim().toUpperCase().includes("MARGIN YBC")
+  );
+
+  // Map YBC wholesale rates by S.No and by Model Code
+  const ybcByKey = new Map<string, { ybcLtrt: number; ybcRate: number }>();
+  if (ybcSheetName) {
+    const ybcRows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[ybcSheetName], {
+      header: 1,
+      defval: "",
+    });
+    for (const row of ybcRows) {
+      const sno = Number(row[0]);
+      const code = String(row[1] || "").trim().toUpperCase();
+      const ybcLtrt = Number(row[5]) || 0;
+      const ybcRate = Number(row[8]) || 0;
+      if (sno > 0 && code && ybcRate > 0) {
+        ybcByKey.set(`${sno}_${code}`, { ybcLtrt: roundInr(ybcLtrt), ybcRate: roundInr(ybcRate) });
+        ybcByKey.set(code, { ybcLtrt: roundInr(ybcLtrt), ybcRate: roundInr(ybcRate) });
+      }
+    }
+  }
+
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[priceSheetName], {
+    header: 1,
+    defval: "",
+  });
+
+  let effectiveFrom = "01/10/2026";
+  for (const row of rows) {
+    const joined = row.map((c) => String(c || "")).join(" ");
+    const m = joined.match(/w\.e\.f\.?\s*([0-9./-]+)/i);
+    if (m?.[1]) {
+      effectiveFrom = m[1];
+      break;
+    }
+  }
+
+  let currentCat: ModelCategory = "SCOOTER";
+  const models: PricingModelRecord[] = [];
+
+  for (const row of rows) {
+    const col0 = String(row[0] || "").trim();
+    const maybeCat = normalizeCategory(col0);
+    if (maybeCat && !String(row[1] || "").trim()) {
+      currentCat = maybeCat;
+      continue;
+    }
+
+    const sno = Number(col0);
+    const modelCode = String(row[1] || "").trim();
+    const bs6Name = String(row[3] || "").trim();
+    if (!sno || !modelCode || !bs6Name) continue;
+
+    const cc = String(row[2] || "").trim();
+    const exShowroom = roundInr(Number(row[4]) || 0);
+    const rtoRoadTax = roundInr(Number(row[5]) || 0);
+    const insurance1Plus5 = roundInr(Number(row[6]) || 0);
+    const optionalExtraFitting = roundInr(Number(row[8]) || 0);
+    const optionalRsaAndPp = roundInr(Number(row[9]) || 0);
+
+    const gstRate = 18;
+    const exShowroomBase = roundInr(exShowroom / (1 + gstRate / 100));
+    const ybcMatch =
+      ybcByKey.get(`${sno}_${modelCode.toUpperCase()}`) ||
+      ybcByKey.get(modelCode.toUpperCase());
+
+    const subDealerWholesaleRate =
+      ybcMatch?.ybcRate || roundInr(exShowroom * 0.96);
+
+    const record = buildPricingModelRecord(
+      {
+        modelId: safePricingModelId(`${sno}_${modelCode.split("/")[0]}`),
+        modelCode,
+        specCode: "BS6",
+        modelName: bs6Name,
+        variantName: cc || bs6Name,
+        category: currentCat,
+        hsnCode: "8711",
+        cc,
+        colors: [{ colorId: "STD", colorCode: "STD", colorName: "Standard", hexCode: "#1F2937" }],
+        oemPurchaseCost: roundInr(exShowroomBase * 0.92),
+        exShowroomBase,
+        gstRate,
+        rtoRoadTax,
+        insurance1Plus5,
+        mandatoryAccessories: 0,
+        handlingAndMisc: 0,
+        optionalExtraFitting,
+        optionalRsaAndPp,
+        effectiveFrom,
+        ybcLtrt: ybcMatch?.ybcLtrt,
+        subDealerWholesaleRate,
+      },
+      createdBy
+    );
+
+    models.push(record);
+  }
+
+  return { models, effectiveFrom };
+}
+
+function inferCc(m: PricingModelRecord): string {
+  if (m.cc) return m.cc;
+  const name = m.modelName.toUpperCase();
+  if (name.includes("125") || m.category === "SCOOTER") return "125CC";
+  if (name.includes("155") || name.includes("MT-15") || name.includes("MT15") || name.includes("XSR")) return "155CC";
+  if (name.includes("200") || name.includes("R2")) return "200CC";
+  if (name.includes("R15") || name.includes("FZ") || name.includes("AEROX")) return "150CC";
+  return "";
+}
+
+/**
+ * Generates the official `YAMAHA TAMIL NADU ON ROAD PRICE` PDF matching
+ * `PRICE LIST YAMAHA 01.10.2026 (1).pdf` with 8 category banners and 11 columns.
+ */
+export async function exportOfficialTamilNaduPriceListPdf(
+  models: PricingModelRecord[],
+  effectiveDate?: string
+): Promise<void> {
+  const { default: jsPDF } = await import("jspdf");
+  const { default: autoTable } = await import("jspdf-autotable");
+
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const wef =
+    effectiveDate ||
+    models.find((m) => m.effectiveFrom)?.effectiveFrom ||
+    "01/10/2026";
+
+  const ROW_FILLS: Record<string, [number, number, number] | undefined> = {
+    "RETRO -155": [232, 130, 99],
+    "SPORTS - 155 CC": [237, 226, 240],
+    "RACING - 150CC": [204, 219, 241],
+    "SPORTS - SCOOTER": [242, 220, 225],
+    "RACING - 200 CC": [226, 239, 218],
+  };
+
+  const body: any[] = [];
+  let sno = 1;
+
+  const pricedModels = models.filter(
+    (m) => m.totalOnRoadPrice > 0 && m.subDealerWholesaleRate > 0
+  );
+
+  for (const cat of OFFICIAL_CATEGORIES) {
+    const catModels = pricedModels.filter((m) => m.category === cat);
+    if (catModels.length === 0) continue;
+    const bannerFill = CATEGORY_COLORS[cat] || [235, 240, 245];
+    const rowFill = ROW_FILLS[cat];
+
+    body.push([
+      {
+        content: cat,
+        colSpan: 11,
+        styles: {
+          halign: "center",
+          fontStyle: "bolditalic",
+          fillColor: bannerFill,
+          textColor: [0, 0, 0],
+          fontSize: 7.5,
+          cellPadding: 1.2,
+        },
+      },
+    ]);
+
+    for (const m of catModels) {
+      const optFit = Math.round(m.optionalExtraFitting ?? 0);
+      const optRsa = Math.round(m.optionalRsaAndPp ?? 0);
+      const onRoad = Math.round(m.totalOnRoadPrice);
+      const grandTotal = Math.round(
+        m.grandTotalWithOptionals ?? onRoad + optFit + optRsa
+      );
+      const isTftHighlight =
+        m.modelName.toUpperCase().includes("TFT") ||
+        m.modelCode.toUpperCase().includes("DG57") ||
+        m.modelCode.toUpperCase().includes("BKXM");
+      const effectiveRowFill = isTftHighlight ? [169, 208, 142] : rowFill;
+      const baseStyle = effectiveRowFill ? { fillColor: effectiveRowFill } : {};
+      const italicStyle = { ...baseStyle, fontStyle: "italic" as const };
+
+      body.push([
+        { content: sno++, styles: baseStyle },
+        { content: m.modelCode, styles: italicStyle },
+        { content: inferCc(m), styles: italicStyle },
+        { content: m.modelName, styles: italicStyle },
+        { content: Math.round(m.exShowroomPrice), styles: baseStyle },
+        { content: Math.round(m.rtoRoadTax), styles: italicStyle },
+        { content: Math.round(m.insurance1Plus5), styles: italicStyle },
+        { content: onRoad.toLocaleString("en-IN"), styles: { ...baseStyle, fontStyle: "bold" } },
+        { content: optFit, styles: effectiveRowFill ? baseStyle : { fillColor: [252, 228, 214] } },
+        { content: optRsa, styles: baseStyle },
+        {
+          content: grandTotal,
+          styles: { fontStyle: "bold", fillColor: effectiveRowFill || [217, 179, 200] },
+        },
+      ]);
+    }
+  }
+
+  autoTable(doc, {
+    startY: 8,
+    margin: { left: 6, right: 6, bottom: 12 },
+    head: [
+      [
+        {
+          content: "YAMAHA TAMIL NADU ON ROAD PRICE",
+          colSpan: 11,
+          styles: {
+            halign: "center",
+            fontStyle: "bold",
+            fontSize: 11,
+            fillColor: [255, 255, 255],
+            textColor: [0, 0, 0],
+            cellPadding: 2,
+          },
+        },
+      ],
+      [
+        "S.No",
+        "Model Code",
+        "CC",
+        "BS6",
+        "Ex Showroom",
+        "(Mandatory - LT/RT +HSRP)\nProcessing Fee(OPT)",
+        "Five Year Insurance+\nProcessing Fee(OPT)",
+        "On Road Price",
+        { content: "OPTIONAL EXTRA\nFITTING + CHARGES", styles: { fillColor: [252, 228, 214] } },
+        "Optional RSA and PP\n(555+777)",
+        { content: "TOTAL", styles: { fillColor: [217, 179, 200] } },
+      ],
+    ],
+    body,
+    theme: "grid",
+    styles: {
+      fontSize: 6.7,
+      cellPadding: 1.05,
+      lineColor: [0, 0, 0],
+      lineWidth: 0.2,
+      textColor: [0, 0, 0],
+    },
+    headStyles: {
+      fillColor: [255, 255, 255],
+      textColor: [0, 0, 0],
+      fontStyle: "bold",
+      halign: "center",
+      valign: "middle",
+      fontSize: 6.7,
+    },
+    columnStyles: {
+      0: { halign: "center", cellWidth: 9 },
+      1: { halign: "center", cellWidth: 32 },
+      2: { halign: "center", cellWidth: 13 },
+      3: { halign: "left", cellWidth: 66 },
+      4: { halign: "right", cellWidth: 21 },
+      5: { halign: "right", cellWidth: 28 },
+      6: { halign: "right", cellWidth: 26 },
+      7: { halign: "right", cellWidth: 24 },
+      8: { halign: "right", cellWidth: 23 },
+      9: { halign: "right", cellWidth: 22 },
+      10: { halign: "right", cellWidth: 21 },
+    },
+  });
+
+  const finalY = (doc as any).lastAutoTable?.finalY || 195;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.text(`On Road Price w.e.f. ${wef}`, 10, finalY + 5);
+  doc.text(
+    "# Mandatory accessories include Helmet, Mirrors. HSRP is charged separately Rs.400/-",
+    130,
+    finalY + 5
+  );
+  doc.text(
+    "# 3 Years Extended Warranty now @ Rs.777/- For Motorcycles & Rs 555/-For Scooters",
+    130,
+    finalY + 9
+  );
+
+  doc.save(`YAMAHA_TN_ON_ROAD_PRICE_${wef.replace(/\//g, "-")}.pdf`);
+}
+
