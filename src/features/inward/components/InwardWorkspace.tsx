@@ -124,7 +124,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setMode("bulk")}
-            aria-label="Bulk Inward (.xlsx / .csv)"
+            aria-label="Bulk Inward (.xlsx / .csv / .pdf)"
             aria-pressed={mode === "bulk"}
             className={`${HEADER_TAB_BUTTON.base} ${
               mode === "bulk" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
@@ -132,7 +132,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
           >
             <UploadCloud className="w-3.5 h-3.5 shrink-0" />
             <span className="xl:hidden">Bulk</span>
-            <span className="hidden xl:inline">Bulk Inward (.xlsx / .csv)</span>
+            <span className="hidden xl:inline">Bulk Inward (.xlsx / .csv / .pdf)</span>
           </button>
           <button
             type="button"
@@ -182,7 +182,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
                   type="text"
                   value={invoiceNo}
                   onChange={(e) => setInvoiceNo(e.target.value)}
-                  placeholder="Auto-filled from sheet or enter"
+                  placeholder="Auto-filled from sheet/PDF or enter"
                   className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm tabular-nums font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 shadow-2xs transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 />
               </div>
@@ -198,7 +198,10 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
           <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-2xs">
             {!session ? (
               <FileUploadZone
-                title="Upload Yamaha Factory Dispatch Sheet (PUR INVOICE .xlsx / .csv)"
+                title="Upload Yamaha Factory Dispatch Sheet / Invoice (.xlsx / .csv / .pdf)"
+                subtitle="Supports Excel dispatch sheets, CSV files, and digital Yamaha / Purchase Voucher PDFs"
+                accept=".xlsx,.xls,.csv,.txt,.pdf"
+                buttonLabel="Upload Excel / CSV / PDF File"
                 isLoading={isProcessing}
                 uploadStage={uploadStage}
                 progress={uploadProgress}

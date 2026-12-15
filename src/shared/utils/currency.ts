@@ -12,7 +12,9 @@ export function formatInr(value: number): string {
 
 export function parseNumericCell(raw: unknown): number {
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : 0;
-  const cleaned = String(raw ?? "").replace(/[^0-9.-]/g, "");
+  const cleaned = String(raw ?? "")
+    .replace(/\b(?:rs|inr)\.?\s*/gi, "")
+    .replace(/[^0-9.-]/g, "");
   const parsed = parseFloat(cleaned);
   return Number.isFinite(parsed) ? roundInr(parsed) : 0;
 }

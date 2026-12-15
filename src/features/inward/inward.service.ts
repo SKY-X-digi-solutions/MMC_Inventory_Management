@@ -1,7 +1,8 @@
 import { detectSupplierPlantId } from "@/core/config";
 import { parseNumericCell, roundInr } from "@/shared/utils/currency";
 import { normalizeToIsoDate } from "@/shared/utils/date";
-import { parseSpreadsheetBuffer } from "@/shared/utils/excelParser";
+import { ParsedSheetResult, parseSpreadsheetBuffer } from "@/shared/utils/excelParser";
+import { parsePdfInvoiceBuffer } from "@/shared/utils/pdfParser";
 import {
   InwardGroupSummary,
   InwardStagingSession,
@@ -52,21 +53,41 @@ function buildHeaderLookup(headers: string[]): Record<keyof RawHeaderAliases, st
   };
 }
 
+function isPdfDispatchBuffer(buffer: ArrayBuffer, fileName: string): boolean {
+  if (fileName.toLowerCase().trim().endsWith(".pdf")) return true;
+  const bytes = new Uint8Array(buffer.slice(0, 5));
+  return (
+    bytes.length >= 4 &&
+    bytes[0] === 0x25 && // %
+    bytes[1] === 0x50 && // P
+    bytes[2] === 0x44 && // D
+    bytes[3] === 0x46 // F
+  );
+}
+
 export class InwardService {
   /**
-   * Extracts raw Chassis and Engine strings from a spreadsheet buffer before parsing
-   * so Firestore duplicate checks can run targeted documentId() queries (quota-safe).
+   * Parses an uploaded Excel (.xlsx/.xls), CSV, or PDF invoice/dispatch file into unified sheet rows.
    */
-  public static extractIdentifierKeys(buffer: ArrayBuffer): {
+  public static async parseDispatchBuffer(
+    buffer: ArrayBuffer,
+    fileName: string
+  ): Promise<ParsedSheetResult> {
+    if (isPdfDispatchBuffer(buffer, fileName)) {
+      return parsePdfInvoiceBuffer(buffer, fileName);
+    }
+    return parseSpreadsheetBuffer(buffer);
+  }
+
+  public static extractIdentifierKeysFromSheet(sheet: ParsedSheetResult): {
     chassisList: string[];
     engineList: string[];
   } {
-    const { headers, rows: rawRows } = parseSpreadsheetBuffer(buffer);
-    const colMap = buildHeaderLookup(headers);
+    const colMap = buildHeaderLookup(sheet.headers);
     const chassisList: string[] = [];
     const engineList: string[] = [];
 
-    rawRows.forEach((raw) => {
+    sheet.rows.forEach((raw) => {
       const ch = colMap.chassisNo ? (raw[colMap.chassisNo] || "").trim().toUpperCase() : "";
       const eng = colMap.engineNo ? (raw[colMap.engineNo] || "").trim().toUpperCase() : "";
       if (ch) chassisList.push(ch);
@@ -76,20 +97,31 @@ export class InwardService {
     return { chassisList, engineList };
   }
 
-  public static parseWorkbook(
-    buffer: ArrayBuffer,
+  /**
+   * Extracts raw Chassis and Engine strings from a spreadsheet buffer before parsing
+   * so Firestore duplicate checks can run targeted documentId() queries (quota-safe).
+   */
+  public static extractIdentifierKeys(buffer: ArrayBuffer): {
+    chassisList: string[];
+    engineList: string[];
+  } {
+    return this.extractIdentifierKeysFromSheet(parseSpreadsheetBuffer(buffer));
+  }
+
+  public static parseSheetToSession(
+    sheet: ParsedSheetResult,
     fileName: string,
     fallbackInvoiceNo: string,
     fallbackInvoiceDate: string,
     existingChassisSet: Set<string>,
     existingEngineSet: Set<string>
   ): InwardStagingSession {
-    const { sheetName, headers, rows: rawRows } = parseSpreadsheetBuffer(buffer);
+    const { sheetName, headers, rows: rawRows } = sheet;
     const colMap = buildHeaderLookup(headers);
 
     if (!colMap.chassisNo) {
       throw new Error(
-        "Missing 'Chassis No.' column in the uploaded sheet. Please check the file headers."
+        "Missing 'Chassis No.' column in the uploaded file. Please check the file headers."
       );
     }
 
@@ -178,6 +210,24 @@ export class InwardService {
     });
 
     return this.summarizeSession(fileName, sheetName, rows);
+  }
+
+  public static parseWorkbook(
+    buffer: ArrayBuffer,
+    fileName: string,
+    fallbackInvoiceNo: string,
+    fallbackInvoiceDate: string,
+    existingChassisSet: Set<string>,
+    existingEngineSet: Set<string>
+  ): InwardStagingSession {
+    return this.parseSheetToSession(
+      parseSpreadsheetBuffer(buffer),
+      fileName,
+      fallbackInvoiceNo,
+      fallbackInvoiceDate,
+      existingChassisSet,
+      existingEngineSet
+    );
   }
 
   private static summarizeSession(

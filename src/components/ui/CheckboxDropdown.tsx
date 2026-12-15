@@ -83,6 +83,28 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
 
       {isOpen && (
         <div className="absolute left-0 top-full mt-1.5 z-[60] w-[220px] max-w-[calc(100vw-2rem)] max-h-60 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+          {options.length === 0 ? (
+            <div className="px-2.5 py-2 text-xs text-slate-400 text-center">
+              No options available
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-slate-100">
+              <button
+                type="button"
+                onClick={() => onChange(options.map((option) => option.value))}
+                className="text-xs font-semibold text-blue-700 hover:text-blue-900 cursor-pointer"
+              >
+                Check All
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-700 cursor-pointer"
+              >
+                Reset All
+              </button>
+            </div>
+          )}
           {options.map((opt) => {
             const checked = selectedValues.includes(opt.value);
             return (

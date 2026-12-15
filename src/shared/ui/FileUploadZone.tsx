@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, UploadCloud, FileSpreadsheet } from "lucide-react";
+import { CheckCircle2, FileSpreadsheet, FileText, UploadCloud } from "lucide-react";
 
 export type UploadAnimationStage = "idle" | "uploading" | "completing" | "uploaded";
 
@@ -22,8 +22,8 @@ interface FileUploadZoneProps {
 export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
   title,
   subtitle,
-  accept = ".xlsx,.xls,.csv,.txt",
-  buttonLabel = "Upload Excel / CSV File",
+  accept = ".xlsx,.xls,.csv,.txt,.pdf",
+  buttonLabel = "Upload Excel / CSV / PDF File",
   isLoading = false,
   uploadStage = "idle",
   progress = 0,
@@ -163,7 +163,12 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
       onDrop={handleDrop}
       className="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl px-4 py-6 sm:p-8 flex flex-col items-center justify-center text-center bg-slate-50/50 transition-colors"
     >
-      <FileSpreadsheet className="w-10 h-10 sm:w-12 sm:h-12 text-blue-600 mb-3 shrink-0" />
+      <div className="flex items-center justify-center gap-2.5 mb-3 shrink-0">
+        <FileSpreadsheet className="w-10 h-10 sm:w-11 sm:h-11 text-blue-600 shrink-0" />
+        {accept.includes(".pdf") && (
+          <FileText className="w-10 h-10 sm:w-11 sm:h-11 text-rose-500 shrink-0" />
+        )}
+      </div>
       <h3 className="text-base sm:text-lg font-semibold text-slate-900 leading-snug max-w-md mx-auto">
         {title}
       </h3>

@@ -218,7 +218,7 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <span className="text-xs font-semibold text-slate-600">
-              Bulk Inward (.xlsx / .csv)
+              Bulk Inward (.xlsx / .csv / .pdf)
             </span>
             <span
               className={`p-1.5 rounded-lg transition-colors shrink-0 ${

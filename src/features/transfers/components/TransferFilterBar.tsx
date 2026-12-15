@@ -2,7 +2,7 @@
 
 import React from "react";
 import { RotateCcw, Search, X } from "lucide-react";
-import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
+import { TransferFiltersPopover, type TransferFieldConfigItem } from "./TransferFiltersPopover";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
 import {
@@ -11,16 +11,16 @@ import {
   TransferTypeFilter,
 } from "../useTransferFilters";
 
-const SEARCH_FIELD_OPTIONS: { value: TransferSearchField; label: string }[] = [
-  { value: "DATE", label: "Date" },
-  { value: "ENGINE_NO", label: "Engine No" },
-  { value: "CHASSIS_NO", label: "Chassis No" },
-  { value: "MODEL_CODE", label: "Model Code" },
+const SEARCH_FIELD_OPTIONS: TransferFieldConfigItem[] = [
+  { value: "DATE", label: "Date", desc: "Dispatch challan date (YYYY-MM-DD)" },
+  { value: "ENGINE_NO", label: "Engine No", desc: "Factory stamped engine block serial" },
+  { value: "CHASSIS_NO", label: "Chassis No", desc: "Vehicle identification number (VIN)" },
+  { value: "MODEL_CODE", label: "Model Code", desc: "Vehicle model name & variant code" },
 ];
 
 function buildSearchPlaceholder(fields: TransferSearchField[]): string {
   if (fields.length === 0) {
-    return "Search challan no, destination, VIN, model, driver, value (select Date in Field Filters for date)...";
+    return "Search challan no, destination, VIN, model, driver, value (select Date in Transfer Filters for date)...";
   }
   const labels = fields.map(
     (f) => SEARCH_FIELD_OPTIONS.find((opt) => opt.value === f)?.label || f
@@ -33,6 +33,12 @@ interface TransferFilterBarProps {
   onSearchChange: (val: string) => void;
   searchFields: TransferSearchField[];
   onSearchFieldsChange: (val: TransferSearchField[]) => void;
+  modelOptions: { value: string; label: string }[];
+  selectedModels: string[];
+  onModelsChange: (val: string[]) => void;
+  seriesOptions: { value: string; label: string }[];
+  selectedSeries: string[];
+  onSeriesChange: (val: string[]) => void;
   typeFilter: TransferTypeFilter;
   onTypeChange: (val: TransferTypeFilter) => void;
   destinationFilter: string;
@@ -55,6 +61,12 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
   onSearchChange,
   searchFields,
   onSearchFieldsChange,
+  modelOptions,
+  selectedModels,
+  onModelsChange,
+  seriesOptions,
+  selectedSeries,
+  onSeriesChange,
   typeFilter,
   onTypeChange,
   destinationFilter,
@@ -119,16 +131,23 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
         </div>
       </div>
 
-      <div className="ipad-transfer-search-row grid grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-1.5 sm:flex sm:gap-2">
-        <CheckboxDropdown
-          selectedValues={searchFields}
-          onChange={(next) => onSearchFieldsChange(next as TransferSearchField[])}
-          options={SEARCH_FIELD_OPTIONS}
-          placeholder="Field Filters"
-          className="w-[118px] sm:w-52 shrink-0"
+      <div className="ipad-transfer-search-row flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-1.5 sm:gap-2">
+        <TransferFiltersPopover
+          fields={SEARCH_FIELD_OPTIONS}
+          selectedFields={searchFields}
+          onFieldsChange={onSearchFieldsChange}
+          modelOptions={modelOptions}
+          selectedModels={selectedModels}
+          onModelsChange={onModelsChange}
+          seriesOptions={seriesOptions}
+          selectedSeries={selectedSeries}
+          onSeriesChange={onSeriesChange}
+          matchingCount={matchingCount}
+          totalCount={counts.total}
+          className="w-full sm:w-auto shrink-0"
         />
 
-        <div className="relative flex-1 min-w-0">
+        <div className="relative flex-1 min-w-[180px]">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"

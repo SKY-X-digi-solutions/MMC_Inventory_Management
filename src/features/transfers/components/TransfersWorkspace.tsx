@@ -89,7 +89,13 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
     setDateTo,
     isFiltered,
     resetFilters,
-  } = useTransferFilters(rawTransfers);
+    modelOptions,
+    selectedModels,
+    setSelectedModels,
+    seriesOptions,
+    selectedSeries,
+    setSelectedSeries,
+  } = useTransferFilters(rawTransfers, pricingModels);
 
   const [isCreating, setIsCreating] = useState(Boolean(preSelectedVehicle));
   const [currentPage, setCurrentPage] = useState(1);
@@ -103,6 +109,8 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   }, [
     searchQuery,
     searchFields,
+    selectedModels,
+    selectedSeries,
     typeFilter,
     destinationFilter,
     dateFilter,
@@ -124,6 +132,8 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   ) => {
     setSearchQuery("");
     setSearchFields([]);
+    setSelectedModels([]);
+    setSelectedSeries([]);
     setDestinationFilter("ALL");
     setDateFilter("ALL");
     setDateFrom("");
@@ -151,7 +161,10 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   const showDateCol = searchFields.includes("DATE");
   const showChassisCol = searchFields.includes("CHASSIS_NO");
   const showEngineCol = searchFields.includes("ENGINE_NO");
-  const showModelCol = searchFields.includes("MODEL_CODE");
+  const showModelCol =
+    searchFields.includes("MODEL_CODE") ||
+    selectedModels.length > 0 ||
+    selectedSeries.length > 0;
   const totalCols =
     7 +
     (showDateCol ? 1 : 0) +
@@ -410,6 +423,12 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           onSearchChange={setSearchQuery}
           searchFields={searchFields}
           onSearchFieldsChange={setSearchFields}
+          modelOptions={modelOptions}
+          selectedModels={selectedModels}
+          onModelsChange={setSelectedModels}
+          seriesOptions={seriesOptions}
+          selectedSeries={selectedSeries}
+          onSeriesChange={setSelectedSeries}
           typeFilter={typeFilter}
           onTypeChange={setTypeFilter}
           destinationFilter={destinationFilter}

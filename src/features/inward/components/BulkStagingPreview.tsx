@@ -384,9 +384,26 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
                       </span>
                     </td>
                     <td className="py-2.5 px-3 font-semibold text-blue-900">
-                      {r.chassisNumber || "—"}
+                      <div>{r.chassisNumber || "—"}</div>
+                      {r.invoiceNo && (
+                        <div className="text-[11px] font-medium text-slate-400">
+                          Inv: {r.invoiceNo}
+                        </div>
+                      )}
                     </td>
-                    <td className="py-2.5 px-3">{r.engineNumber || "—"}</td>
+                    <td className="py-2.5 px-3">
+                      <div>{r.engineNumber || "—"}</div>
+                      {(r.keyNumber || r.batteryNumber) && (
+                        <div className="text-[11px] text-slate-500">
+                          {[
+                            r.keyNumber ? `Key: ${r.keyNumber}` : null,
+                            r.batteryNumber ? `Bat: ${r.batteryNumber}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </div>
+                      )}
+                    </td>
                     <td className="py-2.5 px-3 font-sans">
                       <div className="font-medium text-sm">{r.modelName}</div>
                       <div className="text-xs tabular-nums text-slate-500">
@@ -397,7 +414,12 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
                       {r.colorName} {r.colorCode ? `(${r.colorCode})` : ""}
                     </td>
                     <td className="py-2.5 px-3 text-right font-semibold">
-                      ₹{formatInr(r.netAmount)}
+                      <div>₹{formatInr(r.netAmount)}</div>
+                      {r.gstAmount > 0 && (
+                        <div className="text-[11px] font-normal text-slate-500">
+                          Gross ₹{formatInr(r.grossAmount)} + GST ₹{formatInr(r.gstAmount)}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 font-sans text-[13px]">{r.reason || "—"}</td>
                   </tr>

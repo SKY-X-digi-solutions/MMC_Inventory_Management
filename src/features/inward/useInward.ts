@@ -85,7 +85,8 @@ export function useInward(
       setUploadProgress(35);
       await new Promise((resolve) => setTimeout(resolve, 16));
 
-      const { chassisList, engineList } = InwardService.extractIdentifierKeys(buffer);
+      const sheet = await InwardService.parseDispatchBuffer(buffer, file.name);
+      const { chassisList, engineList } = InwardService.extractIdentifierKeysFromSheet(sheet);
       const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiersForKeys(
         chassisList,
         engineList
@@ -93,8 +94,8 @@ export function useInward(
       setUploadProgress(65);
       await new Promise((resolve) => setTimeout(resolve, 16));
 
-      const parsed = InwardService.parseWorkbook(
-        buffer,
+      const parsed = InwardService.parseSheetToSession(
+        sheet,
         file.name,
         invoiceNo,
         invoiceDate,
