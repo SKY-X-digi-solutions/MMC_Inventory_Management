@@ -312,7 +312,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="ipad-transfer-kpi-grid grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      <div className="dashboard-kpi-grid ipad-transfer-kpi-grid grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
         <button type="button" onClick={() => applyCardFilter("ALL")} aria-pressed={activeCard === "ALL"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md active:border-slate-500 active:bg-slate-100 active:shadow-md touch-manipulation ${activeCard === "ALL" ? "border-slate-500 ring-2 ring-slate-500/10" : "border-slate-200"}`}>
           <div className="flex items-start justify-between gap-2">
             <div className="text-[11px] font-semibold text-slate-500 uppercase">Total Challans</div>

@@ -8,6 +8,7 @@ import {
   HEADER_ACTION_BUTTONS,
   HEADER_ACTION_GROUP,
 } from "@/shared/ui/buttonStyles";
+import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import {
   SubDealerLedgerEntry,
   YbcDealerSummary,
@@ -30,7 +31,6 @@ import {
   Plus,
   Search,
   ArrowLeft,
-  Download,
   Printer,
   Eye,
   CheckCircle2,
@@ -390,21 +390,17 @@ export const YbcAccountsLedgerDashboardView: React.FC<
               <span className="hidden sm:inline">Print Statement</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => YbcLedgerService.exportSubDealerStatementCsv(selectedDealer.subDealerId)}
-              aria-label="Export Statement CSV"
-              className={HEADER_ACTION_BUTTONS.secondary}
+            <ExportDropdown
+              onExportCsv={() =>
+                YbcLedgerService.exportSubDealerStatementCsv(selectedDealer.subDealerId)
+              }
               title="Download Statement as CSV"
-            >
-              <Download className="w-3.5 h-3.5 shrink-0" />
-              <span>CSV</span>
-            </button>
+            />
           </div>
         </div>
 
         {/* Financial Balance & Stock Metric Cards */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 text-sm">
+        <div className="dashboard-kpi-grid grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 text-sm">
           {/* Card 1: Closing Financial Balance */}
           <div className={`p-4 rounded-2xl border shadow-xs ${
             isDue
@@ -784,22 +780,15 @@ export const YbcAccountsLedgerDashboardView: React.FC<
             <span className="hidden sm:inline">Record Spares (SSI)</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => YbcLedgerService.exportYbcMasterCsv()}
-            aria-label="Export CSV"
-            className={HEADER_ACTION_BUTTONS.secondary}
+          <ExportDropdown
+            onExportCsv={() => YbcLedgerService.exportYbcMasterCsv()}
             title="Download Full Consolidated YBC Report as CSV"
-          >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Export</span>
-            <span className="hidden sm:inline">Export CSV</span>
-          </button>
+          />
         </div>
       </div>
 
       {/* Top 5 High-Level KPI Stat Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3 text-sm">
+      <div className="dashboard-kpi-grid grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3 text-sm">
         {/* Card 1: Outlets */}
         <div className="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-xs">
           <span className="text-[13px] font-semibold text-slate-500 block">

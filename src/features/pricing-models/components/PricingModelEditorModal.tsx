@@ -141,7 +141,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
           <div>
             <label className="text-sm font-semibold text-slate-700 block mb-1">Model Code *</label>
             <input
@@ -150,7 +150,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
               value={modelCode}
               onChange={(e) => setModelCode(e.target.value.toUpperCase())}
               placeholder="e.g. BXUD00"
-              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
           <div>
@@ -161,7 +161,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
               value={specCode}
               onChange={(e) => setSpecCode(e.target.value.toUpperCase())}
               placeholder="e.g. 010A"
-              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
           <CustomDropdown
@@ -176,7 +176,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
               type="text"
               value={hsnCode}
               onChange={(e) => setHsnCode(e.target.value)}
-              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
           <div className="sm:col-span-2">
@@ -187,7 +187,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
               value={modelName}
               onChange={(e) => setModelName(e.target.value)}
               placeholder="e.g. YAMAHA MT-15"
-              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
           <div className="sm:col-span-2">
@@ -197,7 +197,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
               value={variantName}
               onChange={(e) => setVariantName(e.target.value)}
               placeholder="e.g. V2 Deluxe Dual Channel ABS"
-              className="w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+              className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
             />
           </div>
         </div>
@@ -234,25 +234,25 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
               value={newColorCode}
               onChange={(e) => setNewColorCode(e.target.value.toUpperCase())}
               placeholder="Code (e.g. SMX)"
-              className="sm:col-span-3 h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="app-form-control sm:col-span-3 h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
             <input
               type="text"
               value={newColorName}
               onChange={(e) => setNewColorName(e.target.value)}
               placeholder="Color Name (e.g. Metallic Black)"
-              className="sm:col-span-5 h-9.5 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="app-form-control sm:col-span-5 h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
             <input
               type="color"
               value={newColorHex}
               onChange={(e) => setNewColorHex(e.target.value)}
-              className="sm:col-span-2 h-9.5 w-full px-1 bg-white border border-slate-300 rounded-xl cursor-pointer"
+              className="app-form-control sm:col-span-2 h-10 w-full px-1 bg-white border border-slate-300 rounded-xl cursor-pointer"
             />
             <button
               type="button"
               onClick={handleAddColor}
-              className={`sm:col-span-2 h-9.5 text-sm font-medium rounded-xl flex items-center justify-center gap-1 ${BUTTON_VARIANTS.secondary}`}
+              className={`app-form-control sm:col-span-2 h-10 text-sm font-medium rounded-xl flex items-center justify-center gap-1 ${BUTTON_VARIANTS.secondary}`}
             >
               <Plus className="w-3.5 h-3.5 text-blue-600" /> Add
             </button>
@@ -261,7 +261,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
 
         <div className="bg-blue-50/40 border border-blue-200/70 rounded-2xl p-4 space-y-3">
           <div className="text-sm font-semibold text-blue-900">On-Road &amp; YBC Sub-Dealer Pricing (INR)</div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
             {[
               { label: "OEM Purchase Cost", val: oemPurchaseCost, set: setOemPurchaseCost },
               { label: "Ex-Showroom Base", val: exShowroomBase, set: setExShowroomBase },
@@ -279,13 +279,13 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
                   step="0.01"
                   value={f.val}
                   onChange={(e) => f.set(Number(e.target.value))}
-                  className="w-full h-9.5 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm tabular-nums font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm tabular-nums font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-blue-200/70 text-xs">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 pt-2 border-t border-blue-200/70 text-xs">
             <div className="bg-white rounded-xl px-3 py-2 border border-blue-100">
               <div className="text-xs font-semibold text-slate-500">GST ({gstRate}%)</div>
               <div className="text-sm tabular-nums font-bold text-slate-900 mt-0.5">₹{formatInr(calc.gstAmount)}</div>
@@ -310,7 +310,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Optional specification notes..."
-          className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
         />
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">

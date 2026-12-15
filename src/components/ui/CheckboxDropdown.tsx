@@ -64,7 +64,7 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
+        className={`app-dropdown-trigger w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
           isOpen
             ? "bg-white border border-blue-500 ring-2 ring-blue-500/20"
             : "bg-white border border-slate-300 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"

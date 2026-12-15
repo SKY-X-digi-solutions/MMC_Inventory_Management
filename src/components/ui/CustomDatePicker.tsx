@@ -487,7 +487,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
         aria-controls={isOpen ? dialogId : undefined}
         aria-invalid={Boolean(validationError) || undefined}
         aria-describedby={validationError ? errorId : undefined}
-        className={`w-full ${compact ? "h-8 px-2 text-xs rounded-lg" : "h-10 px-3 text-sm rounded-xl"} bg-white flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 focus-visible:border-blue-600 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+        className={`${compact ? "" : "app-dropdown-trigger"} w-full ${compact ? "h-8 px-2 text-xs rounded-lg" : "h-10 px-3 text-sm rounded-xl"} bg-white flex items-center justify-between gap-2 transition-all cursor-pointer shadow-2xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 focus-visible:border-blue-600 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
           validationError
             ? "border-rose-400 ring-2 ring-rose-500/15"
             : isOpen

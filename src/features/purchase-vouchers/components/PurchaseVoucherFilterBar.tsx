@@ -70,7 +70,7 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
   return (
     <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
       {/* Row 1 (Top): Mode, Plant & Date Dropdown Filters */}
-      <div className="ipad-voucher-filter-grid grid grid-cols-1 lg:grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <CustomDropdown
           value={modeFilter}
           onChange={(val) => onModeChange(val as VoucherModeFilter)}
@@ -94,7 +94,7 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
           ]}
         />
 
-        <div className="ipad-voucher-date-filter">
+        <div className="ipad-voucher-date-filter w-full min-w-0">
           <DateRangeFilterPopover
             fullWidth
             isAllSelected={dateFilter === "ALL"}
@@ -106,7 +106,6 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
               onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
             }}
             matchingLabel={`${counts.total} vouchers`}
-            triggerClassName="!h-10"
           />
         </div>
       </div>
@@ -128,7 +127,7 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={buildSearchPlaceholder(searchFields)}
-            className="w-full h-10 pl-8.5 pr-8 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            className="w-full h-11 sm:h-10 pl-8.5 pr-8 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
           />
           {searchQuery && (
             <button

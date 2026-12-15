@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import {
   VehicleRecord,
@@ -112,11 +113,9 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   const [endDate, setEndDate] = useState<string>("");
 
   // Popover Toggles
-  const [dateTubeOpen, setDateTubeOpen] = useState(false);
   const [fieldFiltersOpen, setFieldFiltersOpen] = useState(false);
   const [reportMenuOpen, setReportMenuOpen] = useState(false);
 
-  const dateTubeRef = useRef<HTMLDivElement>(null);
   const fieldFiltersRef = useRef<HTMLDivElement>(null);
   const reportMenuRef = useRef<HTMLDivElement>(null);
 
@@ -127,9 +126,6 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   // Close popovers on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dateTubeRef.current && !dateTubeRef.current.contains(e.target as Node)) {
-        setDateTubeOpen(false);
-      }
       if (fieldFiltersRef.current && !fieldFiltersRef.current.contains(e.target as Node)) {
         setFieldFiltersOpen(false);
       }
@@ -141,57 +137,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const getLocalDateStr = (d: Date): string => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  };
-
-  const formatShortDate = (dateStr: string): string => {
-    if (!dateStr) return "";
-    try {
-      const [y, m, d] = dateStr.split("-");
-      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      return `${d} ${months[parseInt(m, 10) - 1]}`;
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const applyDatePreset = (preset: string) => {
+  const applyDateRange = (preset: string, fromIso: string, toIso: string) => {
     setDatePreset(preset);
+    setStartDate(fromIso);
+    setEndDate(toIso);
     setCurrentPage(1);
-    const now = new Date();
-    const todayStr = getLocalDateStr(now);
-
-    if (preset === "all") {
-      setStartDate("");
-      setEndDate("");
-    } else if (preset === "today") {
-      setStartDate(todayStr);
-      setEndDate(todayStr);
-    } else if (preset === "yesterday") {
-      const yest = new Date(now);
-      yest.setDate(yest.getDate() - 1);
-      const yestStr = getLocalDateStr(yest);
-      setStartDate(yestStr);
-      setEndDate(yestStr);
-    } else if (preset === "this_week") {
-      const weekAgo = new Date(now);
-      weekAgo.setDate(weekAgo.getDate() - 6);
-      setStartDate(getLocalDateStr(weekAgo));
-      setEndDate(todayStr);
-    } else if (preset === "this_month") {
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      setStartDate(getLocalDateStr(firstDay));
-      setEndDate(todayStr);
-    } else if (preset === "last_month") {
-      const firstDayLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const lastDayLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-      setStartDate(getLocalDateStr(firstDayLastMonth));
-      setEndDate(getLocalDateStr(lastDayLastMonth));
-    }
   };
 
   const parseRecordDate = (v: VehicleRecord): string => {
@@ -279,9 +229,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
     modelOptions.forEach((m) => (allMods[m.modelId] = true));
     setSelectedModels(allMods);
     setVisibleFields({ color: false, chassis: false, engine: false, key: false, battery: false });
-    setDatePreset("all");
-    setStartDate("");
-    setEndDate("");
+    applyDateRange("all", "", "");
     setCurrentPage(1);
   };
 
@@ -426,7 +374,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
               onClick={() => setReportMenuOpen((prev) => !prev)}
               aria-label="Report"
               aria-expanded={reportMenuOpen}
-              className={`w-full sm:w-auto flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+              className={`app-dropdown-trigger w-full sm:w-auto flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
             >
               <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-slate-500" />
               <span>Report</span>
@@ -470,7 +418,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       </div>
 
       {/* KPI Stats Ribbon - Interactive One-Click Status Filters */}
-      <div className="ipad-stock-yard-kpi-grid grid grid-cols-2 min-[1100px]:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
+      <div className="dashboard-kpi-grid ipad-stock-yard-kpi-grid grid grid-cols-2 min-[1100px]:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
         {/* 1. Total Stock */}
         <button
           type="button"
@@ -660,153 +608,20 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
           {/* Right Controls: Date Filter & Vehicle Filters */}
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto lg:justify-end shrink-0">
-              {/* 1. SEPARATE SMALL DATE FILTER TUBE (EXACT MMC PATTERN) */}
-              <div ref={dateTubeRef} className="relative w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateTubeOpen((prev) => !prev);
-                    setFieldFiltersOpen(false);
-                  }}
-                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
-                    startDate || endDate || datePreset !== "all"
-                      ? "bg-blue-50 text-blue-700 border-blue-400 hover:bg-blue-100 ring-2 ring-blue-100"
-                      : "bg-white text-slate-700 border-slate-300 hover:border-blue-400 hover:text-blue-600 hover:bg-slate-50"
-                  }`}
-                  title="Filter by Inward or Registration Date"
-                >
-                <Calendar className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                <span>
-                  {startDate && endDate
-                    ? `${formatShortDate(startDate)} → ${formatShortDate(endDate)}`
-                    : startDate
-                    ? `From ${formatShortDate(startDate)}`
-                    : endDate
-                    ? `Up to ${formatShortDate(endDate)}`
-                    : datePreset !== "all"
-                    ? datePreset.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())
-                    : "Date Filter"}
-                </span>
-                {(startDate || endDate || datePreset !== "all") && (
-                  <span className="h-2 w-2 rounded-full bg-blue-600 shrink-0"></span>
-                )}
-                <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform duration-200 shrink-0 ${dateTubeOpen ? "rotate-180 text-blue-600" : ""}`} />
-              </button>
-
-              {/* DATE FILTER FLOATING POPOVER */}
-              {dateTubeOpen && (
-                <div className="ipad-filter-popover absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-40 w-[min(320px,calc(100vw-2.5rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-blue-600" />
-                      <span className="text-sm font-semibold text-slate-900">Date Range Filter</span>
-                    </div>
-                    {(startDate || endDate || datePreset !== "all") && (
-                      <button
-                        type="button"
-                        onClick={() => applyDatePreset("all")}
-                        className="text-xs font-medium text-rose-600 hover:underline cursor-pointer"
-                      >
-                        Reset
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Quick Presets Grid */}
-                  <div>
-                    <span className="text-xs font-semibold text-slate-500 block mb-1.5">
-                      Quick Presets
-                    </span>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { id: "all", label: "All Time" },
-                        { id: "today", label: "Today" },
-                        { id: "yesterday", label: "Yesterday" },
-                        { id: "this_week", label: "This Week" },
-                        { id: "this_month", label: "This Month" },
-                        { id: "last_month", label: "Last Month" },
-                      ].map((preset) => {
-                        const isActive = datePreset === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            onClick={() => {
-                              applyDatePreset(preset.id);
-                              if (preset.id !== "custom") setDateTubeOpen(false);
-                            }}
-                            className={`px-1.5 py-1.5 text-xs rounded-lg transition-all text-center cursor-pointer ${
-                              isActive
-                                ? "bg-blue-600 text-white font-semibold shadow-xs"
-                                : "bg-slate-50 text-slate-700 hover:bg-slate-100 font-medium border border-slate-200"
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Custom Date Range */}
-                  <div className="pt-1.5 border-t border-slate-100 space-y-1.5">
-                    <span className="text-xs font-semibold text-slate-500 block">
-                      Custom Date Range
-                    </span>
-                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <label className="text-xs font-medium text-slate-600 block mb-0.5">From Date</label>
-                        <input
-                          type="date"
-                          value={startDate}
-                          onChange={(e) => {
-                            setStartDate(e.target.value);
-                            setDatePreset("custom");
-                            setCurrentPage(1);
-                          }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-slate-600 block mb-0.5">To Date</label>
-                        <input
-                          type="date"
-                          value={endDate}
-                          onChange={(e) => {
-                            setEndDate(e.target.value);
-                            setDatePreset("custom");
-                            setCurrentPage(1);
-                          }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 font-medium focus:border-blue-600 focus:outline-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs text-slate-500">
-                      {totalItems} matching vehicles
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDateTubeOpen(false)}
-                      className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs cursor-pointer transition-colors shadow-2xs"
-                    >
-                      Done
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <DateRangeFilterPopover
+              isAllSelected={datePreset === "all"}
+              startDate={startDate}
+              endDate={endDate}
+              onApplyRange={applyDateRange}
+              matchingLabel={`${totalItems} matching vehicles`}
+              popoverAlign="responsive"
+            />
 
               {/* 2. VEHICLE FILTERS DROPDOWN (FIELDS & SERIES POPUP MATCHING EXACT MMC DESIGN) */}
               <div ref={fieldFiltersRef} className="relative w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => {
-                    setFieldFiltersOpen((prev) => !prev);
-                    setDateTubeOpen(false);
-                  }}
+                  onClick={() => setFieldFiltersOpen((prev) => !prev)}
                   className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
                     !isAllModelsSelected || activeFieldsCount > 0
                       ? "bg-blue-50 text-blue-900 border-blue-400 ring-2 ring-blue-100"
@@ -1036,7 +851,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium">
                   <Calendar className="w-3 h-3 text-blue-600" />
                   Date: {startDate && endDate ? `${startDate} → ${endDate}` : startDate ? `From ${startDate}` : endDate ? `To ${endDate}` : datePreset}
-                  <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => applyDatePreset("all")} />
+                  <X className="w-3 h-3 cursor-pointer hover:text-blue-900" onClick={() => applyDateRange("all", "", "")} />
                 </span>
               )}
 

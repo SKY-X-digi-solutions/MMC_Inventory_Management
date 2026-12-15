@@ -123,7 +123,7 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
   return (
     <div className="space-y-4">
       {/* Interactive KPI Summary Strip */}
-      <div className="ipad-purchase-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+      <div className="dashboard-kpi-grid ipad-purchase-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={() => {

@@ -177,6 +177,7 @@ export async function exportOfficialTamilNaduPriceListPdf(
   const { default: autoTable } = await import("jspdf-autotable");
 
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const pageMargin = 8;
   const wef =
     effectiveDate ||
     models.find((m) => m.effectiveFrom)?.effectiveFrom ||
@@ -254,7 +255,7 @@ export async function exportOfficialTamilNaduPriceListPdf(
 
   autoTable(doc, {
     startY: 8,
-    margin: { left: 6, right: 6, bottom: 12 },
+    margin: { left: pageMargin, right: pageMargin, bottom: 12 },
     head: [
       [
         {
@@ -276,22 +277,24 @@ export async function exportOfficialTamilNaduPriceListPdf(
         "CC",
         "BS6",
         "Ex Showroom",
-        "(Mandatory - LT/RT +HSRP)\nProcessing Fee(OPT)",
-        "Five Year Insurance+\nProcessing Fee(OPT)",
+        "(Mandatory - LT/RT\n+ HSRP)\nProcessing Fee (OPT)",
+        "Five Year Insurance\n+ Processing Fee (OPT)",
         "On Road Price",
         { content: "OPTIONAL EXTRA\nFITTING + CHARGES", styles: { fillColor: [252, 228, 214] } },
-        "Optional RSA and PP\n(555+777)",
+        "Optional RSA and PP\n(555 + 777)",
         { content: "TOTAL", styles: { fillColor: [217, 179, 200] } },
       ],
     ],
     body,
     theme: "grid",
     styles: {
-      fontSize: 6.7,
-      cellPadding: 1.05,
+      fontSize: 6.5,
+      cellPadding: 1.3,
       lineColor: [0, 0, 0],
       lineWidth: 0.2,
       textColor: [0, 0, 0],
+      valign: "middle",
+      overflow: "linebreak",
     },
     headStyles: {
       fillColor: [255, 255, 255],
@@ -299,36 +302,40 @@ export async function exportOfficialTamilNaduPriceListPdf(
       fontStyle: "bold",
       halign: "center",
       valign: "middle",
-      fontSize: 6.7,
+      fontSize: 6.5,
     },
     columnStyles: {
       0: { halign: "center", cellWidth: 9 },
-      1: { halign: "center", cellWidth: 32 },
+      1: { halign: "center", cellWidth: 30 },
       2: { halign: "center", cellWidth: 13 },
-      3: { halign: "left", cellWidth: 66 },
+      3: { halign: "left", cellWidth: 65 },
       4: { halign: "right", cellWidth: 21 },
       5: { halign: "right", cellWidth: 28 },
-      6: { halign: "right", cellWidth: 26 },
+      6: { halign: "right", cellWidth: 27 },
       7: { halign: "right", cellWidth: 24 },
       8: { halign: "right", cellWidth: 23 },
       9: { halign: "right", cellWidth: 22 },
-      10: { halign: "right", cellWidth: 21 },
+      10: { halign: "right", cellWidth: 19 },
     },
   });
 
   const finalY = (doc as any).lastAutoTable?.finalY || 195;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const footerRight = pageWidth - pageMargin;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
-  doc.text(`On Road Price w.e.f. ${wef}`, 10, finalY + 5);
+  doc.text(`On Road Price w.e.f. ${wef}`, pageMargin, finalY + 5);
   doc.text(
     "# Mandatory accessories include Helmet, Mirrors. HSRP is charged separately Rs.400/-",
-    130,
-    finalY + 5
+    footerRight,
+    finalY + 5,
+    { align: "right" }
   );
   doc.text(
     "# 3 Years Extended Warranty now @ Rs.777/- For Motorcycles & Rs 555/-For Scooters",
-    130,
-    finalY + 9
+    footerRight,
+    finalY + 9,
+    { align: "right" }
   );
 
   doc.save(`YAMAHA_TN_ON_ROAD_PRICE_${wef.replace(/\//g, "-")}.pdf`);

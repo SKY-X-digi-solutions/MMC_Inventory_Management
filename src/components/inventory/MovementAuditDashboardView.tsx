@@ -4,11 +4,10 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { StockMovement } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import {
   History,
-  Download,
   Search,
   ShieldCheck,
   Filter,
@@ -252,16 +251,7 @@ export const MovementAuditDashboardView: React.FC = () => {
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={handleExport}
-          aria-label="Export CSV"
-          className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium rounded-xl shrink-0 whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
-        >
-          <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
-          <span className="sm:hidden">Export</span>
-          <span className="hidden sm:inline">Export CSV</span>
-        </button>
+        <ExportDropdown onExportCsv={handleExport} />
       </div>
 
       {/* Filtration Panel */}
@@ -289,15 +279,15 @@ export const MovementAuditDashboardView: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 w-full sm:flex-1 min-w-0">
             {/* Filter 1: Date Range Filter */}
             <CustomDropdown
               value={dateFilter}
               onChange={setDateFilter}
               searchable={false}
               ariaLabel="Filter by Date Range"
-              className="w-full sm:w-auto min-w-0"
-              triggerClassName="!h-9 sm:!h-10 !px-2.5 sm:!px-3 !text-xs sm:!text-sm"
+              className="w-full sm:flex-1 min-w-0"
+              triggerClassName="!px-2.5 sm:!px-3 !text-xs sm:!text-sm"
               icon={<Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
               options={[
                 { value: "ALL", label: "All Time" },
@@ -308,11 +298,11 @@ export const MovementAuditDashboardView: React.FC = () => {
             />
 
             {/* Filter 2: Custom Event Type Dropdown */}
-            <div className="relative w-full sm:w-auto" ref={dropdownRef}>
+            <div className="relative w-full sm:flex-1 min-w-0" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen((prev) => !prev)}
-                className={`w-full sm:w-auto sm:min-w-[180px] h-9 sm:h-10 inline-flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all shadow-2xs select-none ${
+                className={`app-dropdown-trigger w-full h-10 inline-flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all shadow-2xs select-none ${
                   isDropdownOpen
                     ? "bg-white border border-blue-500 ring-2 ring-blue-500/20 text-slate-900"
                     : "bg-white hover:border-slate-400 border border-slate-300 text-slate-800"

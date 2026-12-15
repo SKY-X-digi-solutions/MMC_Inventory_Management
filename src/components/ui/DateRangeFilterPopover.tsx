@@ -44,7 +44,7 @@ interface DateRangeFilterPopoverProps {
   matchingLabel?: string;
   fullWidth?: boolean;
   triggerClassName?: string;
-  popoverAlign?: "left" | "right";
+  popoverAlign?: "left" | "right" | "responsive";
 }
 
 export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
@@ -120,15 +120,21 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
       : endDate
       ? `Up to ${formatShortDate(endDate)}`
       : "Date Filter";
+  const popoverAlignmentClass =
+    popoverAlign === "left"
+      ? "left-0"
+      : popoverAlign === "responsive"
+      ? "left-0 sm:left-auto sm:right-0"
+      : "right-0";
 
   return (
-    <div ref={containerRef} className={`relative ${fullWidth ? "w-full" : "w-full sm:w-auto"}`}>
+    <div ref={containerRef} className={`relative min-w-0 ${fullWidth ? "w-full" : "w-full sm:w-auto"}`}>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label="Date Filter"
-        className={`${
+        className={`app-dropdown-trigger ${
           fullWidth ? "w-full justify-between px-3.5" : "w-full sm:w-auto justify-center px-3"
         } inline-flex items-center gap-1.5 py-2 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
           hasFilter
@@ -152,9 +158,7 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
 
       {open && (
         <div
-          className={`ipad-filter-popover absolute ${
-            popoverAlign === "left" ? "left-0" : "right-0"
-          } top-full mt-2 z-50 w-[min(320px,calc(100vw-2rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150`}
+          className={`ipad-filter-popover absolute ${popoverAlignmentClass} top-full mt-2 z-50 w-[min(320px,calc(100vw-2rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150`}
         >
           <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
             <div className="flex items-center gap-1.5">

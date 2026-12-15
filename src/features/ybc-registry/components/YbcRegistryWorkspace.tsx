@@ -4,8 +4,6 @@ import React, { useMemo, useState } from "react";
 import {
   Building2,
   Edit3,
-  FileSpreadsheet,
-  FileText,
   Plus,
   Search,
   ShieldOff,
@@ -18,6 +16,7 @@ import {
   HEADER_ACTION_BUTTONS,
   HEADER_ACTION_GROUP,
 } from "@/shared/ui/buttonStyles";
+import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { formatInr } from "@/shared/utils/currency";
 import { SubDealerRecord, SubDealerType } from "../ybcRegistry.schema";
 import {
@@ -104,33 +103,20 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
             <span className="sm:hidden">Seed (21)</span>
             <span className="hidden sm:inline">Seed YBC Dealers (21)</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
+          <ExportDropdown
+            disabled={filtered.length === 0}
+            onExportExcel={() => {
               exportYbcRegistryExcel(filtered);
               toast.success("Downloaded YBC Master Registry Excel (.xlsx)");
             }}
-            disabled={filtered.length === 0}
-            aria-label="Export Excel"
-            className={HEADER_ACTION_BUTTONS.secondary}
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Excel</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
+            onExportPdf={() =>
               void exportYbcRegistryPdf(filtered).then(() =>
                 toast.success("Downloaded YBC Master Registry PDF")
               )
             }
-            disabled={filtered.length === 0}
-            aria-label="Export PDF"
-            className={HEADER_ACTION_BUTTONS.secondary}
-          >
-            <FileText className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-            <span>PDF</span>
-          </button>
+            excelLabel="Export Excel (.xlsx)"
+            pdfLabel="Export PDF (.pdf)"
+          />
           <button
             type="button"
             onClick={() => {

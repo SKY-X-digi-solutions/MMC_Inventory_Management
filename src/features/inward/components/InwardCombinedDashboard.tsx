@@ -171,7 +171,7 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
   return (
     <div className="space-y-4">
       {/* Combined KPI Summary Strip */}
-      <div className="ipad-inward-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+      <div className="dashboard-kpi-grid ipad-inward-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={() => setModeFilter("ALL")}

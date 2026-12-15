@@ -115,7 +115,7 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
             disabled={isExportingPdf}
             aria-expanded={reportMenuOpen}
             aria-label="Report"
-            className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.secondary}`}
+            className={`app-dropdown-trigger flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.secondary}`}
           >
             <Download className={`w-4 h-4 shrink-0 ${isExportingPdf ? "animate-bounce text-blue-600" : "text-slate-500"}`} />
             <span>{isExportingPdf ? "Generating PDF..." : "Report"}</span>
@@ -247,7 +247,7 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
           {/* Merged Single Voucher Units & Tax Breakdown Table */}
           <div className="border border-slate-200 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-[11px] sm:text-xs border-collapse">
+              <table className="official-voucher-items-table w-full text-left text-[11px] sm:text-xs border-collapse">
                 <thead className="bg-[#1e40af] text-white text-[11px] font-semibold">
                   <tr>
                     <th className="py-2.5 px-2 text-center w-10 whitespace-nowrap">S.No</th>
@@ -284,7 +284,7 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
                             {row.modelSpec}
                           </div>
                         </td>
-                        <td className="py-2.5 px-2 font-medium text-slate-700 max-w-[125px] leading-snug">
+                        <td className="official-voucher-color-cell py-2.5 px-2 font-medium text-slate-700 max-w-[125px] leading-snug">
                           {row.color}
                         </td>
                         {hasPerUnitRefs && (

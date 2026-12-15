@@ -429,7 +429,6 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
             value={toBranchId}
             searchable={false}
             onChange={setToBranchId}
-            triggerClassName="!h-11"
             options={(destKind === "BRANCH_REMOTE"
               ? remoteBranches
               : orderedLocalBranches
@@ -445,7 +444,6 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
               label="Destination Dealer"
               value={activeDealerId}
               placeholder="Select YBC Sub-Dealer..."
-              triggerClassName="!h-11"
               searchPlaceholder="Search dealer name, code or RTO..."
               pinnedValues={[OTHER_DEALER_OPTION]}
               onChange={(val, typedQuery) => {

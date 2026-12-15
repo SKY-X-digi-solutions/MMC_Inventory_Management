@@ -24,6 +24,7 @@ interface CustomDropdownProps {
   className?: string;
   icon?: React.ReactNode;
   triggerClassName?: string;
+  fitMenuContentOnDesktop?: boolean;
   menuAlign?: "left" | "right";
   ariaLabel?: string;
 }
@@ -42,6 +43,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   className = "",
   icon,
   triggerClassName = "",
+  fitMenuContentOnDesktop = false,
   menuAlign = "left",
   ariaLabel,
 }) => {
@@ -144,7 +146,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         onClick={handleToggle}
         aria-label={ariaLabel || label}
         aria-expanded={isOpen}
-        className={`w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between gap-1.5 transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
+        className={`app-dropdown-trigger w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between gap-1.5 transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
           error
             ? "bg-rose-50/30 border border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
             : isOpen
@@ -182,7 +184,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
           style={{ width: "calc(100vw - 32px)", maxWidth: "180px", minWidth: 0 }}
           className={`absolute ${menuAlign === "right" ? "right-0" : "left-0"} top-full mt-1 z-50 ${
             searchable ? "w-[280px]" : "w-[280px]"
-          } max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100`}
+          } ${fitMenuContentOnDesktop ? "desktop-fit-dropdown-menu" : ""} max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100`}
         >
           {searchable && (
             <div className="p-1.5 border-b border-slate-100 bg-slate-50/70">

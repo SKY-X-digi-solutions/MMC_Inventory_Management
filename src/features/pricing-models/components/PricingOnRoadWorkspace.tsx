@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Edit3,
@@ -16,6 +16,7 @@ import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
 import { useBranchStock } from "@/features/branch-stock";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
+import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { formatInr } from "@/shared/utils/currency";
 import { matchesFlexibleQuery } from "@/shared/utils/search";
@@ -101,6 +102,8 @@ export const PricingOnRoadWorkspace: React.FC = () => {
   const [searchFields, setSearchFields] = useState<PricingSearchField[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<ModelCategory[]>([]);
   const [kpiFilter, setKpiFilter] = useState<PricingKpiFilter>("ALL");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
   const [editingModel, setEditingModel] = useState<PricingModelRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -254,6 +257,15 @@ export const PricingOnRoadWorkspace: React.FC = () => {
     }
     return list;
   }, [mergedModels, savedModelIds, kpiFilter, selectedCategories, searchTerm, searchFields]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filtered]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedFiltered = filtered.slice(startIndex, startIndex + pageSize);
 
   const showSpecCodeCol = searchFields.includes("SPEC_CODE");
   const showCategoryCol = searchFields.includes("CATEGORY");
@@ -413,7 +425,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="dashboard-kpi-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => toggleKpiFilter("PRICED")}
@@ -496,13 +508,13 @@ export const PricingOnRoadWorkspace: React.FC = () => {
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs">
         <div className="p-3.5 sm:p-4 border-b border-slate-100 rounded-t-2xl">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)] items-center gap-2 sm:flex">
             <CheckboxDropdown
               selectedValues={searchFields}
               onChange={(next) => setSearchFields(next as PricingSearchField[])}
               options={PRICING_FIELD_OPTIONS}
               placeholder="Field Filters"
-              className="w-full sm:w-48 shrink-0"
+              className="w-full min-w-0 sm:w-52 shrink-0"
             />
 
             <CheckboxDropdown
@@ -510,10 +522,10 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               onChange={(next) => setSelectedCategories(next as ModelCategory[])}
               options={CATEGORY_FILTER_OPTIONS}
               placeholder="All Categories"
-              className="w-full sm:w-52 shrink-0"
+              className="w-full min-w-0 sm:w-52 shrink-0"
             />
 
-            <div className="relative flex-1 min-w-0">
+            <div className="relative min-w-0 w-full sm:flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -538,7 +550,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="col-span-3 justify-self-end inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap sm:col-span-1 sm:justify-self-auto"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -556,7 +568,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                     type="checkbox"
                     checked={filtered.length > 0 && filtered.every((m) => selectedIds.has(m.modelId))}
                     onChange={toggleSelectAllFiltered}
-                    aria-label="Select all visible models"
+                    aria-label="Select all filtered models"
                     className="rounded border-slate-300"
                   />
                 </th>
@@ -605,7 +617,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filtered.map((m) => {
+                paginatedFiltered.map((m) => {
                   const isTransferable = m.totalOnRoadPrice > 0 && m.subDealerWholesaleRate > 0;
                   return (
                   <tr key={m.modelId} className="group hover:bg-blue-50/35 transition-colors">
@@ -717,6 +729,19 @@ export const PricingOnRoadWorkspace: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          currentPage={safePage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          pageSizeOptions={[5, 10, 20, 50]}
+          totalItems={filtered.length}
+          itemLabel="models"
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       {isBulkModalOpen && (

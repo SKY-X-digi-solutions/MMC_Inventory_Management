@@ -47,14 +47,14 @@ export const CircleSegmentLoader: React.FC<
         role="status"
         aria-live="polite"
         aria-label={label}
-        className={`flex w-full flex-col items-center justify-center text-center ${
+        className={`flex flex-col items-center justify-center text-center ${
           fillContainer
-            ? "h-full min-h-full"
+            ? "absolute inset-0"
             : fullScreen
-              ? "min-h-dvh px-4"
+              ? "fixed inset-0 min-h-dvh px-4"
               : compact
-                ? "min-h-40 px-4 py-6"
-                : "min-h-[calc(100dvh-5rem)] px-4"
+                ? "w-full min-h-40 px-4 py-6"
+                : "w-full min-h-[calc(100dvh-5rem)] px-4"
         } ${className}`}
       >
         <img
@@ -62,7 +62,7 @@ export const CircleSegmentLoader: React.FC<
           alt=""
           aria-hidden="true"
           draggable={false}
-          className={`loading-circle-rotate loading-circle-image block object-contain ${compact ? "h-24 w-24" : "h-40 w-40"
+          className={`loading-circle-rotate loading-circle-image block shrink-0 object-contain ${compact ? "h-24 w-24" : "h-40 w-40"
             }`}
         />
 

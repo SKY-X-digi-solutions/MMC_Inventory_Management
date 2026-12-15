@@ -76,15 +76,15 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
           )}
         </div>
 
-        <div className="ipad-inward-dropdowns grid grid-cols-3 md:grid-cols-1 lg:flex lg:flex-nowrap items-center gap-1 sm:gap-2 w-full lg:w-auto shrink-0">
+        <div className="ipad-inward-dropdowns grid grid-cols-3 items-center gap-1 sm:gap-2 w-full lg:flex-1 min-w-0">
           {/* Dispatch Plant Filter */}
           <CustomDropdown
             value={plantFilter}
             onChange={onPlantChange}
             searchable={false}
             ariaLabel="Filter by Dispatch Plant"
-            className="w-full sm:w-auto min-w-0"
-            triggerClassName="!h-9 sm:!h-10 !px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
+            className="w-full min-w-0"
+            triggerClassName="!px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
             icon={<Factory className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
             options={[
               { value: "ALL", label: "All Plants" },
@@ -99,8 +99,8 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
             searchable={modelOptions.length > 6}
             searchPlaceholder="Search model..."
             ariaLabel="Filter by Model"
-            className="w-full sm:w-auto sm:max-w-[200px] min-w-0"
-            triggerClassName="!h-9 sm:!h-10 !px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
+            className="w-full min-w-0"
+            triggerClassName="!px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
             icon={<Bike className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
             options={[
               { value: "ALL", label: "All Models" },
@@ -109,8 +109,9 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
           />
 
           {/* Date Filter (Matching Stock Yard Date Range Filter) */}
-          <div className="ipad-inward-date-filter">
+          <div className="ipad-inward-date-filter w-full min-w-0">
             <DateRangeFilterPopover
+              fullWidth
               isAllSelected={dateFilter === "ALL"}
               startDate={dateFrom}
               endDate={dateTo}
@@ -120,7 +121,7 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
                 onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
               }}
               matchingLabel={`${counts.total} inward entries`}
-              triggerClassName="!h-9 sm:!h-10 !px-2 sm:!px-3.5"
+              triggerClassName="!px-2 sm:!px-3.5"
             />
           </div>
         </div>

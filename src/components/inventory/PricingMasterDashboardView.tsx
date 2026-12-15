@@ -5,10 +5,10 @@ import Image from "next/image";
 import { VehiclePricingMaster } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import {
   IndianRupee,
   Printer,
-  Download,
   Edit3,
   Search,
   Bike,
@@ -284,15 +284,10 @@ export const PricingMasterDashboardView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2.5 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0 md:overflow-visible no-scrollbar shrink-0 [&>button]:shrink-0">
-              <button
-                type="button"
-                onClick={handleExportCSV}
-                className={`inline-flex items-center gap-1.5 h-9.5 px-3.5 text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+              <ExportDropdown
+                onExportCsv={handleExportCSV}
                 title="Download Price Master CSV"
-              >
-                <Download className="w-3.5 h-3.5 text-blue-600" />
-                <span>Export CSV</span>
-              </button>
+              />
 
               <button
                 type="button"
@@ -307,7 +302,7 @@ export const PricingMasterDashboardView: React.FC = () => {
           </div>
 
           {/* KPI Summary Cards (Uniform Symmetric Layout) */}
-          <div className="flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar text-sm">
+          <div className="dashboard-kpi-grid flex overflow-x-auto pb-1 gap-2.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0 no-scrollbar text-sm">
             <div className="min-w-[195px] shrink-0 sm:min-w-0 sm:shrink bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3 min-h-[84px]">
               <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl shrink-0">
                 <Bike className="w-5 h-5" />
