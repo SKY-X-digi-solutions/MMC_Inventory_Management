@@ -55,6 +55,7 @@ type PricingSearchField =
   | "MODEL_CODE"
   | "SPEC_CODE"
   | "CATEGORY"
+  | "UNITS"
   | "RTO_TAX"
   | "INSURANCE"
   | "ACCESSORIES"
@@ -64,6 +65,7 @@ const PRICING_FIELD_OPTIONS: { value: PricingSearchField; label: string }[] = [
   { value: "MODEL_CODE", label: "Model Code" },
   { value: "SPEC_CODE", label: "Spec Code" },
   { value: "CATEGORY", label: "Category" },
+  { value: "UNITS", label: "Units" },
   { value: "RTO_TAX", label: "RTO Tax" },
   { value: "INSURANCE", label: "Insurance" },
   { value: "ACCESSORIES", label: "Accessories" },
@@ -269,6 +271,17 @@ export const PricingOnRoadWorkspace: React.FC = () => {
 
   const showSpecCodeCol = searchFields.includes("SPEC_CODE");
   const showCategoryCol = searchFields.includes("CATEGORY");
+  const showUnitsCol = searchFields.includes("UNITS");
+  const unitCountByKey = useMemo(() => {
+    const map = new Map<string, number>();
+    vehicles.forEach((v) => {
+      const code = (v.modelCode || v.modelName || "MOD").toUpperCase().trim();
+      const spec = (v.specCode || "STD").toUpperCase().trim();
+      const key = `${code}_${spec}`;
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return map;
+  }, [vehicles]);
   const showRtoCol = searchFields.includes("RTO_TAX");
   const showInsuranceCol = searchFields.includes("INSURANCE");
   const showAccessoriesCol = searchFields.includes("ACCESSORIES");
@@ -278,6 +291,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
     9 +
     (showSpecCodeCol ? 1 : 0) +
     (showCategoryCol ? 1 : 0) +
+    (showUnitsCol ? 1 : 0) +
     (showRtoCol ? 1 : 0) +
     (showInsuranceCol ? 1 : 0) +
     (showAccessoriesCol ? 1 : 0) +
@@ -581,6 +595,9 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                 {showCategoryCol && (
                   <th className="py-3 px-2 whitespace-nowrap">Category</th>
                 )}
+                {showUnitsCol && (
+                  <th className="py-3 px-2 text-right whitespace-nowrap">Units</th>
+                )}
                 <th className="py-3 px-2 text-right whitespace-nowrap">OEM Cost</th>
                 <th className="py-3 px-2 text-right whitespace-nowrap">Ex-Showroom</th>
                 {showRtoCol && (
@@ -662,6 +679,11 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
                           {m.category}
                         </span>
+                      </td>
+                    )}
+                    {showUnitsCol && (
+                      <td className="py-3 px-2 text-right font-semibold text-blue-700 tabular-nums whitespace-nowrap">
+                        {unitCountByKey.get(`${m.modelCode.toUpperCase()}_${m.specCode.toUpperCase()}`) || 0}
                       </td>
                     )}
                     <td className="py-3 px-2 text-right text-slate-700 tabular-nums whitespace-nowrap">
