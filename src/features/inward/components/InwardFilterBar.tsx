@@ -84,7 +84,7 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
             searchable={false}
             ariaLabel="Filter by Dispatch Plant"
             className="w-full min-w-0"
-            triggerClassName="!px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
+            triggerClassName="!px-3.5 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
             icon={<Factory className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
             options={[
               { value: "ALL", label: "All Plants" },
@@ -100,7 +100,7 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
             searchPlaceholder="Search model..."
             ariaLabel="Filter by Model"
             className="w-full min-w-0"
-            triggerClassName="!px-1.5 sm:!px-3 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
+            triggerClassName="!px-3.5 !gap-1 sm:!gap-1.5 !text-[11px] sm:!text-sm"
             icon={<Bike className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
             options={[
               { value: "ALL", label: "All Models" },
@@ -121,7 +121,7 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
                 onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
               }}
               matchingLabel={`${counts.total} inward entries`}
-              triggerClassName="!px-2 sm:!px-3.5"
+              triggerClassName="!px-4 sm:!px-5"
             />
           </div>
         </div>

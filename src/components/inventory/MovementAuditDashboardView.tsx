@@ -287,7 +287,7 @@ export const MovementAuditDashboardView: React.FC = () => {
               searchable={false}
               ariaLabel="Filter by Date Range"
               className="w-full sm:flex-1 min-w-0"
-              triggerClassName="!px-2.5 sm:!px-3 !text-xs sm:!text-sm"
+              triggerClassName="!px-3 !text-xs sm:!text-sm"
               icon={<Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />}
               options={[
                 { value: "ALL", label: "All Time" },
@@ -302,7 +302,7 @@ export const MovementAuditDashboardView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen((prev) => !prev)}
-                className={`app-dropdown-trigger w-full h-10 inline-flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-medium transition-all shadow-2xs select-none ${
+                className={`app-dropdown-trigger w-full h-10 inline-flex items-center justify-between gap-1.5 sm:gap-2 px-3 rounded-xl text-xs sm:text-sm font-medium transition-all shadow-2xs select-none ${
                   isDropdownOpen
                     ? "bg-white border border-blue-500 ring-2 ring-blue-500/20 text-slate-900"
                     : "bg-white hover:border-slate-400 border border-slate-300 text-slate-800"

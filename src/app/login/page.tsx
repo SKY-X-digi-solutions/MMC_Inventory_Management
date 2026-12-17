@@ -75,7 +75,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-white font-sans text-slate-900 selection:bg-blue-600 selection:text-white">
+    <div className="flex min-h-screen w-full bg-slate-50 font-sans text-slate-900 selection:bg-blue-600 selection:text-white">
       {/* LEFT PANEL - Exact MMC Visual Styling */}
       <div className="hidden lg:flex lg:w-[55%] flex-col justify-between p-8 xl:p-12 relative overflow-hidden border-r border-slate-200 bg-[url('/login.webp')] bg-cover bg-center">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-900/80 via-blue-800/70 to-slate-900/80 backdrop-blur-[1px] pointer-events-none" />
@@ -117,7 +117,7 @@ export default function LoginPage() {
       </div>
 
       {/* RIGHT PANEL - Unified Single Login Form */}
-      <div className="flex flex-1 flex-col justify-between bg-white text-slate-900 p-6 sm:p-10 lg:p-12 xl:p-14 min-h-screen">
+      <div className="flex flex-1 flex-col justify-between bg-gradient-to-br from-white via-white to-blue-50/60 text-slate-900 p-6 sm:p-10 lg:p-12 xl:p-14 min-h-screen">
         <div className="w-full max-w-sm mx-auto pt-2 flex items-center justify-center">
           <Image
             src="/logo.png"
@@ -129,7 +129,7 @@ export default function LoginPage() {
           />
         </div>
 
-        <div className="w-full max-w-sm mx-auto my-auto py-6 space-y-6">
+        <div className="w-full max-w-sm mx-auto my-auto space-y-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xl shadow-blue-900/5 sm:p-8">
           <div className="text-center sm:text-left">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">
               Sign In
@@ -145,7 +145,7 @@ export default function LoginPage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                   USERNAME OR EMAIL
                 </label>
                 {identifier.length > 0 && (
@@ -167,14 +167,14 @@ export default function LoginPage() {
                     if (error) setError(null);
                   }}
                   placeholder="admin@maruthimotors.com"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3.5 py-3 text-xs text-slate-900 font-medium lowercase placeholder:normal-case placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-600/10"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3.5 py-3 text-sm text-slate-900 font-medium lowercase placeholder:normal-case placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-600/10"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                   PASSWORD
                 </label>
                 {password.length > 0 && (
@@ -196,7 +196,7 @@ export default function LoginPage() {
                     if (error) setError(null);
                   }}
                   placeholder="Enter password"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-10 py-3 text-xs text-slate-900 font-medium placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-600/10"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-10 py-3 text-sm text-slate-900 font-medium placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-600/10"
                 />
                 <button
                   type="button"
@@ -211,7 +211,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 py-3.5 px-5 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all duration-200 active:scale-[0.99] disabled:opacity-75 mt-2 cursor-pointer"
+              className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 py-3.5 px-5 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition-all duration-200 active:scale-[0.99] disabled:opacity-75 mt-2 cursor-pointer"
             >
               {isLoading ? (
                 <span>Authenticating...</span>
@@ -225,7 +225,7 @@ export default function LoginPage() {
           </form>
 
           {/* Hardcoded Credentials Helper Card */}
-          <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3.5 space-y-2">
+          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
                 <KeyRound className="h-3.5 w-3.5 text-blue-600" />

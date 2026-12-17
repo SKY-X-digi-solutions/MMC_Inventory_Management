@@ -374,7 +374,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
               onClick={() => setReportMenuOpen((prev) => !prev)}
               aria-label="Report"
               aria-expanded={reportMenuOpen}
-              className={`app-dropdown-trigger w-full sm:w-auto flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+              className={`app-dropdown-trigger w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
             >
               <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-slate-500" />
               <span>Report</span>
@@ -427,7 +427,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             setCurrentPage(1);
           }}
           aria-pressed={statusFilter === "ALL" || statusFilter === "TOTAL"}
-          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-xl border transition-colors cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:shadow-sm select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
             statusFilter === "ALL" || statusFilter === "TOTAL"
               ? "bg-blue-50/40 border-blue-400 ring-2 ring-blue-100"
               : "bg-white border-slate-200/90 hover:border-blue-300"

@@ -68,9 +68,9 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
   onReset,
 }) => {
   return (
-    <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
+    <div className="purchase-voucher-filter-layout bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
       {/* Row 1 (Top): Mode, Plant & Date Dropdown Filters */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="purchase-voucher-filter-primary-row grid grid-cols-3 gap-1.5 sm:gap-2">
         <CustomDropdown
           value={modeFilter}
           onChange={(val) => onModeChange(val as VoucherModeFilter)}
@@ -111,13 +111,13 @@ export const PurchaseVoucherFilterBar: React.FC<PurchaseVoucherFilterBarProps> =
       </div>
 
       {/* Row 2 (Bottom): Multi-Select Checkbox Field Filter + Search Bar */}
-      <div className="pt-2 border-t border-slate-100 grid grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-1.5 sm:flex sm:gap-2">
+      <div className="purchase-voucher-filter-search-row pt-2 border-t border-slate-100 grid grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-1.5 sm:flex sm:gap-2">
         <CheckboxDropdown
           selectedValues={searchFields}
           onChange={(next) => onSearchFieldsChange(next as VoucherSearchField[])}
           options={SEARCH_FIELD_OPTIONS}
           placeholder="Field Filters"
-          className="w-[118px] sm:w-52 shrink-0"
+          className="purchase-voucher-field-filter w-[118px] sm:w-52 shrink-0"
         />
 
         <div className="relative flex-1 min-w-0">
