@@ -112,9 +112,32 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   const [bulkVinInput, setBulkVinInput] = useState("");
   const [showVinPaste, setShowVinPaste] = useState(false);
 
+  const transferableModelKeys = useMemo(() => {
+    const keys = new Set<string>();
+    pricingModels.forEach((m) => {
+      if (m.totalOnRoadPrice > 0 && m.subDealerWholesaleRate > 0) {
+        keys.add(`${m.modelCode.toUpperCase().trim()}_${m.specCode.toUpperCase().trim()}`);
+        keys.add(m.modelCode.toUpperCase().trim());
+        keys.add(m.modelName.toUpperCase().trim());
+      }
+    });
+    return keys;
+  }, [pricingModels]);
+
   const availableAtSource = useMemo(
-    () => vehicles.filter((v) => v.branchId === fromBranchId && v.status === "AVAILABLE"),
-    [vehicles, fromBranchId]
+    () =>
+      vehicles.filter((v) => {
+        if (v.branchId !== fromBranchId || v.status !== "AVAILABLE") return false;
+        const code = (v.modelCode || "").toUpperCase().trim();
+        const spec = (v.specCode || "STD").toUpperCase().trim();
+        const name = (v.modelName || "").toUpperCase().trim();
+        return (
+          transferableModelKeys.has(`${code}_${spec}`) ||
+          transferableModelKeys.has(code) ||
+          transferableModelKeys.has(name)
+        );
+      }),
+    [vehicles, fromBranchId, transferableModelKeys]
   );
 
   const modelOptions = useMemo(() => {

@@ -62,7 +62,7 @@ export const CircleSegmentLoader: React.FC<
           alt=""
           aria-hidden="true"
           draggable={false}
-          className={`loading-circle-rotate loading-circle-image block shrink-0 object-contain ${compact ? "h-24 w-24" : "h-40 w-40"
+          className={`loading-circle-rotate loading-circle-image block shrink-0 rounded-full origin-center object-cover ${compact ? "h-24 w-24" : "h-40 w-40"
             }`}
         />
 

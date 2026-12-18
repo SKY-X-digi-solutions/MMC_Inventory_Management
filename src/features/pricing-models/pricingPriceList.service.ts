@@ -341,3 +341,154 @@ export async function exportOfficialTamilNaduPriceListPdf(
   doc.save(`YAMAHA_TN_ON_ROAD_PRICE_${wef.replace(/\//g, "-")}.pdf`);
 }
 
+function codeMatchesPdf(modelCode: string, pdfCodeCell: string): boolean {
+  const cleanModel = modelCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const tokens = pdfCodeCell
+    .toUpperCase()
+    .split(/[/,\s]+/)
+    .map((t) => t.replace(/[^A-Z0-9]/g, ""))
+    .filter(Boolean);
+
+  return tokens.some(
+    (t) =>
+      cleanModel === t ||
+      cleanModel.startsWith(t) ||
+      t.startsWith(cleanModel)
+  );
+}
+
+/**
+ * Parses an official Yamaha Tamil Nadu On-Road Price PDF and matches rows
+ * against existing inwarded/pricing models, updating Ex-Showroom, LT/RT,
+ * Insurance, Optional charges, and auto-computed YBC Wholesale Rate.
+ */
+export async function parseYamahaPriceListPdf(
+  buffer: ArrayBuffer,
+  existingModels: PricingModelRecord[],
+  createdBy: string
+): Promise<{ updatedModels: PricingModelRecord[]; matchedCount: number; effectiveFrom: string }> {
+  const pdfjsLib = await import("pdfjs-dist");
+  if (typeof window !== "undefined" && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+  }
+
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+  const allLines: string[] = [];
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const byY = new Map<number, { x: number; str: string }[]>();
+
+    for (const item of content.items as any[]) {
+      const str = String(item.str || "").trim();
+      if (!str) continue;
+      const y = Math.round((item.transform?.[5] || 0) / 3) * 3;
+      const x = item.transform?.[4] || 0;
+      const arr = byY.get(y) || [];
+      arr.push({ x, str });
+      byY.set(y, arr);
+    }
+
+    const sortedYs = Array.from(byY.keys()).sort((a, b) => b - a);
+    for (const y of sortedYs) {
+      const rowText = (byY.get(y) || [])
+        .sort((a, b) => a.x - b.x)
+        .map((t) => t.str)
+        .join(" ");
+      allLines.push(rowText);
+    }
+  }
+
+  let effectiveFrom = "01/10/2026";
+  for (const line of allLines) {
+    const m = line.match(/w\.e\.f\.?\s*([0-9./-]+)/i);
+    if (m?.[1]) {
+      effectiveFrom = m[1];
+      break;
+    }
+  }
+
+  let currentCat: ModelCategory = "SCOOTER";
+  const parsedRows: {
+    codeCell: string;
+    cc: string;
+    category: ModelCategory;
+    exShowroom: number;
+    rto: number;
+    ins: number;
+    optFit: number;
+    optRsa: number;
+  }[] = [];
+
+  for (const line of allLines) {
+    const cat = normalizeCategory(line);
+    if (cat && !/^\d+\s+/.test(line)) {
+      currentCat = cat;
+      continue;
+    }
+
+    // Match lines starting with S.No and ending with numeric price columns
+    const rowMatch = line.match(
+      /^\d+\s+([A-Z0-9/() -]+?)\s+(\d+\s*CC|\d+\s*KW)?\s+.*?\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)$/i
+    );
+    if (!rowMatch) continue;
+
+    const toNum = (s: string) => roundInr(Number(s.replace(/,/g, "")) || 0);
+    parsedRows.push({
+      codeCell: rowMatch[1].trim(),
+      cc: (rowMatch[2] || "").replace(/\s+/g, "").toUpperCase(),
+      category: currentCat,
+      exShowroom: toNum(rowMatch[3]),
+      rto: toNum(rowMatch[4]),
+      ins: toNum(rowMatch[5]),
+      optFit: toNum(rowMatch[7]),
+      optRsa: toNum(rowMatch[8]),
+    });
+  }
+
+  const updatedModels: PricingModelRecord[] = [];
+  for (const m of existingModels) {
+    const match = parsedRows.find((r) => codeMatchesPdf(m.modelCode, r.codeCell));
+    if (!match) continue;
+
+    const gstRate = m.gstRate || 18;
+    const exShowroomBase = roundInr(match.exShowroom / (1 + gstRate / 100));
+    const ybcLtrt = Math.max(0, match.rto - 1600);
+    const ybcMargin = roundInr(match.exShowroom * 0.033);
+    const subDealerWholesaleRate = roundInr(Math.max(0, match.exShowroom + ybcLtrt - ybcMargin));
+
+    updatedModels.push(
+      buildPricingModelRecord(
+        {
+          modelId: m.modelId,
+          modelCode: m.modelCode,
+          specCode: m.specCode,
+          modelName: m.modelName,
+          variantName: m.variantName,
+          category: match.category,
+          hsnCode: m.hsnCode,
+          cc: match.cc || m.cc,
+          colors: m.colors,
+          oemPurchaseCost: m.oemPurchaseCost,
+          exShowroomBase,
+          gstRate,
+          rtoRoadTax: match.rto,
+          insurance1Plus5: match.ins,
+          mandatoryAccessories: m.mandatoryAccessories,
+          handlingAndMisc: m.handlingAndMisc,
+          optionalExtraFitting: match.optFit,
+          optionalRsaAndPp: match.optRsa,
+          effectiveFrom,
+          ybcLtrt,
+          subDealerWholesaleRate,
+        },
+        createdBy,
+        m.createdAt
+      )
+    );
+  }
+
+  return { updatedModels, matchedCount: updatedModels.length, effectiveFrom };
+}
+

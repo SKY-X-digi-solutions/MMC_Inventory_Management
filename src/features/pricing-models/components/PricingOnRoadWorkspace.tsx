@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -26,10 +27,13 @@ import {
   exportPricingCatalogExcel,
   safePricingModelId,
 } from "../pricingModels.service";
-import { exportOfficialTamilNaduPriceListPdf } from "../pricingPriceList.service";
+import {
+  exportOfficialTamilNaduPriceListPdf,
+  parseYamahaPriceListPdf,
+} from "../pricingPriceList.service";
 import { PricingModelsRepo } from "../pricingModels.repo";
 import { usePricingModels } from "../usePricingModels";
-import { BulkPricingApplyModal } from "./BulkPricingApplyModal";
+import { BulkPricingApplyModal, BulkPricingMode } from "./BulkPricingApplyModal";
 import { PricingModelEditorModal } from "./PricingModelEditorModal";
 
 const CATEGORY_OPTIONS: ModelCategory[] = [
@@ -109,8 +113,37 @@ export const PricingOnRoadWorkspace: React.FC = () => {
   const [editingModel, setEditingModel] = useState<PricingModelRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [bulkMode, setBulkMode] = useState<BulkPricingMode | null>(null);
   const [isBulkSaving, setIsBulkSaving] = useState(false);
+  const [isPdfImporting, setIsPdfImporting] = useState(false);
+  const pdfInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handleImportPdfPriceList = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsPdfImporting(true);
+    try {
+      const buf = await file.arrayBuffer();
+      const { updatedModels, matchedCount, effectiveFrom } = await parseYamahaPriceListPdf(
+        buf,
+        mergedModels,
+        "Admin"
+      );
+      if (matchedCount === 0) {
+        toast.error("No existing inwarded models matched the uploaded Yamaha PDF.");
+        return;
+      }
+      await PricingModelsRepo.upsertMany(updatedModels);
+      toast.success(
+        `Matched & updated ${matchedCount} existing model(s) from PDF (w.e.f. ${effectiveFrom}).`
+      );
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to parse Yamaha Price List PDF.");
+    } finally {
+      setIsPdfImporting(false);
+      e.target.value = "";
+    }
+  };
 
   // Merge saved pricingModels with any newly inwarded models from vehicles
   const mergedModels = useMemo(() => {
@@ -145,7 +178,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                 hexCode: "#1F2937",
               },
             ],
-            oemPurchaseCost: Number((v as unknown as Record<string, unknown>).basicRate ?? v.purchaseCost ?? 0) || 0,
+            oemPurchaseCost: Number((v as unknown as Record<string, unknown>).basicRate ?? (v as unknown as Record<string, unknown>).purchaseCost ?? 0) || 0,
             exShowroomBase: 0,
             gstRate: 18,
             rtoRoadTax: 0,
@@ -397,15 +430,41 @@ export const PricingOnRoadWorkspace: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <input
+            ref={pdfInputRef}
+            type="file"
+            accept=".pdf,application/pdf"
+            onChange={(e) => void handleImportPdfPriceList(e)}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => pdfInputRef.current?.click()}
+            disabled={isPdfImporting || mergedModels.length === 0}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer ${BUTTON_VARIANTS.secondary}`}
+          >
+            <Upload className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span>{isPdfImporting ? "Reading PDF..." : "Upload Price List PDF"}</span>
+          </button>
           {selectedModels.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setIsBulkModalOpen(true)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold ${BUTTON_VARIANTS.primary}`}
-            >
-              <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span>Apply Pricing ({selectedModels.length})</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setBulkMode("ON_ROAD")}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer ${BUTTON_VARIANTS.primary}`}
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span>Apply On-Road Price ({selectedModels.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkMode("YBC")}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer ${BUTTON_VARIANTS.secondary}`}
+              >
+                <Layers className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Apply YBC Pricing ({selectedModels.length})</span>
+              </button>
+            </>
           )}
           <ExportDropdown
             disabled={filtered.length === 0}
@@ -535,7 +594,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               selectedValues={selectedCategories}
               onChange={(next) => setSelectedCategories(next as ModelCategory[])}
               options={CATEGORY_FILTER_OPTIONS}
-              placeholder="All Categories"
+              placeholder="Series Filter"
               className="w-full min-w-0 sm:w-52 shrink-0"
             />
 
@@ -583,7 +642,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                     checked={filtered.length > 0 && filtered.every((m) => selectedIds.has(m.modelId))}
                     onChange={toggleSelectAllFiltered}
                     aria-label="Select all filtered models"
-                    className="rounded border-slate-300"
+                    className="rounded border-slate-300 cursor-pointer"
                   />
                 </th>
                 <th className="py-3 px-2 whitespace-nowrap">Model</th>
@@ -595,7 +654,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                 {showCategoryCol && (
                   <th className="py-3 px-2 whitespace-nowrap">Category</th>
                 )}
-                {showUnitsCol && (
+                {true && (
                   <th className="py-3 px-2 text-right whitespace-nowrap">Units</th>
                 )}
                 <th className="py-3 px-2 text-right whitespace-nowrap">OEM Cost</th>
@@ -644,7 +703,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                         checked={selectedIds.has(m.modelId)}
                         onChange={() => toggleSelect(m.modelId)}
                         aria-label={`Select ${m.modelName}`}
-                        className="rounded border-slate-300"
+                        className="rounded border-slate-300 cursor-pointer"
                       />
                     </td>
                     <td className="py-3 px-2 max-w-[205px]">
@@ -681,7 +740,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                         </span>
                       </td>
                     )}
-                    {showUnitsCol && (
+                    {true && (
                       <td className="py-3 px-2 text-right font-semibold text-blue-700 tabular-nums whitespace-nowrap">
                         {unitCountByKey.get(`${m.modelCode.toUpperCase()}_${m.specCode.toUpperCase()}`) || 0}
                       </td>
@@ -766,12 +825,13 @@ export const PricingOnRoadWorkspace: React.FC = () => {
         />
       </div>
 
-      {isBulkModalOpen && (
+      {bulkMode && (
         <BulkPricingApplyModal
-          isOpen={isBulkModalOpen}
+          isOpen={Boolean(bulkMode)}
+          mode={bulkMode}
           selectedModels={selectedModels}
           isSaving={isBulkSaving}
-          onClose={() => setIsBulkModalOpen(false)}
+          onClose={() => setBulkMode(null)}
           onApply={handleBulkApply}
         />
       )}
