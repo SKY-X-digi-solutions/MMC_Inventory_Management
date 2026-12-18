@@ -205,7 +205,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
 
   if (activeChallan) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 font-sans">
         <div className="flex flex-nowrap items-center justify-between gap-2 bg-white p-2 sm:p-4 rounded-2xl border border-slate-200 shadow-xs">
           <span className="whitespace-nowrap text-[10px] sm:text-sm font-bold font-mono bg-blue-50 text-blue-800 border border-blue-200 px-1.5 sm:px-2.5 py-1 rounded-lg">
             {activeChallan.challanNumber}
@@ -250,7 +250,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
             <table className="ipad-challan-detail-table w-full table-fixed text-left text-xs min-w-[650px]">
               <thead className="bg-slate-50 text-[9.5px] md:text-[10px] font-bold uppercase text-slate-500">
                 <tr>
-                  <th className="ipad-challan-index-col w-12 py-2.5 px-3 text-center">#</th>
+                  <th className="ipad-challan-index-col w-14 py-2.5 px-3 text-center whitespace-nowrap">S.No</th>
                   <th className="ipad-challan-vin-col w-[24%] py-2.5 px-3 whitespace-nowrap">Chassis No (VIN)</th>
                   <th className="ipad-challan-engine-col w-[18%] py-2.5 px-3 whitespace-nowrap">Engine No</th>
                   <th className="ipad-challan-model-col w-[30%] py-2.5 px-3">Model</th>
@@ -278,7 +278,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   }
 
   return (
-    <div className="relative space-y-4" aria-busy={isLoading}>
+    <div className="relative space-y-4 font-sans" aria-busy={isLoading}>
       <div
         className={
           isLoading
@@ -291,7 +291,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           Stock Transfers &amp; Batch Dispatch
         </h1>
 
-        <div data-dashboard-actions className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 lg:w-auto">
+        <div data-dashboard-actions className="flex w-full shrink-0 flex-wrap items-center justify-start lg:justify-end gap-2 lg:w-auto">
           <ExportDropdown
             disabled={filteredTransfers.length === 0}
             onExportExcel={() => {
@@ -325,10 +325,11 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         </div>
       )}
 
+      {!isCreating && (
       <div className="dashboard-kpi-grid ipad-transfer-kpi-grid grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
         <button type="button" onClick={() => applyCardFilter("ALL")} aria-pressed={activeCard === "ALL"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md active:border-slate-500 active:bg-slate-100 active:shadow-md touch-manipulation ${activeCard === "ALL" ? "border-slate-500 ring-2 ring-slate-500/10" : "border-slate-200"}`}>
           <div className="flex items-start justify-between gap-2">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Total Challans</div>
+            <div className="text-xs font-semibold text-slate-500 uppercase">Total Challans</div>
             <span className="p-2 rounded-lg bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-700 group-hover:text-white group-active:bg-slate-700 group-active:text-white">
               <Layers3 className="w-4 h-4" />
             </span>
@@ -337,7 +338,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         </button>
         <button type="button" onClick={() => applyCardFilter("READY")} aria-pressed={activeCard === "READY"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-indigo-500 hover:bg-indigo-50 hover:shadow-md active:border-indigo-600 active:bg-indigo-100 active:shadow-md touch-manipulation ${activeCard === "READY" ? "border-indigo-500 ring-2 ring-indigo-500/15" : "border-indigo-200"}`}>
           <div className="flex items-start justify-between gap-2">
-            <div className="text-[11px] font-semibold text-indigo-700 uppercase">Ready for Dispatch</div>
+            <div className="text-xs font-semibold text-indigo-700 uppercase">Ready for Dispatch</div>
             <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600 transition-colors group-hover:bg-indigo-600 group-hover:text-white group-active:bg-indigo-600 group-active:text-white">
               <Send className="w-4 h-4" />
             </span>
@@ -348,7 +349,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         </button>
         <button type="button" onClick={() => applyCardFilter("IN_TRANSIT")} aria-pressed={activeCard === "IN_TRANSIT"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-md active:border-amber-600 active:bg-amber-100 active:shadow-md touch-manipulation ${activeCard === "IN_TRANSIT" ? "border-amber-500 ring-2 ring-amber-500/15" : "border-amber-200"}`}>
           <div className="flex items-start justify-between gap-2">
-            <div className="text-[11px] font-semibold text-amber-700 uppercase">In Transit</div>
+            <div className="text-xs font-semibold text-amber-700 uppercase">In Transit</div>
             <span className="p-2 rounded-lg bg-amber-50 text-amber-600 transition-colors group-hover:bg-amber-500 group-hover:text-white group-active:bg-amber-500 group-active:text-white">
               <Clock3 className="w-4 h-4" />
             </span>
@@ -359,7 +360,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
         </button>
         <button type="button" onClick={() => applyCardFilter("COMPLETED")} aria-pressed={activeCard === "COMPLETED"} className={`group min-h-[118px] text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md active:border-emerald-600 active:bg-emerald-100 active:shadow-md touch-manipulation ${activeCard === "COMPLETED" ? "border-emerald-500 ring-2 ring-emerald-500/15" : "border-emerald-200"}`}>
           <div className="flex items-start justify-between gap-2">
-            <div className="text-[11px] font-semibold text-emerald-700 uppercase">Completed</div>
+            <div className="text-xs font-semibold text-emerald-700 uppercase">Completed</div>
             <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white group-active:bg-emerald-600 group-active:text-white">
               <CheckCircle2 className="w-4 h-4" />
             </span>
@@ -371,7 +372,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           title={`Total Transfer Amount: ₹${formatInr(stats.totalTransferValue)}`}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="text-[11px] font-semibold text-blue-700 uppercase">Transfer Amount</div>
+            <div className="text-xs font-semibold text-blue-700 uppercase">Transfer Amount</div>
             <span className="ipad-transfer-amount-icon p-2 rounded-lg bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-600 group-hover:text-white">
               <IndianRupee className="w-4 h-4" />
             </span>
@@ -379,11 +380,12 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           <div className="text-lg sm:text-xl font-bold text-blue-700 mt-1 tabular-nums truncate">
             ₹{formatInr(stats.totalTransferValue)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5 font-mono truncate">
+          <div className="text-xs text-slate-500 mt-0.5 font-mono truncate">
             In-Transit: ₹{formatInr(stats.inTransitValue)}
           </div>
         </div>
       </div>
+      )}
 
       {isCreating && (
         <BulkTransferForm
@@ -412,7 +414,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
 
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs">
         <div className="px-4 py-3.5 sm:px-5 border-b border-slate-100 flex items-center justify-between gap-3 rounded-t-3xl">
-          <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+          <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
             <ArrowRightLeft className="w-4 h-4 text-blue-600" />
             <span>Transfer Register ({filteredTransfers.length})</span>
           </h3>

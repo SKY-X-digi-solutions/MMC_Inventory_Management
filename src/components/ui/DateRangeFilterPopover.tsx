@@ -135,7 +135,7 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
         aria-expanded={open}
         aria-label="Date Filter"
         className={`app-dropdown-trigger ${
-          fullWidth ? "w-full justify-between px-3.5" : "w-full sm:w-auto justify-center px-3"
+          fullWidth ? "w-full justify-between px-4" : "w-full sm:w-auto justify-center px-4"
         } inline-flex items-center gap-1.5 py-2 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
           hasFilter
             ? "bg-blue-50 text-blue-700 border-blue-400 hover:bg-blue-100 ring-2 ring-blue-100"

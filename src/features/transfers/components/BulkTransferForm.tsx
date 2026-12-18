@@ -402,7 +402,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
     selectedVehicles.length > 0 && !isSubmitting && !isSavingDealer;
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 sm:space-y-5">
+    <form onSubmit={handleSubmit} className="font-sans bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 sm:space-y-5">
       <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -509,7 +509,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
             value={vehicleRegNo}
             onChange={(e) => setVehicleRegNo(e.target.value.toUpperCase())}
             placeholder="e.g. TN-23-AX-4412"
-            className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold"
+            className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-sans font-bold"
           />
         </div>
 
@@ -530,7 +530,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
             value={driverPhone}
             onChange={(e) => setDriverPhone(e.target.value)}
             placeholder="+91 9..."
-            className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono"
+            className="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-xs font-sans"
           />
         </div>
         <div className="sm:col-span-2 xl:col-span-2">
@@ -620,7 +620,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
               value={bulkVinInput}
               onChange={(e) => setBulkVinInput(e.target.value)}
               placeholder="Paste full Chassis Nos or last 6 digits separated by space, comma, or newline..."
-              className="flex-1 p-2 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+              className="flex-1 p-2 text-xs font-sans bg-white border border-slate-300 rounded-lg"
             />
             <button
               type="button"
@@ -745,16 +745,16 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
                             className="w-4 h-4 accent-blue-600 cursor-pointer"
                           />
                         </td>
-                        <td className="ipad-transfer-chassis-col py-2 px-3 font-mono font-bold text-blue-900 whitespace-nowrap">{v.chassisNumber}</td>
-                        <td className="ipad-transfer-engine-col py-2 px-3 font-mono text-slate-700 whitespace-nowrap">{v.engineNumber}</td>
+                        <td className="ipad-transfer-chassis-col py-2 px-3 font-sans font-bold text-blue-900 whitespace-nowrap">{v.chassisNumber}</td>
+                        <td className="ipad-transfer-engine-col py-2 px-3 font-sans text-slate-700 whitespace-nowrap">{v.engineNumber}</td>
                         <td className="ipad-transfer-model-col py-2 px-3">
                           <span className="font-semibold text-slate-900" title={v.modelName}>
                             {formatShortModelLabel(v.modelName)}
                           </span>{" "}
-                          <span className="text-[10px] font-mono text-slate-500">{v.modelCode}</span>
+                          <span className="text-[10px] font-sans text-slate-500">{v.modelCode}</span>
                         </td>
                         <td className="ipad-transfer-color-col py-2 px-4 whitespace-nowrap text-slate-700">{v.colorName}</td>
-                        <td className="ipad-transfer-rate-col py-2 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="ipad-transfer-rate-col py-2 px-4 text-right font-sans font-bold text-slate-900 whitespace-nowrap tabular-nums">
                           ₹{formatInr(rate)}
                         </td>
                       </tr>
@@ -783,7 +783,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <div className="text-xs text-slate-600">
           Batch Total: <strong className="text-slate-900">{selectedVehicles.length} vehicle(s)</strong> &bull;
-          Value: <strong className="text-blue-700 font-mono">₹{formatInr(totalWholesale)}</strong>
+          Value: <strong className="text-blue-700 font-sans tabular-nums">₹{formatInr(totalWholesale)}</strong>
         </div>
         <button
           type="submit"

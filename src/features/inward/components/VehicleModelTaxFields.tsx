@@ -118,6 +118,7 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
             label="Yamaha Model"
             value={selectedModelId}
             searchPlaceholder="Filter model name or code..."
+            fitMenuContentOnDesktop
             pinnedValues={[OTHER_MODEL_OPTION]}
             error={errors?.selectedModelId}
             onChange={(val, typedQuery) => {

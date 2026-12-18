@@ -84,15 +84,15 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
   onReset,
 }) => {
   return (
-    <div className="px-3 py-3 sm:px-5 bg-slate-50/50 border-b border-slate-100 space-y-2.5">
-      <div className="ipad-transfer-filter-grid grid grid-cols-3 gap-1.5 sm:gap-2">
+    <div className="transfer-filter-layout px-3 py-3 sm:px-5 bg-slate-50/50 border-b border-slate-100 space-y-2.5">
+      <div className="transfer-filter-primary-row ipad-transfer-filter-grid grid grid-cols-3 gap-1.5 sm:gap-2">
         <CustomDropdown
           value={typeFilter}
           onChange={(val) => onTypeChange(val as TransferTypeFilter)}
           searchable={false}
           placeholder="Transfer Types"
           fitMenuContentOnDesktop
-          triggerClassName="!px-1.5 !text-xs"
+          triggerClassName="!px-3.5 !text-xs sm:!text-sm"
           options={[
             { value: "ALL", label: `Transfer Types (${counts.total})` },
             { value: "BRANCH_LOCAL", label: `Branch to Branch (${counts.branchLocal})` },
@@ -107,7 +107,7 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
           searchable={destinationOptions.length > 4}
           searchPlaceholder="Filter destination..."
           placeholder="All Destinations"
-          triggerClassName="!px-1.5 !text-xs"
+          triggerClassName="!px-3.5 !text-xs sm:!text-sm"
           options={[
             { value: "ALL", label: "All Destinations" },
             ...destinationOptions.map((dest) => ({ value: dest, label: dest })),
@@ -126,7 +126,7 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
               onDateFilterChange(preset === "all" && !fromIso && !toIso ? "ALL" : "CUSTOM");
             }}
             matchingLabel={`${matchingCount} challans`}
-            triggerClassName="!px-1.5 !text-xs"
+            triggerClassName="!px-4 !text-xs sm:!text-sm"
           />
         </div>
       </div>
