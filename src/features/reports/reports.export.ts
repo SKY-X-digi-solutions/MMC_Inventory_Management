@@ -1,4 +1,6 @@
 import {
+  downloadDealerLedgerExcel,
+  downloadDealerLedgerPdf,
   downloadReturnsRegisterExcel,
   downloadReturnsRegisterPdf,
   downloadYbcAccountWorkbook,
@@ -343,6 +345,8 @@ export function exportMasterAllReportsWorkbook(params: {
 }
 
 export {
+  downloadDealerLedgerExcel,
+  downloadDealerLedgerPdf,
   downloadTransfersRegisterExcel,
   downloadTransfersRegisterPdf,
   downloadReturnsRegisterExcel,

@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
+  ArrowLeft,
   ArrowRightLeft,
   CalendarClock,
   Download,
@@ -15,12 +16,19 @@ import toast from "react-hot-toast";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { getLocalDealershipBranches } from "@/core/config";
+import {
+  DealerLedgerTable,
+  LEDGER_TX_META,
+  buildDealerStatement,
+} from "@/features/accounts";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { formatInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
+  downloadDealerLedgerExcel,
+  downloadDealerLedgerPdf,
   downloadReturnsRegisterExcel,
   downloadReturnsRegisterPdf,
   downloadTransfersRegisterExcel,
@@ -85,13 +93,70 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     returnReport,
     ybcReport,
     ybcMaster,
+    ybcDealers,
+    ledgerEntries,
+    liveTransfers,
+    returns,
     buildYbcStatements,
     eodReport,
     isLoading,
     dbError,
   } = useReports(vehicles, selectedBranch);
 
+  const [activeSubDealerId, setActiveSubDealerId] = useState<string | null>(null);
+  const [ledgerSearch, setLedgerSearch] = useState("");
+  const [ledgerTypeFilter, setLedgerTypeFilter] = useState("ALL");
+
   const localBranches = getLocalDealershipBranches();
+
+  const activeSubDealer = useMemo(() => {
+    if (activeReport !== "ybc-accounts" || !activeSubDealerId) return null;
+    return ybcDealers.find((d) => d.subDealerId === activeSubDealerId) || null;
+  }, [activeReport, activeSubDealerId, ybcDealers]);
+
+  const activeDealerStatement = useMemo(() => {
+    if (!activeSubDealer) return null;
+    return buildDealerStatement({
+      subDealerId: activeSubDealer.subDealerId,
+      dealerCode: activeSubDealer.dealerCode,
+      dealerName: activeSubDealer.dealerName,
+      city: activeSubDealer.city,
+      openingBalance: activeSubDealer.openingBalance || 0,
+      entries: ledgerEntries.filter((e) => e.subDealerId === activeSubDealer.subDealerId),
+      transfers: liveTransfers,
+      returns,
+      asOfDate: ybcMaster.period.asOfDate,
+    });
+  }, [activeSubDealer, ledgerEntries, liveTransfers, returns, ybcMaster.period.asOfDate]);
+
+  const filteredDealerRows = useMemo(() => {
+    if (!activeDealerStatement) return [];
+    const q = ledgerSearch.trim().toLowerCase();
+    return activeDealerStatement.rows.filter((r) => {
+      if (ledgerTypeFilter !== "ALL" && r.txType !== ledgerTypeFilter && r.txType !== "OPENING") {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        r.particular.toLowerCase().includes(q) ||
+        r.billNo.toLowerCase().includes(q) ||
+        r.modelCode.toLowerCase().includes(q)
+      );
+    });
+  }, [activeDealerStatement, ledgerSearch, ledgerTypeFilter]);
+
+  const handleOpenSubDealer = (subDealerId: string) => {
+    setActiveSubDealerId(subDealerId || null);
+    setLedgerSearch("");
+    setLedgerTypeFilter("ALL");
+  };
+
+  const handleSelectReportTab = (tab: ReportTabId) => {
+    setActiveReport(tab);
+    if (tab !== "ybc-accounts") {
+      setActiveSubDealerId(null);
+    }
+  };
 
   const handleExportActiveExcel = () => {
     switch (activeReport) {
@@ -108,7 +173,11 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         downloadReturnsRegisterExcel(returnReport.returns);
         break;
       case "ybc-accounts":
-        downloadYbcAccountWorkbook(ybcMaster, buildYbcStatements());
+        if (activeDealerStatement) {
+          downloadDealerLedgerExcel(activeDealerStatement);
+        } else {
+          downloadYbcAccountWorkbook(ybcMaster, buildYbcStatements());
+        }
         break;
       case "daily-eod":
         exportDailyEodExcel(eodReport);
@@ -132,7 +201,11 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         await downloadReturnsRegisterPdf(returnReport.returns);
         break;
       case "ybc-accounts":
-        await downloadYbcReportPdf(ybcMaster);
+        if (activeDealerStatement) {
+          await downloadDealerLedgerPdf(activeDealerStatement);
+        } else {
+          await downloadYbcReportPdf(ybcMaster);
+        }
         break;
       case "daily-eod":
         await exportDailyEodPdf(eodReport);
@@ -189,6 +262,16 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
           { label: "YBC Credit Reversed", value: `₹${formatInr(returnReport.totalCreditReversed)}`, cls: "text-emerald-700" },
         ];
       case "ybc-accounts": {
+        if (activeDealerStatement) {
+          const opening = activeDealerStatement.rows[0]?.balance ?? 0;
+          const closing = activeDealerStatement.closingBalance;
+          return [
+            { label: "Opening Balance", value: `₹${formatInr(opening)}`, cls: opening < 0 ? "text-rose-700" : opening > 0 ? "text-emerald-700" : "text-slate-900" },
+            { label: "Total Debit (Received)", value: `₹${formatInr(activeDealerStatement.totalDebit)}`, cls: "text-emerald-700" },
+            { label: "Total Credit (Billed)", value: `₹${formatInr(activeDealerStatement.totalCredit)}`, cls: "text-blue-800" },
+            { label: "Closing Balance", value: `₹${formatInr(closing)}`, cls: closing < 0 ? "text-rose-700" : closing > 0 ? "text-emerald-700" : "text-slate-900" },
+          ];
+        }
         const owes = ybcMaster.rows.reduce((s, r) => s + Math.min(0, r.amount || 0), 0);
         const adv = ybcMaster.rows.reduce((s, r) => s + Math.max(0, r.amount || 0), 0);
         return [
@@ -223,8 +306,8 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <ExportDropdown
-            excelLabel="Export Active Excel (.xlsx)"
-            pdfLabel="Export Active PDF (.pdf)"
+            excelLabel={activeDealerStatement ? "Dealer Ledger Excel (.xlsx)" : "Export Active Excel (.xlsx)"}
+            pdfLabel={activeDealerStatement ? "Dealer Ledger PDF (.pdf)" : "Export Active PDF (.pdf)"}
             onExportExcel={handleExportActiveExcel}
             onExportPdf={() => void handleExportActivePdf()}
           />
@@ -254,7 +337,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveReport(tab.id)}
+              onClick={() => handleSelectReportTab(tab.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                 active
                   ? "bg-blue-600 text-white shadow-xs"
@@ -313,16 +396,18 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
           </div>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search model, voucher, dealer..."
-            className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-xs sm:text-sm"
-          />
-        </div>
+        {!activeDealerStatement && (
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search model, voucher, dealer..."
+              className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-xs sm:text-sm"
+            />
+          </div>
+        )}
       </div>
 
       {/* Live KPI Cards */}
@@ -338,16 +423,93 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
       </div>
 
       {/* Active Report Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div
+        className={`bg-white rounded-2xl border border-slate-200 shadow-xs ${
+          activeReport === "ybc-accounts" ? "" : "overflow-hidden"
+        }`}
+      >
         {activeReport === "ybc-accounts" ? (
-          <div className="p-3">
-            <YbcMasterReportTable
-              report={ybcMaster}
-              rows={ybcMaster.rows}
-              totals={ybcMaster.totals}
-              onOpenDealer={() => toast("Open YBC & Sub-Dealers → YBC Accounts Ledger to view the dealer ledger.")}
-            />
-          </div>
+          activeDealerStatement ? (
+            <div>
+              <div className="p-3.5 border-b border-slate-200 rounded-t-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/60">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenSubDealer("")}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer ${BUTTON_VARIANTS.secondary}`}
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>YBC REPORT</span>
+                  </button>
+                  <div className="w-64">
+                    <CustomDropdown
+                      value={activeDealerStatement.subDealerId}
+                      onChange={handleOpenSubDealer}
+                      placeholder="Select sub-dealer..."
+                      searchPlaceholder="Search sub-dealer..."
+                      options={ybcDealers.map((d) => ({
+                        value: d.subDealerId,
+                        label: d.dealerName,
+                        subLabel: d.dealerCode,
+                      }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="w-48">
+                    <CustomDropdown
+                      value={ledgerTypeFilter}
+                      onChange={setLedgerTypeFilter}
+                      options={[
+                        { value: "ALL", label: "All Entry Types" },
+                        ...Object.entries(LEDGER_TX_META).map(([k, v]) => ({ value: k, label: v.label })),
+                      ]}
+                    />
+                  </div>
+                  <div className="relative w-full sm:w-56">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={ledgerSearch}
+                      onChange={(e) => setLedgerSearch(e.target.value)}
+                      placeholder="Search particular, chassis, bill no..."
+                      className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-xs bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+              <DealerLedgerTable statement={activeDealerStatement} rows={filteredDealerRows} />
+            </div>
+          ) : (
+            <div className="p-3 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+                <p className="text-xs text-slate-600">
+                  Click any blue dealer name or select a sub-dealer to view its ledger report.
+                </p>
+                <div className="w-full sm:w-64">
+                  <CustomDropdown
+                    value=""
+                    onChange={handleOpenSubDealer}
+                    placeholder="Open sub-dealer ledger..."
+                    searchPlaceholder="Search sub-dealer..."
+                    menuAlign="right"
+                    options={ybcDealers.map((d) => ({
+                      value: d.subDealerId,
+                      label: d.dealerName,
+                      subLabel: d.dealerCode,
+                    }))}
+                  />
+                </div>
+              </div>
+              <YbcMasterReportTable
+                report={ybcMaster}
+                rows={ybcMaster.rows}
+                totals={ybcMaster.totals}
+                onOpenDealer={handleOpenSubDealer}
+              />
+            </div>
+          )
         ) : (
           <ReportPreviewTables
             activeReport={activeReport}

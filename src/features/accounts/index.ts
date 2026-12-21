@@ -9,6 +9,7 @@ export * from "./registration.service";
 export * from "./useAccounts";
 export { ReturnsDashboardWorkspace } from "./components/ReturnsDashboardWorkspace";
 export { YbcLedgerWorkspace } from "./components/YbcLedgerWorkspace";
+export { DealerLedgerTable } from "./components/DealerLedgerTable";
 export { LedgerEntryModal } from "./components/LedgerEntryModal";
 export { RecordReturnModal } from "./components/RecordReturnModal";
 

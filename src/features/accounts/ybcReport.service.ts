@@ -223,7 +223,7 @@ export function computeYbcReportTotals(rows: YbcReportRow[]): YbcReportTotals {
 
 /**
  * Builds the client "MARUTHI MOTORS YBC ACCOUNT" REPORT:
- * BALANCE | STOCK & SALES | REGISTRATION | TODAY — one row per dealer, then own branches.
+ * BALANCE | STOCK & SALES | REGISTRATION | TODAY — one row per sub-dealer, then the Tirupattur main branch.
  * Closing stock is anchored on live data; opening stock is derived by reversing period movements.
  */
 export function buildYbcMasterReport(params: {
@@ -267,25 +267,28 @@ export function buildYbcMasterReport(params: {
     });
   });
 
-  localBranches.forEach((b) => {
-    const key = branchKey(b.branchId);
-    const liveNow = vehicles.filter(
-      (v) => v.branchId === b.branchId && !isDealerHeld(v) && BRANCH_STOCK_STATUSES.has(v.status)
-    ).length;
-    const bEvents = events.get(key) || [];
-    const isHub = b.branchId === hub.branchId;
-    if (!isHub && liveNow === 0 && bEvents.length === 0) return;
-    rows.push(
-      buildRow({
-        base: { key, kind: "BRANCH", isHub, name: b.branchName.toUpperCase(), loc: b.branchCode, branchId: b.branchId },
-        amount: null,
-        liveNow,
-        events: bEvents,
-        regUnits: regUnits.get(key) || [],
-        period,
-      })
-    );
-  });
+  // Tirupattur is the only main branch (Yamaha main dealer). Every other location
+  // (VNB, KND, AMBUR, ...) is a sub-dealer and appears above as a ledger row.
+  const hubKey = branchKey(hub.branchId);
+  rows.push(
+    buildRow({
+      base: {
+        key: hubKey,
+        kind: "BRANCH",
+        isHub: true,
+        name: hub.branchName.toUpperCase(),
+        loc: hub.branchCode,
+        branchId: hub.branchId,
+      },
+      amount: null,
+      liveNow: vehicles.filter(
+        (v) => v.branchId === hub.branchId && !isDealerHeld(v) && BRANCH_STOCK_STATUSES.has(v.status)
+      ).length,
+      events: events.get(hubKey) || [],
+      regUnits: regUnits.get(hubKey) || [],
+      period,
+    })
+  );
 
   rows.forEach((r, i) => {
     r.sNo = i + 1;

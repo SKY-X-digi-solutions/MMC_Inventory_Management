@@ -7,7 +7,6 @@ import {
   Plus,
   Search,
   ShieldOff,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -41,7 +40,6 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
     dbError,
     saveDealer,
     archiveDealer,
-    seedDealers,
   } = useYbcRegistry(selectedBranch, true);
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -92,17 +90,6 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
         </div>
 
         <div data-dashboard-actions className={HEADER_ACTION_GROUP}>
-          <button
-            type="button"
-            onClick={() => void seedDealers()}
-            disabled={isSaving}
-            aria-label="Seed YBC Dealers (21)"
-            className={HEADER_ACTION_BUTTONS.secondary}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Seed (21)</span>
-            <span className="hidden sm:inline">Seed YBC Dealers (21)</span>
-          </button>
           <ExportDropdown
             disabled={filtered.length === 0}
             onExportExcel={() => {
@@ -221,7 +208,7 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-slate-500">
                     No sub-dealers found in Firestore ({databaseId}). Click{" "}
-                    <strong>Seed YBC Dealers (21)</strong> or <strong>Add Sub-Dealer</strong>.
+                    <strong>Add Sub-Dealer</strong> to create one.
                   </td>
                 </tr>
               ) : (
