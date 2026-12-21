@@ -100,14 +100,19 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     [dealerSummaries, ledgerEntries, filter]
   );
 
+  const ybcDealers = useMemo(
+    () =>
+      subDealers.filter(
+        (d) => filter.branchId === "ALL" || d.parentBranchId === filter.branchId
+      ),
+    [subDealers, filter.branchId]
+  );
+
   /** Client-format "MARUTHI MOTORS YBC ACCOUNT" REPORT for the selected period. */
   const ybcMaster = useMemo(() => {
     const q = filter.searchTerm.trim().toLowerCase();
-    const dealers = subDealers.filter(
-      (d) => filter.branchId === "ALL" || d.parentBranchId === filter.branchId
-    );
     const report = buildYbcMasterReport({
-      dealers,
+      dealers: ybcDealers,
       entries: ledgerEntries,
       vehicles,
       transfers: liveTransfers,
@@ -122,7 +127,7 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
       (r) => r.name.toLowerCase().includes(q) || r.loc.toLowerCase().includes(q)
     );
     return { ...report, rows, totals: computeYbcReportTotals(rows) };
-  }, [subDealers, ledgerEntries, vehicles, liveTransfers, returns, filter]);
+  }, [ybcDealers, ledgerEntries, vehicles, liveTransfers, returns, filter]);
 
   const buildYbcStatements = useCallback(() => {
     const ids = new Set(ybcMaster.rows.map((r) => r.subDealerId).filter(Boolean));
@@ -167,6 +172,10 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     returnReport,
     ybcReport,
     ybcMaster,
+    ybcDealers,
+    ledgerEntries,
+    liveTransfers,
+    returns,
     buildYbcStatements,
     eodReport,
     databaseId: FIREBASE_DATABASE_ID,

@@ -39,7 +39,7 @@ interface RawLine {
 
 function vehicleParticular(modelName: string | undefined, chassis: string, suffix = ""): string {
   const model = (modelName || "VEHICLE").trim().toUpperCase();
-  return `${model}  -  ${chassis}${suffix}`;
+  return `${model} - ${chassis}${suffix}`;
 }
 
 /**
@@ -60,7 +60,7 @@ function expandEntry(
     const isReturn = e.txType === "VEHICLE_RETURN";
     return [
       {
-        particular: vehicleParticular(e.modelName, e.chassisNumber, isReturn ? "  [RETURN]" : ""),
+        particular: vehicleParticular(e.modelName, e.chassisNumber, isReturn ? " - [RETURN]" : ""),
         modelCode: e.modelCode || "",
         billNo: ref,
         debit: received,
@@ -90,7 +90,7 @@ function expandEntry(
     const sum = items.reduce((s, it) => s + (Number(it.creditRate) || 0), 0);
     if (items.length > 0 && near(sum, received)) {
       return items.map((it) => ({
-        particular: vehicleParticular(it.modelName, it.chassisNumber, "  [RETURN]"),
+        particular: vehicleParticular(it.modelName, it.chassisNumber, " - [RETURN]"),
         modelCode: it.modelCode || "",
         billNo: ref,
         debit: roundInr(Number(it.creditRate) || 0),
@@ -186,10 +186,11 @@ export function buildDealerStatement(params: {
   };
 }
 
-/** DD-MM-YYYY like the client ledger (blank for empty). */
+/** D-Mmm-YYYY like the client ledger, e.g. 25-Nov-2026 (blank for empty). */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export function formatLedgerDate(iso: string): string {
   if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso || "";
-  return `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
+  return `${Number(iso.slice(8, 10))}-${MONTHS[Number(iso.slice(5, 7)) - 1]}-${iso.slice(0, 4)}`;
 }
 
 /** Builds one Excel-style ledger per dealer (used for the full YBC workbook export). */

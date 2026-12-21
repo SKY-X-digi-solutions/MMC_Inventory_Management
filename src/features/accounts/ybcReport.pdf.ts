@@ -2,10 +2,25 @@ import { jsPDF } from "jspdf";
 import autoTable, { CellDef, RowInput } from "jspdf-autotable";
 import { drawMmcPdfHeader, stampPdfFooters } from "@/shared/utils/pdfExport";
 import { formatLedgerDate } from "./ybcStatement.service";
+import { YBC_COLORS, YbcReportColumn, hexToRgb, ybcAmountText, ybcFill } from "./ybcReport.colors";
 import { YbcDealerStatement, YbcMasterReport } from "./ybcReport.schema";
 
 const HEAD_FILL: [number, number, number] = [30, 64, 175];
-const GROUP_FILL: [number, number, number] = [15, 23, 42];
+const BLACK: [number, number, number] = [15, 23, 42];
+const GRID = hexToRgb(YBC_COLORS.border);
+
+/** PDF column order (LOC repeated in every block, exactly like the Excel REPORT). */
+const PDF_COLS: (YbcReportColumn | "locR" | "locT")[] = [
+  "sno", "dealer", "amount",
+  "loc", "open", "pur", "tra", "ret", "sale", "stock",
+  "locR", "regOpen", "regSale", "regDone", "regClos",
+  "locT", "tPur", "tSal", "tTra", "tRet", "tReg",
+];
+
+function pdfFill(col: (typeof PDF_COLS)[number], amount?: number | null): [number, number, number] {
+  const c = col === "locR" || col === "locT" ? "loc" : col;
+  return hexToRgb(ybcFill(c, amount));
+}
 
 function amt(v: number | null | undefined): string {
   if (v === null || v === undefined) return "";
@@ -19,10 +34,10 @@ function shortDate(iso: string): string {
 }
 
 function group(content: string, colSpan: number): CellDef {
-  return { content, colSpan, styles: { halign: "center", fillColor: GROUP_FILL } };
+  return { content, colSpan, styles: { halign: "center", fillColor: [255, 255, 255], fontSize: 8.5 } };
 }
 
-/** REPORT page in the client layout: BALANCE | STOCK & SALES | REGISTRATION | TODAY. */
+/** REPORT page in the client layout and colours: BALANCE | STOCK & SALES | REGISTRATION | TODAY. */
 export async function downloadYbcReportPdf(report: YbcMasterReport): Promise<void> {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const { fromDate, asOfDate } = report.period;
@@ -33,31 +48,33 @@ export async function downloadYbcReportPdf(report: YbcMasterReport): Promise<voi
   );
 
   const head: RowInput[] = [
-    [group("BALANCE", 3), group("STOCK & SALES", 7), group("REGISTRATION", 4), group(`TODAY ${shortDate(asOfDate)}`, 5)],
+    [group("BALANCE", 3), group("STOCK & SALES", 7), group("REGISTRATION", 5), group(`TODAY ${shortDate(asOfDate)}`, 6)],
     [
       "S.NO", "DEALERS", "AMOUNT",
-      "LOC", "OPEN", "PUR", "TRA", "RET", "SALE", "STOCK",
-      "OPE PEN", "SALE", "REG DONE", "CLOS",
-      "PUR", "SAL", "TRA", "RET", "REG DON",
+      "LOC", "OPEN STO", "PUR", "TRA", "RET", "SALE", "STOCK",
+      "LOC", "OPE PEN", "SALE", "REG DONE", "CLOS",
+      "LOC", "PUR", "SAL", "TRA", "RET", "REG DON",
     ],
   ];
 
   const body: RowInput[] = report.rows.map((r) => [
     r.sNo ?? "",
-    r.name,
+    r.kind === "BRANCH" ? `${r.name} (MAIN BRANCH)` : r.name,
     amt(r.amount),
     r.loc,
     qty(r.stock.open), qty(r.stock.pur), qty(r.stock.tra), qty(r.stock.ret), qty(r.stock.sale), String(r.stock.stock),
-    qty(r.registration.openPending), qty(r.registration.sale), qty(r.registration.regDone), String(r.registration.closing),
+    r.loc,
+    qty(r.registration.openPending), String(r.registration.sale), qty(r.registration.regDone), String(r.registration.closing),
+    r.loc,
     qty(r.today.pur), qty(r.today.sale), qty(r.today.tra), qty(r.today.ret), qty(r.today.regDone),
   ]);
 
   const t = report.totals;
   const foot: RowInput[] = [[
-    "", "TOTAL", amt(t.amount), "",
-    String(t.stock.open), String(t.stock.pur), String(t.stock.tra), String(t.stock.ret), String(t.stock.sale), String(t.stock.stock),
-    String(t.registration.openPending), String(t.registration.sale), String(t.registration.regDone), String(t.registration.closing),
-    String(t.today.pur), String(t.today.sale), String(t.today.tra), String(t.today.ret), String(t.today.regDone),
+    "", "TOTAL", amt(t.amount),
+    "TOTAL", String(t.stock.open), String(t.stock.pur), String(t.stock.tra), String(t.stock.ret), String(t.stock.sale), String(t.stock.stock),
+    "TOTAL", String(t.registration.openPending), String(t.registration.sale), String(t.registration.regDone), String(t.registration.closing),
+    "TOTAL", String(t.today.pur), String(t.today.sale), String(t.today.tra), String(t.today.ret), String(t.today.regDone),
   ]];
 
   autoTable(doc, {
@@ -65,22 +82,38 @@ export async function downloadYbcReportPdf(report: YbcMasterReport): Promise<voi
     head,
     body,
     foot,
-    margin: { left: 8, right: 8, bottom: 14 },
-    styles: { fontSize: 6.8, cellPadding: 1.2, halign: "center", lineColor: [203, 213, 225], lineWidth: 0.1 },
-    headStyles: { fillColor: HEAD_FILL, textColor: 255, fontStyle: "bold" },
-    footStyles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: "bold" },
+    theme: "grid",
+    margin: { left: 6, right: 6, bottom: 14 },
+    styles: { font: "times", fontSize: 6.8, cellPadding: 1.1, halign: "right", textColor: BLACK, lineColor: GRID, lineWidth: 0.15 },
+    headStyles: { fillColor: [255, 255, 255], textColor: BLACK, fontStyle: "bold", halign: "center", valign: "middle" },
+    footStyles: { textColor: BLACK, fontStyle: "bold" },
     columnStyles: {
-      1: { halign: "left", cellWidth: 44 },
-      2: { halign: "right", cellWidth: 20 },
-      3: { cellWidth: 18 },
+      0: { halign: "center", cellWidth: 9 },
+      1: { halign: "center", cellWidth: 46, fontStyle: "bold" },
+      2: { halign: "center", cellWidth: 17, fontStyle: "bold" },
+      3: { halign: "center", cellWidth: 16 },
+      10: { halign: "center", cellWidth: 16 },
+      15: { halign: "center", cellWidth: 16 },
     },
     didParseCell: (h) => {
-      if (h.section === "body" && h.column.index === 2) {
-        const v = report.rows[h.row.index]?.amount ?? 0;
-        if (v < 0) h.cell.styles.textColor = [190, 18, 60];
-        else if (v > 0) h.cell.styles.textColor = [4, 120, 87];
+      const col = PDF_COLS[h.column.index];
+      if (!col) return;
+      if (h.section === "head" && h.row.index === 1) {
+        h.cell.styles.fillColor = col === "amount" ? hexToRgb(YBC_COLORS.green) : pdfFill(col);
+        return;
       }
-      if (h.section === "foot" && h.column.index === 2) h.cell.styles.halign = "right";
+      if (h.section === "body") {
+        const row = report.rows[h.row.index];
+        h.cell.styles.fillColor = pdfFill(col, row?.amount);
+        if (col === "dealer" && row?.kind === "DEALER") h.cell.styles.textColor = hexToRgb(YBC_COLORS.link);
+        if (col === "amount") h.cell.styles.textColor = hexToRgb(ybcAmountText(row?.amount));
+        return;
+      }
+      if (h.section === "foot") {
+        h.cell.styles.fillColor = pdfFill(col, t.amount);
+        if (col === "amount") h.cell.styles.textColor = hexToRgb(ybcAmountText(t.amount));
+        if (col === "dealer" || col === "amount" || col.startsWith("loc")) h.cell.styles.halign = "center";
+      }
     },
   });
 
