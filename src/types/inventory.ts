@@ -136,12 +136,36 @@ export interface PurchaseVoucher {
   items: PurchaseLineItem[];
 }
 
+export type StockMovementType =
+  | "PURCHASE"
+  | "SALE"
+  | "DEALER_SALE"
+  | "TRANSFER_OUT"
+  | "TRANSFER_IN"
+  | "DEALER_TRANSFER"
+  | "DEALER_RETURN"
+  | "RETURN_IN"
+  | "RETURN"
+  | "REGISTRATION_DONE"
+  | "ADJUSTMENT";
+
+export type StockMovementReferenceType =
+  | "PURCHASE_VOUCHER"
+  | "SALES_INVOICE"
+  | "TRANSFER"
+  | "RETURN"
+  | "DEALER_FOLDER"
+  | "REGISTRATION"
+  | "MANUAL";
+
 export interface StockMovement {
+  id?: string;
+  scopeId?: string;
   movementId: string;
   vehicleId: string;
   chassisNumber: string;
-  movementType: "PURCHASE" | "SALE" | "TRANSFER_OUT" | "TRANSFER_IN" | "RETURN" | "ADJUSTMENT";
-  referenceType: "PURCHASE_VOUCHER" | "SALES_INVOICE" | "TRANSFER" | "MANUAL";
+  movementType: StockMovementType;
+  referenceType: StockMovementReferenceType;
   referenceId: string;
   fromBranchId?: string | null;
   fromBranchName?: string;
@@ -149,11 +173,15 @@ export interface StockMovement {
   toBranchName?: string;
   fromLocationId?: string | null;
   toLocationId?: string | null;
+  fromHolder?: string;
+  toHolder?: string;
   quantity: number;
   movementDate: string;
   createdBy: string;
   notes?: string;
   createdAt: string;
+  updatedAt?: string;
+  isActive?: boolean;
 }
 
 export interface InventorySummary {
