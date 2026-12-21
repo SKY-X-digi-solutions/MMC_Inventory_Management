@@ -1,12 +1,19 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { RotateCcw, Search } from "lucide-react";
+import { Building2, IndianRupee, Layers3, RotateCcw, Search, Warehouse } from "lucide-react";
 import toast from "react-hot-toast";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import {
+  BUTTON_VARIANTS,
+  FILTER_TAB_BUTTON,
+  FILTER_TAB_GROUP,
+  SEARCH_BAR_INPUT,
+  SEARCH_BAR_WRAPPER,
+} from "@/shared/ui/buttonStyles";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
@@ -87,17 +94,16 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
 
   return (
     <div className="relative space-y-4">
-      <div className="bg-white px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 tracking-tight">
-            Vehicle Returns Register
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Returned vehicles move back to Tirupattur Inventory (AVAILABLE) and are removed from dealer stock.
-          </p>
-        </div>
+      <div className="dashboard-page-header mobile-single-row-header bg-white min-h-0 sm:min-h-[72px] px-3 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS["vehicle-returns"]}
+          headingClassName="text-[13.5px] sm:text-xl lg:text-2xl font-bold text-slate-900 tracking-tight leading-tight truncate"
+        >
+          <span className="sm:hidden">Returns</span>
+          <span className="hidden sm:inline">Vehicle Returns Register</span>
+        </PageHeading>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div data-dashboard-actions className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <ExportDropdown
             disabled={filtered.length === 0}
             excelLabel="Export Excel (.xlsx)"
@@ -115,10 +121,12 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${BUTTON_VARIANTS.primary}`}
+            aria-label="Record Return"
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.primary}`}
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-            <span>Record Return</span>
+            <span className="sm:hidden">Return</span>
+            <span className="hidden sm:inline">Record Return</span>
           </button>
         </div>
       </div>
@@ -129,66 +137,122 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-semibold text-slate-500">Total Returned Units</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+      <div className="dashboard-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter("ALL");
+            setCurrentPage(1);
+          }}
+          aria-pressed={sourceFilter === "ALL"}
+          className={`group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border cursor-pointer shadow-xs transition-all duration-200 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md active:border-slate-500 active:bg-slate-100 active:shadow-md touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 ${
+            sourceFilter === "ALL"
+              ? "border-slate-500 ring-2 ring-slate-500/10 bg-slate-50/70"
+              : "border-slate-200"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500 uppercase">Total Returned Units</div>
+            <span className={`p-2 rounded-lg shrink-0 transition-colors ${
+              sourceFilter === "ALL"
+                ? "bg-slate-700 text-white"
+                : "bg-slate-100 text-slate-500 group-hover:bg-slate-700 group-hover:text-white group-active:bg-slate-700 group-active:text-white"
+            }`}>
+              <Layers3 className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
             {totalUnitsReturned}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">{returns.length} Return Notes</div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-blue-200 shadow-2xs">
-          <div className="text-xs font-semibold text-blue-700">From YBC / Sub-Dealers</div>
-          <div className="text-2xl font-bold text-blue-700 mt-1 tabular-nums">
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter("DEALER");
+            setCurrentPage(1);
+          }}
+          aria-pressed={sourceFilter === "DEALER"}
+          className={`group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border cursor-pointer shadow-xs transition-all duration-200 hover:border-blue-500 hover:bg-blue-50 hover:shadow-md active:border-blue-600 active:bg-blue-100 active:shadow-md touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+            sourceFilter === "DEALER"
+              ? "border-blue-500 ring-2 ring-blue-500/15 bg-blue-50/60"
+              : "border-blue-200"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-blue-700 uppercase">From YBC / Sub-Dealers</div>
+            <span className={`p-2 rounded-lg shrink-0 transition-colors ${
+              sourceFilter === "DEALER"
+                ? "bg-blue-600 text-white"
+                : "bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white group-active:bg-blue-600 group-active:text-white"
+            }`}>
+              <Building2 className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-blue-700 tabular-nums">
             {dealerUnitsReturned}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Removed from dealer folder</div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-amber-200 shadow-2xs">
-          <div className="text-xs font-semibold text-amber-700">Currently With Dealers</div>
-          <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
+        </button>
+
+        <div className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-amber-200 shadow-xs cursor-default select-none transition-all duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-md active:border-amber-600 active:bg-amber-100 active:shadow-md touch-manipulation">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-amber-700 uppercase">Currently With Dealers</div>
+            <span className="p-2 rounded-lg shrink-0 bg-amber-50 text-amber-600 transition-colors group-hover:bg-amber-500 group-hover:text-white group-active:bg-amber-500 group-active:text-white">
+              <Warehouse className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-amber-700 tabular-nums">
             {currentlyWithDealers}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Eligible for dealer return</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-emerald-200 shadow-2xs">
-          <div className="text-xs font-semibold text-emerald-700">YBC Credit Reversed</div>
-          <div className="text-xl font-bold text-emerald-700 mt-1 tabular-nums">
+
+        <div
+          className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs cursor-default select-none transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md active:border-emerald-600 active:bg-emerald-100 active:shadow-md touch-manipulation"
+          title={`YBC Credit Reversed: ₹${formatInr(totalCreditValue)}`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-emerald-700 uppercase">YBC Credit Reversed</div>
+            <span className="p-2 rounded-lg shrink-0 bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white group-active:bg-emerald-600 group-active:text-white">
+              <IndianRupee className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-lg sm:text-xl font-bold text-emerald-700 tabular-nums truncate">
             ₹{formatInr(totalCreditValue)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Auto-credited to YBC Ledger</div>
         </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+        <div className="p-2.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+          <div className={FILTER_TAB_GROUP}>
             {(
               [
                 { id: "ALL", label: "All Returns" },
                 { id: "DEALER", label: "Sub-Dealer / YBC" },
                 { id: "BRANCH", label: "Own Branch" },
               ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setSourceFilter(tab.id);
-                  setCurrentPage(1);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                  sourceFilter === tab.id
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            ).map((tab) => {
+              const active = sourceFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSourceFilter(tab.id);
+                    setCurrentPage(1);
+                  }}
+                  aria-pressed={active}
+                  className={`${FILTER_TAB_BUTTON.base} ${
+                    active ? FILTER_TAB_BUTTON.active : FILTER_TAB_BUTTON.inactive
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="relative w-full sm:w-80">
+          <div className={SEARCH_BAR_WRAPPER}>
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -198,7 +262,7 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
                 setCurrentPage(1);
               }}
               placeholder="Search Return Note, dealer, VIN, model..."
-              className="w-full h-10 pl-9 pr-3 bg-white border border-slate-300 rounded-xl text-sm"
+              className={SEARCH_BAR_INPUT}
             />
           </div>
         </div>

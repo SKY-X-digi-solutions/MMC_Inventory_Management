@@ -14,6 +14,7 @@ import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import { FileUploadZone } from "@/shared/ui/FileUploadZone";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
 import { InwardWorkspaceMode, useInward } from "../useInward";
 import { BulkStagingPreview } from "./BulkStagingPreview";
@@ -56,6 +57,9 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     clearActiveVoucher,
     generatedBatchVouchers,
     handleFileSelected,
+    handleDroppedFile,
+    completeDroppedFile,
+    handleDropError,
     commitBulkImport,
     commitSingleInward,
   } = useInward(selectedBranch, onRefresh, initialMode);
@@ -101,13 +105,17 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
   return (
     <div className="relative space-y-5" aria-busy={isLoadingRecords}>
       <div className={isLoadingRecords ? "inward-loading-content space-y-5 pointer-events-none select-none" : "space-y-5"}>
-      <div className="dashboard-page-header flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <h1 className="text-[15px] sm:text-xl font-bold leading-snug text-slate-900 tracking-tight min-w-0 w-full lg:w-auto truncate">
+      <div className="dashboard-page-header mobile-compact-header flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2 sm:gap-3 bg-white px-3 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS["inward-upload"]}
+          className="w-full lg:w-auto"
+          headingClassName="text-[14px] sm:text-xl font-bold leading-snug text-slate-900 tracking-tight truncate"
+        >
           <span className="xl:hidden">Vehicle Inward Dashboard</span>
           <span className="hidden xl:inline">Vehicle Inward Dashboard (Bulk &amp; Single-Unit)</span>
-        </h1>
+        </PageHeading>
 
-        <div data-dashboard-actions className={HEADER_TAB_GROUP}>
+        <div data-dashboard-actions className={`${HEADER_TAB_GROUP} mobile-tab-grid-3`}>
           <button
             type="button"
             onClick={() => setMode("dashboard")}
@@ -207,6 +215,9 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
                 progress={uploadProgress}
                 loadingTitle="Uploading"
                 onFileSelected={handleFileSelected}
+                onDropUpload={handleDroppedFile}
+                onDropComplete={completeDroppedFile}
+                onDropError={handleDropError}
               />
             ) : (
               <BulkStagingPreview

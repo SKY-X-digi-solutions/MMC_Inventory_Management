@@ -196,13 +196,8 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
               <Layers className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-              {stats.totalUnits}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">
-              across {stats.totalEntries} {stats.totalEntries === 1 ? "entry" : "entries"}
-            </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
+            {stats.totalUnits}
           </div>
         </button>
 
@@ -230,14 +225,8 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
               <UploadCloud className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-xl sm:text-2xl font-bold text-purple-700 tabular-nums">
-              {stats.bulkCount}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">
-              {stats.bulkCount === 1 ? "batch" : "batches"} ({stats.bulkUnits}{" "}
-              {stats.bulkUnits === 1 ? "unit" : "units"})
-            </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-purple-700 tabular-nums">
+            {stats.bulkCount}
           </div>
         </button>
 
@@ -265,14 +254,8 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
               <Bike className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">
-              {stats.singleCount}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">
-              {stats.singleCount === 1 ? "entry" : "entries"} ({stats.singleUnits}{" "}
-              {stats.singleUnits === 1 ? "unit" : "units"})
-            </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">
+            {stats.singleCount}
           </div>
         </button>
 
@@ -285,13 +268,8 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
               <IndianRupee className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-base sm:text-xl font-bold text-slate-900 tabular-nums truncate">
-              ₹{formatInr(stats.totalNet)}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">
-              Incl. GST &amp; CESS
-            </div>
+          <div className="mt-2 text-base sm:text-xl font-bold text-slate-900 tabular-nums truncate">
+            ₹{formatInr(stats.totalNet)}
           </div>
         </div>
       </div>

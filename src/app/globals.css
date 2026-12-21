@@ -29,7 +29,7 @@ main {
 
 .dashboard-kpi-grid > * {
   box-sizing: border-box;
-  min-height: 124px;
+  min-height: 98px;
   height: 100%;
   padding: 1rem;
   background-color: #f8fafc;
@@ -43,7 +43,7 @@ main {
     transform 160ms ease;
 }
 
-.dashboard-kpi-grid > button:hover {
+.dashboard-kpi-grid > *:hover {
   background-color: #f1f5f9;
   box-shadow: 0 8px 20px rgb(15 23 42 / 0.08);
   transform: translateY(-2px);
@@ -71,19 +71,20 @@ select {
 
 @media (max-width: 640px) {
   .app-dropdown-menu {
-    width: min(220px, calc(100vw - 32px)) !important;
-    max-width: calc(100vw - 32px) !important;
+    max-width: calc(100vw - 24px) !important;
   }
 
   .app-dropdown-menu button {
     padding: 0.45rem 0.65rem !important;
     min-height: 36px;
     font-size: 0.8125rem !important;
+    white-space: nowrap !important;
   }
 }
 
 @media screen and (min-width: 1100px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   .desktop-fit-dropdown-menu {
+    min-width: 100%;
     width: max-content !important;
     max-width: calc(100vw - 24px) !important;
   }
@@ -94,18 +95,34 @@ select {
   .purchase-voucher-filter-layout {
     display: grid;
     grid-template-columns:
-      minmax(150px, 1fr)
-      minmax(150px, 1fr)
-      minmax(150px, 1fr)
+      minmax(145px, 175px)
+      minmax(145px, 175px)
+      minmax(130px, 155px)
       minmax(118px, auto)
-      minmax(220px, 2fr)
-      auto;
+      minmax(240px, 1fr);
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
+  }
+
+  .transfer-filter-layout:has(button[aria-label="Reset filters"]),
+  .purchase-voucher-filter-layout:has(button[aria-label="Reset filters"]) {
+    grid-template-columns:
+      minmax(145px, 175px)
+      minmax(145px, 175px)
+      minmax(130px, 155px)
+      minmax(118px, auto)
+      minmax(240px, 1fr)
+      auto;
+  }
+
+  .transfer-filter-layout > *,
+  .purchase-voucher-filter-layout > * {
+    margin-top: 0 !important;
   }
 
   .transfer-filter-primary-row,
   .transfer-filter-search-row,
+  .ipad-transfer-search-row,
   .purchase-voucher-filter-primary-row,
   .purchase-voucher-filter-search-row {
     display: contents;
@@ -340,8 +357,8 @@ select {
   }
 
   .dashboard-kpi-grid > * {
-    min-height: 180px !important;
-    padding: 1.5rem !important;
+    min-height: 132px !important;
+    padding: 1.25rem !important;
   }
 
   .ipad-detail-surface {
@@ -540,7 +557,7 @@ select {
     }
 
     .dashboard-kpi-grid > * {
-      min-height: 140px !important;
+      min-height: 112px !important;
       padding: 1rem !important;
     }
 
@@ -684,6 +701,591 @@ button:disabled,
   border: 1px solid #e2e8f0;
   border-radius: 1rem;
   box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+  transition: box-shadow 220ms ease-out;
+}
+
+.heading-bar-hover {
+  transition: box-shadow 220ms ease-out;
+}
+
+@keyframes pageHeadingIconEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pageHeadingTextEnter {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pageHeadingIconShine {
+  0% {
+    transform: translateX(-150%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.page-heading-icon {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(135deg, #eff6ff 0%, #e0eeff 100%);
+  animation: pageHeadingIconEnter 350ms ease-out both;
+  transition: transform 200ms ease-out, background-image 200ms ease-out, box-shadow 200ms ease-out;
+  will-change: transform, opacity;
+}
+
+.page-heading-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.85) 50%, transparent 100%);
+  animation: pageHeadingIconShine 720ms ease-out 180ms 1 both;
+  pointer-events: none;
+}
+
+.page-heading-text {
+  animation: pageHeadingTextEnter 350ms ease-out 60ms both;
+  will-change: transform, opacity;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-page-header:hover,
+  .heading-bar-hover:hover {
+    box-shadow: 0 4px 14px rgb(15 23 42 / 0.08);
+  }
+
+  .page-heading-icon:hover {
+    transform: translateY(-2px) scale(1.06);
+    background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    box-shadow: 0 4px 12px rgb(37 99 235 / 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-heading-icon,
+  .page-heading-icon::after,
+  .page-heading-text,
+  .anim-dash-icon * {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .page-heading-icon::after {
+    display: none;
+  }
+
+  .dashboard-page-header,
+  .heading-bar-hover {
+    transition: none !important;
+  }
+}
+
+/* Unique per-dashboard SVG icon micro-animations (play once on entry & replay on hover) */
+@keyframes iconShutterCycle {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes iconUploadArrowLift {
+  0% {
+    transform: translateY(3px);
+    opacity: 0.45;
+  }
+  60% {
+    transform: translateY(-2.5px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes iconDocLineReveal {
+  0% {
+    stroke-dashoffset: 10;
+    opacity: 0.2;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes iconTransferRight {
+  0% {
+    transform: translateX(-2.5px);
+    opacity: 0.55;
+  }
+  55% {
+    transform: translateX(2px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes iconTransferLeft {
+  0% {
+    transform: translateX(2.5px);
+    opacity: 0.55;
+  }
+  55% {
+    transform: translateX(-2px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes iconReturnSpinCcw {
+  0% {
+    transform: rotate(0deg);
+  }
+  75% {
+    transform: rotate(-372deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes iconPillarReveal {
+  0% {
+    transform: scaleY(0);
+    opacity: 0.15;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes iconRupeeLiftSettle {
+  0% {
+    transform: translateY(2px) scale(0.95);
+    opacity: 0.6;
+  }
+  55% {
+    transform: translateY(-2.5px) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes iconWheelRotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes iconBarGrow {
+  0% {
+    transform: scaleY(0.15);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes iconClockHandSweep {
+  0% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+/* Stock Yard shutter */
+.anim-dash-icon .icon-shutter {
+  animation: iconShutterCycle 760ms ease-in-out 1 both;
+}
+.anim-dash-icon .icon-shutter-1 {
+  animation-delay: 0ms;
+}
+.anim-dash-icon .icon-shutter-2 {
+  animation-delay: 80ms;
+}
+.anim-dash-icon .icon-shutter-3 {
+  animation-delay: 160ms;
+}
+
+/* Vehicle Inward cloud arrow */
+.anim-dash-icon .icon-upload-arrow {
+  animation: iconUploadArrowLift 720ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* Purchase Vouchers document lines */
+.anim-dash-icon .icon-doc-line {
+  stroke-dasharray: 10;
+  animation: iconDocLineReveal 520ms ease-out 1 both;
+}
+.anim-dash-icon .icon-doc-line-1 {
+  animation-delay: 40ms;
+}
+.anim-dash-icon .icon-doc-line-2 {
+  animation-delay: 140ms;
+}
+.anim-dash-icon .icon-doc-line-3 {
+  animation-delay: 240ms;
+}
+
+/* Stock Transfers opposing arrows */
+.anim-dash-icon .icon-transfer-top {
+  animation: iconTransferRight 700ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.anim-dash-icon .icon-transfer-bottom {
+  animation: iconTransferLeft 700ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* Vehicle Returns anticlockwise rotate */
+.anim-dash-icon .icon-return-spin {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: iconReturnSpinCcw 780ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* YBC building pillars */
+.anim-dash-icon .icon-pillar {
+  transform-box: view-box;
+  transform-origin: center 18px;
+  animation: iconPillarReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.anim-dash-icon .icon-pillar-1 {
+  animation-delay: 30ms;
+}
+.anim-dash-icon .icon-pillar-2 {
+  animation-delay: 110ms;
+}
+.anim-dash-icon .icon-pillar-3 {
+  animation-delay: 190ms;
+}
+.anim-dash-icon .icon-pillar-4 {
+  animation-delay: 270ms;
+}
+
+/* Pricing rupee lift */
+.anim-dash-icon .icon-rupee-lift {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: iconRupeeLiftSettle 700ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* Model Masters bike wheels */
+.anim-dash-icon .icon-wheel-left {
+  transform-box: view-box;
+  transform-origin: 5.5px 17.5px;
+  animation: iconWheelRotate 820ms cubic-bezier(0.25, 0.8, 0.25, 1) 1 both;
+}
+.anim-dash-icon .icon-wheel-right {
+  transform-box: view-box;
+  transform-origin: 18.5px 17.5px;
+  animation: iconWheelRotate 820ms cubic-bezier(0.25, 0.8, 0.25, 1) 1 both;
+}
+
+/* Inventory Reports growing bars */
+.anim-dash-icon .icon-bar {
+  transform-box: view-box;
+  transform-origin: center 17px;
+  animation: iconBarGrow 540ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.anim-dash-icon .icon-bar-1 {
+  animation-delay: 40ms;
+}
+.anim-dash-icon .icon-bar-2 {
+  animation-delay: 150ms;
+}
+.anim-dash-icon .icon-bar-3 {
+  animation-delay: 260ms;
+}
+
+/* Movement Audit clock hands */
+.anim-dash-icon .icon-clock-hand {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  animation: iconClockHandSweep 800ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* YBC Ledger compact heading bar (36px actions, reduced height) */
+.ybc-ledger-header-bar {
+  min-height: 0 !important;
+}
+
+.ybc-ledger-header-bar button,
+.ybc-ledger-header-bar button.app-dropdown-trigger {
+  height: 36px !important;
+  min-height: 36px !important;
+}
+
+/* Individual dealer detail header bar: uniform 40px controls */
+.ybc-dealer-detail-header button,
+.ybc-dealer-detail-header button.app-dropdown-trigger {
+  height: 40px !important;
+  min-height: 40px !important;
+}
+
+/* Individual dealer filter bar: uniform 40px dropdown trigger */
+.ybc-dealer-filter-bar button.app-dropdown-trigger {
+  height: 40px !important;
+  min-height: 40px !important;
+}
+
+/* Mobile-only layout for individual YBC Dealer Ledger header */
+@media (max-width: 639px) {
+  .ybc-dealer-detail-header .ybc-dealer-back-btn {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    font-size: 11.5px !important;
+    border-radius: 9px !important;
+  }
+
+  .ybc-dealer-detail-header button.app-dropdown-trigger {
+    height: 38px !important;
+    min-height: 38px !important;
+    font-size: 12px !important;
+    border-radius: 9px !important;
+  }
+
+  .ybc-dealer-detail-actions {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    align-items: center !important;
+  }
+
+  .ybc-dealer-detail-actions > * {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .ybc-dealer-detail-actions button {
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    justify-content: center !important;
+    font-size: 11px !important;
+    line-height: 1.1 !important;
+    gap: 4px !important;
+    border-radius: 9px !important;
+    white-space: nowrap !important;
+  }
+
+  .ybc-dealer-detail-actions button svg {
+    width: 13.5px !important;
+    height: 13.5px !important;
+    flex-shrink: 0 !important;
+  }
+}
+
+@media (max-width: 359px) {
+  .ybc-dealer-detail-actions {
+    gap: 5px !important;
+  }
+
+  .ybc-dealer-detail-actions button {
+    font-size: 10.25px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    gap: 3px !important;
+  }
+
+  .ybc-dealer-detail-actions button svg {
+    width: 12.5px !important;
+    height: 12.5px !important;
+  }
+}
+
+/* iPad portrait & landscape alignment for individual YBC Dealer Ledger (desktop untouched) */
+@media (min-width: 640px) and (max-width: 1366px) and (any-pointer: coarse) {
+  .ybc-dealer-detail-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .ybc-dealer-detail-header .ybc-dealer-detail-actions {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+  }
+
+  .ybc-dealer-detail-header .ybc-dealer-detail-actions > * {
+    flex: 0 0 auto !important;
+  }
+
+  .ybc-dealer-detail-header button,
+  .ybc-dealer-detail-header button.app-dropdown-trigger {
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+
+  .ybc-quick-add-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .ybc-dealer-filter-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+}
+
+@media (min-width: 1180px) and (max-width: 1366px) and (any-pointer: coarse) {
+  .ybc-dealer-detail-header {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+
+  .ybc-dealer-detail-header > div:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .ybc-dealer-detail-header .ybc-dealer-detail-actions {
+    width: auto !important;
+  }
+}
+
+/* YBC dealer editor modal styling & 200ms fade/scale entry */
+.ybc-dealer-modal button.app-dropdown-trigger {
+  height: 42px !important;
+  min-height: 42px !important;
+  border-radius: 10px !important;
+  font-size: 14px !important;
+}
+
+.ybc-dealer-modal label {
+  font-size: 13px !important;
+  margin-bottom: 0.375rem !important;
+}
+
+@keyframes ybcModalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ybcModalPanelIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ybc-modal-backdrop {
+  animation: ybcModalBackdropIn 200ms ease-out both;
+}
+
+.ybc-modal-panel {
+  animation: ybcModalPanelIn 200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ybc-modal-backdrop,
+  .ybc-modal-panel {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* YBC segmented tab switcher & panel transition */
+@keyframes ybcPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ybcSegIconPop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.ybc-panel-enter {
+  animation: ybcPanelEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ybc-seg-icon-active {
+  animation: ybcSegIconPop 340ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ybc-panel-enter,
+  .ybc-seg-icon-active {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
 }
 
 .dashboard-page-header h1 {
@@ -713,6 +1315,127 @@ button:disabled,
   .dashboard-page-header [data-dashboard-actions],
   .dashboard-page-header .curved-bar {
     width: 100%;
+  }
+
+  /* Compact single-row mobile header: heading left, action button(s) right */
+  .dashboard-page-header.mobile-single-row-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 0;
+    padding: 0.55rem 0.75rem;
+  }
+
+  .dashboard-page-header.mobile-single-row-header > div:first-child {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .dashboard-page-header.mobile-single-row-header h1 {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dashboard-page-header.mobile-single-row-header [data-dashboard-actions],
+  .dashboard-page-header.mobile-single-row-header .curved-bar {
+    width: auto;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 0.375rem;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .dashboard-page-header.mobile-single-row-header button,
+  .dashboard-page-header.mobile-single-row-header [role="button"],
+  .dashboard-page-header.mobile-single-row-header .curved-bar-item {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 0.625rem;
+    font-size: 12px;
+    gap: 0.25rem;
+    border-radius: 9px;
+  }
+
+  .dashboard-page-header.mobile-single-row-header button svg,
+  .dashboard-page-header.mobile-single-row-header .curved-bar-item svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Compact mobile header when housing a 3-column nav grid below the heading */
+  .dashboard-page-header.mobile-compact-header {
+    min-height: 0;
+    padding: 0.55rem 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .dashboard-page-header.mobile-compact-header h1 {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  /* Mobile single-line scrollable tables for Inventory Reports (all 6 tabs) */
+  .reports-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .reports-table-scroll table {
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+
+  .reports-table-scroll th,
+  .reports-table-scroll td {
+    white-space: nowrap;
+    vertical-align: middle;
+    padding: 0.5rem 0.625rem;
+    text-overflow: clip;
+  }
+
+  .reports-table-scroll thead th {
+    font-size: 11px;
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .reports-table-scroll td .reports-inline-meta {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.375rem;
+    white-space: nowrap;
+  }
+
+  .reports-table-scroll td .reports-inline-sep {
+    display: inline;
+  }
+
+  .reports-table-scroll .reports-num-cell {
+    text-align: center;
+  }
+
+  /* Preserve narrow white spacer columns in YBC Master Report table */
+  .reports-table-scroll th.reports-gap-col,
+  .reports-table-scroll td.reports-gap-col {
+    width: 0.5rem;
+    min-width: 0.5rem;
+    padding: 0;
   }
 }
 
@@ -754,12 +1477,31 @@ table td {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-kpi-grid > * {
+  .dashboard-kpi-grid > *,
+  .model-master-card {
     transition: none;
   }
 
-  .dashboard-kpi-grid > button:hover {
+  .dashboard-kpi-grid > *:hover,
+  .model-master-card:hover {
     transform: none;
+  }
+}
+
+/* Model Masters cards: reuse exact dashboard KPI card lift/shadow/border hover effect */
+.model-master-card {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .model-master-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 8px 20px rgb(15 23 42 / 0.08);
+    transform: translateY(-2px);
   }
 }
 
@@ -866,111 +1608,146 @@ select:not(.appearance-none) {
   padding-right: 1.85rem;
 }
 
-/* Curved segmented header bar inspired by swept-curve rail geometry (light-grey / white / blue theme) */
+/* Standardized Inventory Reports button & tab strip (white / slate border / solid blue active) */
 .curved-bar {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  align-items: stretch;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .curved-bar-item {
+  box-sizing: border-box;
   position: relative;
-  z-index: 1;
-  min-width: 0;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  gap: 0.375rem;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #475569;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
-.curved-bar-item+.curved-bar-item:not(.curved-bar-active)::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -6px;
-  width: 12px;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+.curved-bar-item svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
-.curved-bar-active+.curved-bar-item::before {
-  display: none;
+.curved-bar-item:hover:not(.curved-bar-active) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 
 .curved-bar-active {
-  z-index: 2;
-  background: #ffffff;
-  box-shadow: inset 0 -2.5px 0 0 #2563eb;
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.22);
+}
+
+.curved-bar-active:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
 }
 
 .curved-bar-active.curved-bar-active-emerald {
-  box-shadow: inset 0 -2.5px 0 0 #059669;
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.22);
 }
 
-.curved-bar-active:not(:first-child)::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -6px;
-  width: 12px;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40 L 14 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%232563eb' stroke-width='2.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+.curved-bar-active.curved-bar-active-emerald:hover {
+  background: #047857;
+  border-color: #047857;
+  color: #ffffff;
 }
 
-.curved-bar-active.curved-bar-active-emerald:not(:first-child)::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40 L 14 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 14 0 C 7 0, 7 40, 0 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%23059669' stroke-width='2.5'/%3E%3C/svg%3E");
-}
-
-.curved-bar-active:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -6px;
-  width: 12px;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40 L 0 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%232563eb' stroke-width='2.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
-
-.curved-bar-active:not(:first-child)::before,
-.curved-bar-active:not(:last-child)::after {
-  border-bottom: 2.5px solid #2563eb;
-}
-
-.curved-bar-active.curved-bar-active-emerald:not(:first-child)::before,
-.curved-bar-active.curved-bar-active-emerald:not(:last-child)::after {
-  border-bottom-color: #059669;
-}
-
-.curved-bar-active.curved-bar-active-emerald:not(:last-child)::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 40' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40 L 0 40 Z' fill='%23ffffff'/%3E%3Cpath d='M 0 0 C 7 0, 7 40, 14 40' fill='none' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M 0 38.75 L 14 38.75' stroke='%23059669' stroke-width='2.5'/%3E%3C/svg%3E");
-}
-
-@media (min-width: 640px) {
-  .curved-bar-item+.curved-bar-item:not(.curved-bar-active)::before {
-    left: -7px;
-    width: 14px;
+/* iPad dimensions */
+@media (max-width: 1024px) {
+  .curved-bar-item {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12.5px;
   }
 
-  .curved-bar-active:not(:first-child)::before {
-    left: -7px;
+  .curved-bar-item svg {
     width: 14px;
+    height: 14px;
+  }
+}
+
+/* Mobile dimensions & single horizontally scrollable tab row */
+@media (max-width: 640px) {
+  .curved-bar {
+    gap: 0.375rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
   }
 
-  .curved-bar-active:not(:last-child)::after {
-    right: -7px;
+  .curved-bar-item {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .curved-bar-item svg {
     width: 14px;
+    height: 14px;
+  }
+
+  /* 3-column mobile grid for navigation & report tabs (no horizontal scrolling) */
+  .curved-bar.mobile-tab-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding-bottom: 0;
+    width: 100%;
+  }
+
+  .curved-bar.mobile-tab-grid-3 .curved-bar-item {
+    width: 100%;
+    height: 100%;
+    min-height: 46px;
+    padding: 6px 5px;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .curved-bar.mobile-tab-grid-3 .curved-bar-item svg {
+    width: 14px;
+    height: 14px;
   }
 }
 
@@ -982,6 +1759,18 @@ select:not(.appearance-none) {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Immediately hide idle upload content & inner border when drag-and-drop overlay is active */
+[data-drop-active] > .inward-drop-idle-box {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+[data-drop-active] .inward-drop-idle-content {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 @keyframes arrowMove {
@@ -1157,14 +1946,19 @@ select:not(.appearance-none) {
 
 @keyframes inwardDropFileAbsorb {
   0% {
-    top: 22%;
+    top: 20%;
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, -50%) scale(1) rotate(0deg) skewX(0deg);
+  }
+  55% {
+    top: 38%;
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.58) rotate(140deg) skewX(12deg);
   }
   100% {
     top: 50%;
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.12);
+    transform: translate(-50%, -50%) scale(0.08) rotate(320deg) skewX(18deg);
   }
 }
 
@@ -1181,7 +1975,7 @@ select:not(.appearance-none) {
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  background: #10b981;
+  background: #38bdf8;
   animation: inwardSuccessBurst 700ms ease-out forwards;
 }
 

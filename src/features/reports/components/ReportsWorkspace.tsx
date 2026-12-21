@@ -1,29 +1,46 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRightLeft,
+  Building2,
   CalendarClock,
-  Download,
+  CheckCircle2,
+  Clock3,
   FileSpreadsheet,
+  IndianRupee,
   Landmark,
+  Layers3,
+  PackageCheck,
+  Receipt,
   RotateCcw,
   Search,
+  TrendingDown,
+  TrendingUp,
   Warehouse,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
 import { getLocalDealershipBranches } from "@/core/config";
 import {
   DealerLedgerTable,
   LEDGER_TX_META,
   buildDealerStatement,
 } from "@/features/accounts";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import {
+  BUTTON_VARIANTS,
+  HEADER_TAB_BUTTON,
+  HEADER_TAB_GROUP,
+  SEARCH_BAR_INPUT,
+  SEARCH_BAR_WRAPPER,
+} from "@/shared/ui/buttonStyles";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
+import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
@@ -36,17 +53,19 @@ import {
   downloadYbcAccountWorkbook,
   downloadYbcReportPdf,
   exportDailyEodExcel,
+  exportDailyEodMetricExcel,
+  exportDailyEodMetricPdf,
   exportDailyEodPdf,
-  exportMasterAllReportsWorkbook,
   exportPurchaseGstExcel,
   exportPurchaseGstPdf,
   exportStockAgingExcel,
   exportStockAgingPdf,
 } from "../reports.export";
-import { DatePreset, ReportTabId } from "../reports.schema";
+import { DailyEodMetricKey, ReportTabId } from "../reports.schema";
 import { useReports } from "../useReports";
 import { ReportPreviewTables } from "./ReportPreviewTables";
 import { YbcMasterReportTable } from "@/features/accounts/components/YbcMasterReportTable";
+import "../reports.ipad.css";
 
 interface ReportsWorkspaceProps {
   vehicles: VehicleRecord[];
@@ -60,14 +79,6 @@ const REPORT_TABS: { id: ReportTabId; label: string; icon: React.ComponentType<{
   { id: "returns", label: "Vehicle Returns", icon: RotateCcw },
   { id: "ybc-accounts", label: "YBC Accounts", icon: Landmark },
   { id: "daily-eod", label: "Daily EOD Summary", icon: CalendarClock },
-];
-
-const DATE_PRESETS: { id: DatePreset; label: string }[] = [
-  { id: "ALL", label: "All Time" },
-  { id: "TODAY", label: "Today" },
-  { id: "7D", label: "Last 7 Days" },
-  { id: "THIS_MONTH", label: "This Month" },
-  { id: "CUSTOM", label: "Custom" },
 ];
 
 export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
@@ -108,6 +119,139 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
   const [ledgerTypeFilter, setLedgerTypeFilter] = useState("ALL");
 
   const localBranches = getLocalDealershipBranches();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [loaderRect, setLoaderRect] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  } | null>(null);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeReport, datePreset, customStart, customEnd, branchId, searchTerm]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setLoaderRect(null);
+      return;
+    }
+    const mainEl = document.querySelector("main");
+    if (!mainEl) return;
+
+    const updateRect = () => {
+      const r = mainEl.getBoundingClientRect();
+      setLoaderRect({
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+      });
+    };
+
+    const prevOverflow = mainEl.style.overflowY;
+    mainEl.style.overflowY = "hidden";
+    updateRect();
+
+    const ro = new ResizeObserver(updateRect);
+    ro.observe(mainEl);
+    window.addEventListener("resize", updateRect);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", updateRect);
+      mainEl.style.overflowY = prevOverflow;
+    };
+  }, [isLoading]);
+
+  const totalReportItems = useMemo(() => {
+    switch (activeReport) {
+      case "stock-aging":
+        return stockRows.length;
+      case "purchase-gst":
+        return purchaseReport.vouchers.length;
+      case "transfers":
+        return transferReport.transfers.length;
+      case "returns":
+        return returnReport.returns.length;
+      case "ybc-accounts":
+        return ybcMaster.rows.length;
+      case "daily-eod":
+        return eodReport.rows.length;
+    }
+  }, [
+    activeReport,
+    stockRows.length,
+    purchaseReport.vouchers.length,
+    transferReport.transfers.length,
+    returnReport.returns.length,
+    ybcMaster.rows.length,
+    eodReport.rows.length,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalReportItems / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStart = (safePage - 1) * pageSize;
+  const pageEnd = pageStart + pageSize;
+
+  const pagedStockRows = useMemo(
+    () => stockRows.slice(pageStart, pageEnd),
+    [stockRows, pageStart, pageEnd]
+  );
+  const pagedPurchaseReport = useMemo(
+    () => ({ ...purchaseReport, vouchers: purchaseReport.vouchers.slice(pageStart, pageEnd) }),
+    [purchaseReport, pageStart, pageEnd]
+  );
+  const pagedTransferReport = useMemo(
+    () => ({ ...transferReport, transfers: transferReport.transfers.slice(pageStart, pageEnd) }),
+    [transferReport, pageStart, pageEnd]
+  );
+  const pagedReturnReport = useMemo(
+    () => ({ ...returnReport, returns: returnReport.returns.slice(pageStart, pageEnd) }),
+    [returnReport, pageStart, pageEnd]
+  );
+  const pagedYbcRows = useMemo(
+    () => ybcMaster.rows.slice(pageStart, pageEnd),
+    [ybcMaster.rows, pageStart, pageEnd]
+  );
+  const pagedEodReport = useMemo(
+    () => ({ ...eodReport, rows: eodReport.rows.slice(pageStart, pageEnd) }),
+    [eodReport, pageStart, pageEnd]
+  );
+
+  const closingStockVehicles = useMemo(
+    () =>
+      vehicles.filter(
+        (v) =>
+          (branchId === "ALL" || v.branchId === branchId) &&
+          (v.status === "AVAILABLE" || v.status === "WITH_DEALER")
+      ),
+    [vehicles, branchId]
+  );
+
+  const eodExportContext = useMemo(
+    () => ({
+      dateLabel: eodReport.dateLabel,
+      purchaseReport,
+      transferReport,
+      returnReport,
+      ybcReport,
+      closingStockVehicles,
+    }),
+    [eodReport.dateLabel, purchaseReport, transferReport, returnReport, ybcReport, closingStockVehicles]
+  );
+
+  const handleDownloadEodExcel = (metricKey: DailyEodMetricKey) => {
+    const ok = exportDailyEodMetricExcel(metricKey, eodExportContext);
+    if (ok) toast.success("Downloaded Excel (.xlsx) report");
+    else toast.error("No records available for this metric");
+  };
+
+  const handleDownloadEodPdf = async (metricKey: DailyEodMetricKey) => {
+    const ok = await exportDailyEodMetricPdf(metricKey, eodExportContext);
+    if (ok) toast.success("Downloaded PDF report");
+    else toast.error("No records available for this metric");
+  };
 
   const activeSubDealer = useMemo(() => {
     if (activeReport !== "ybc-accounts" || !activeSubDealerId) return null;
@@ -214,19 +358,55 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     toast.success("Downloaded PDF report");
   };
 
-  const handleMasterDownload = () => {
-    exportMasterAllReportsWorkbook({
-      stockRows,
-      purchaseReport,
-      transferReport,
-      returnReport,
-      ybcReport,
-      eodReport,
-    });
-    toast.success("Downloaded All-in-One 6-Sheet Master Excel (.xlsx)");
+  type KpiTone = "slate" | "blue" | "emerald" | "amber" | "rose" | "cyan";
+  const KPI_TONE_STYLES: Record<
+    KpiTone,
+    { card: string; label: string; value: string; iconWrap: string }
+  > = {
+    slate: {
+      card: "border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:border-slate-500 active:bg-slate-100",
+      label: "text-slate-500",
+      value: "text-slate-900",
+      iconWrap: "bg-slate-100 text-slate-500 group-hover:bg-slate-700 group-hover:text-white group-active:bg-slate-700 group-active:text-white",
+    },
+    blue: {
+      card: "border-blue-200 hover:border-blue-500 hover:bg-blue-50 active:border-blue-600 active:bg-blue-100",
+      label: "text-blue-700",
+      value: "text-blue-700",
+      iconWrap: "bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white group-active:bg-blue-600 group-active:text-white",
+    },
+    emerald: {
+      card: "border-emerald-200 hover:border-emerald-500 hover:bg-emerald-50 active:border-emerald-600 active:bg-emerald-100",
+      label: "text-emerald-700",
+      value: "text-emerald-700",
+      iconWrap: "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white group-active:bg-emerald-600 group-active:text-white",
+    },
+    amber: {
+      card: "border-amber-200 hover:border-amber-500 hover:bg-amber-50 active:border-amber-600 active:bg-amber-100",
+      label: "text-amber-700",
+      value: "text-amber-700",
+      iconWrap: "bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white group-active:bg-amber-500 group-active:text-white",
+    },
+    rose: {
+      card: "border-rose-200 hover:border-rose-500 hover:bg-rose-50 active:border-rose-600 active:bg-rose-100",
+      label: "text-rose-700",
+      value: "text-rose-700",
+      iconWrap: "bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white group-active:bg-rose-600 group-active:text-white",
+    },
+    cyan: {
+      card: "border-cyan-200 hover:border-cyan-500 hover:bg-cyan-50 active:border-cyan-600 active:bg-cyan-100",
+      label: "text-cyan-700",
+      value: "text-cyan-700",
+      iconWrap: "bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white group-active:bg-cyan-600 group-active:text-white",
+    },
   };
 
-  const kpiCards = (() => {
+  const kpiCards: {
+    label: string;
+    value: string;
+    tone: KpiTone;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = (() => {
     switch (activeReport) {
       case "stock-aging": {
         const avail = stockRows.reduce((s, r) => s + r.available, 0);
@@ -234,91 +414,87 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         const val = stockRows.reduce((s, r) => s + r.stockValue, 0);
         const dealer = stockRows.reduce((s, r) => s + r.withDealer, 0);
         return [
-          { label: "Available Stock", value: `${avail} Units`, cls: "text-emerald-700" },
-          { label: "With YBC Dealers", value: `${dealer} Units`, cls: "text-blue-700" },
-          { label: "Slow Moving (60+ Days)", value: `${slow} Units`, cls: "text-rose-700" },
-          { label: "Active Stock Valuation", value: `₹${formatInr(val)}`, cls: "text-slate-900" },
+          { label: "Available Stock", value: `${avail} Units`, tone: "emerald", icon: PackageCheck },
+          { label: "With YBC Dealers", value: `${dealer} Units`, tone: "blue", icon: Building2 },
+          { label: "Slow Moving (60+ Days)", value: `${slow} Units`, tone: "rose", icon: AlertTriangle },
+          { label: "Active Stock Valuation", value: `₹${formatInr(val)}`, tone: "slate", icon: IndianRupee },
         ];
       }
       case "purchase-gst":
         return [
-          { label: "Vouchers / Units", value: `${purchaseReport.totalVouchers} / ${purchaseReport.totalUnits} u`, cls: "text-slate-900" },
-          { label: "Gross Taxable", value: `₹${formatInr(purchaseReport.grossTaxable)}`, cls: "text-blue-700" },
-          { label: "Total GST + CESS", value: `₹${formatInr(purchaseReport.totalGst + purchaseReport.totalCess)}`, cls: "text-amber-700" },
-          { label: "Grand Net Spend", value: `₹${formatInr(purchaseReport.grandNetSpend)}`, cls: "text-emerald-700" },
+          { label: "Vouchers / Units", value: `${purchaseReport.totalVouchers} / ${purchaseReport.totalUnits} u`, tone: "slate", icon: Layers3 },
+          { label: "Gross Taxable", value: `₹${formatInr(purchaseReport.grossTaxable)}`, tone: "blue", icon: Receipt },
+          { label: "Total GST + CESS", value: `₹${formatInr(purchaseReport.totalGst + purchaseReport.totalCess)}`, tone: "amber", icon: FileSpreadsheet },
+          { label: "Grand Net Spend", value: `₹${formatInr(purchaseReport.grandNetSpend)}`, tone: "emerald", icon: IndianRupee },
         ];
       case "transfers":
         return [
-          { label: "Total Challans", value: `${transferReport.totalChallans}`, cls: "text-slate-900" },
-          { label: "In-Transit / Completed", value: `${transferReport.inTransitChallans} / ${transferReport.completedChallans}`, cls: "text-amber-700" },
-          { label: "Units Moved (Branch / YBC)", value: `${transferReport.internalBranchUnits + transferReport.remoteTvmUnits} / ${transferReport.dealerUnits}`, cls: "text-blue-700" },
-          { label: "Total Dispatch Value", value: `₹${formatInr(transferReport.totalValue)}`, cls: "text-emerald-700" },
+          { label: "Total Challans", value: `${transferReport.totalChallans}`, tone: "slate", icon: Layers3 },
+          { label: "In-Transit / Completed", value: `${transferReport.inTransitChallans} / ${transferReport.completedChallans}`, tone: "amber", icon: Clock3 },
+          { label: "Units Moved (Branch / YBC)", value: `${transferReport.internalBranchUnits + transferReport.remoteTvmUnits} / ${transferReport.dealerUnits}`, tone: "blue", icon: ArrowRightLeft },
+          { label: "Total Dispatch Value", value: `₹${formatInr(transferReport.totalValue)}`, tone: "emerald", icon: IndianRupee },
         ];
       case "returns":
         return [
-          { label: "Return Notes", value: `${returnReport.totalNotes}`, cls: "text-slate-900" },
-          { label: "Total Returned Units", value: `${returnReport.totalUnits}`, cls: "text-blue-700" },
-          { label: "Sub-Dealer / Branch", value: `${returnReport.dealerUnits} / ${returnReport.branchUnits}`, cls: "text-cyan-700" },
-          { label: "YBC Credit Reversed", value: `₹${formatInr(returnReport.totalCreditReversed)}`, cls: "text-emerald-700" },
+          { label: "Return Notes", value: `${returnReport.totalNotes}`, tone: "slate", icon: Layers3 },
+          { label: "Total Returned Units", value: `${returnReport.totalUnits}`, tone: "blue", icon: RotateCcw },
+          { label: "Sub-Dealer / Branch", value: `${returnReport.dealerUnits} / ${returnReport.branchUnits}`, tone: "cyan", icon: Building2 },
+          { label: "YBC Credit Reversed", value: `₹${formatInr(returnReport.totalCreditReversed)}`, tone: "emerald", icon: IndianRupee },
         ];
       case "ybc-accounts": {
         if (activeDealerStatement) {
           const opening = activeDealerStatement.rows[0]?.balance ?? 0;
           const closing = activeDealerStatement.closingBalance;
           return [
-            { label: "Opening Balance", value: `₹${formatInr(opening)}`, cls: opening < 0 ? "text-rose-700" : opening > 0 ? "text-emerald-700" : "text-slate-900" },
-            { label: "Total Debit (Received)", value: `₹${formatInr(activeDealerStatement.totalDebit)}`, cls: "text-emerald-700" },
-            { label: "Total Credit (Billed)", value: `₹${formatInr(activeDealerStatement.totalCredit)}`, cls: "text-blue-800" },
-            { label: "Closing Balance", value: `₹${formatInr(closing)}`, cls: closing < 0 ? "text-rose-700" : closing > 0 ? "text-emerald-700" : "text-slate-900" },
+            { label: "Opening Balance", value: `₹${formatInr(opening)}`, tone: opening < 0 ? "rose" : opening > 0 ? "emerald" : "slate", icon: IndianRupee },
+            { label: "Total Debit (Received)", value: `₹${formatInr(activeDealerStatement.totalDebit)}`, tone: "emerald", icon: TrendingUp },
+            { label: "Total Credit (Billed)", value: `₹${formatInr(activeDealerStatement.totalCredit)}`, tone: "blue", icon: TrendingDown },
+            { label: "Closing Balance", value: `₹${formatInr(closing)}`, tone: closing < 0 ? "rose" : closing > 0 ? "emerald" : "slate", icon: CheckCircle2 },
           ];
         }
         const owes = ybcMaster.rows.reduce((s, r) => s + Math.min(0, r.amount || 0), 0);
         const adv = ybcMaster.rows.reduce((s, r) => s + Math.max(0, r.amount || 0), 0);
         return [
-          { label: "Net Balance (TOTAL)", value: `₹${formatInr(ybcMaster.totals.amount)}`, cls: ybcMaster.totals.amount < 0 ? "text-rose-700" : "text-emerald-700" },
-          { label: "Dealers Owe Us (−)", value: `₹${formatInr(owes)}`, cls: "text-rose-700" },
-          { label: "Dealer Advances (+)", value: `₹${formatInr(adv)}`, cls: "text-emerald-700" },
-          { label: "Closing Stock / Reg. Pending", value: `${ybcMaster.totals.stock.stock} / ${ybcMaster.totals.registration.closing}`, cls: "text-slate-900" },
+          { label: "Net Balance (TOTAL)", value: `₹${formatInr(ybcMaster.totals.amount)}`, tone: ybcMaster.totals.amount < 0 ? "rose" : "emerald", icon: IndianRupee },
+          { label: "Dealers Owe Us (−)", value: `₹${formatInr(owes)}`, tone: "rose", icon: TrendingDown },
+          { label: "Dealer Advances (+)", value: `₹${formatInr(adv)}`, tone: "emerald", icon: TrendingUp },
+          { label: "Closing Stock / Reg. Pending", value: `${ybcMaster.totals.stock.stock} / ${ybcMaster.totals.registration.closing}`, tone: "slate", icon: CheckCircle2 },
         ];
       }
       case "daily-eod":
         return [
-          { label: "Inwarded Units", value: `${eodReport.inwardUnits}`, cls: "text-blue-700" },
-          { label: "Dispatched / Returned", value: `${eodReport.transferUnits} / ${eodReport.returnUnits}`, cls: "text-amber-700" },
-          { label: "YBC Payments Received", value: `₹${formatInr(eodReport.paymentsReceived)}`, cls: "text-emerald-700" },
-          { label: "Closing Available Stock", value: `${eodReport.closingAvailableStock} Units`, cls: "text-slate-900" },
+          { label: "Inwarded Units", value: `${eodReport.inwardUnits}`, tone: "blue", icon: PackageCheck },
+          { label: "Dispatched / Returned", value: `${eodReport.transferUnits} / ${eodReport.returnUnits}`, tone: "amber", icon: ArrowRightLeft },
+          { label: "YBC Payments Received", value: `₹${formatInr(eodReport.paymentsReceived)}`, tone: "emerald", icon: IndianRupee },
+          { label: "Closing Available Stock", value: `${eodReport.closingAvailableStock} Units`, tone: "slate", icon: Warehouse },
         ];
     }
   })();
 
   return (
-    <div className="relative space-y-4">
+    <div className="relative space-y-3 sm:space-y-4" aria-busy={isLoading}>
+      <div
+        className={`space-y-3 sm:space-y-4 transition-[filter] duration-200 ${
+          isLoading ? "workspace-loading-content pointer-events-none select-none" : ""
+        }`}
+      >
       {/* Header */}
-      <div className="bg-white px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 tracking-tight">
-            Inventory Reports &amp; Exports
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Live Firestore management reports with direct programmatic PDF &amp; multi-sheet Excel exports.
-          </p>
-        </div>
+      <div className="dashboard-page-header mobile-single-row-header bg-white min-h-0 sm:min-h-[72px] px-3 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-row items-center justify-between gap-2 sm:gap-3">
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS.reports}
+          headingClassName="text-[14px] sm:text-xl lg:text-2xl font-bold text-slate-900 tracking-tight leading-tight truncate"
+        >
+          <span className="sm:hidden">Inventory Reports</span>
+          <span className="hidden sm:inline">Inventory Reports &amp; Exports</span>
+        </PageHeading>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div data-dashboard-actions className="flex flex-nowrap items-center gap-1.5 sm:gap-2 shrink-0">
           <ExportDropdown
             excelLabel={activeDealerStatement ? "Dealer Ledger Excel (.xlsx)" : "Export Active Excel (.xlsx)"}
             pdfLabel={activeDealerStatement ? "Dealer Ledger PDF (.pdf)" : "Export Active PDF (.pdf)"}
             onExportExcel={handleExportActiveExcel}
             onExportPdf={() => void handleExportActivePdf()}
           />
-          <button
-            type="button"
-            onClick={handleMasterDownload}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${BUTTON_VARIANTS.primary}`}
-          >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Download 6-Sheet Master Excel</span>
-          </button>
         </div>
       </div>
 
@@ -329,59 +505,54 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
       )}
 
       {/* 6 Report Tabs */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center gap-1.5">
-        {REPORT_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeReport === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleSelectReportTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-                active
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-slate-50 text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className={`${HEADER_TAB_GROUP} mobile-tab-grid-3 reports-ipad-tabs`}>
+          {REPORT_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeReport === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectReportTab(tab.id)}
+                aria-pressed={active}
+                className={`${HEADER_TAB_BUTTON.base} ${
+                  active ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
-            {DATE_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setDatePreset(p.id)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                  datePreset === p.id ? "bg-white text-blue-700 shadow-2xs" : "text-slate-600"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
+      <div className="reports-ipad-filters bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+        <div className="reports-ipad-filter-controls flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
+          <div className="reports-ipad-date-wrap w-full sm:w-auto shrink-0">
+            <DateRangeFilterPopover
+              isAllSelected={datePreset === "ALL"}
+              startDate={customStart}
+              endDate={customEnd}
+              onApplyRange={(preset, fromIso, toIso) => {
+                if (preset === "all") {
+                  setDatePreset("ALL");
+                  setCustomStart("");
+                  setCustomEnd("");
+                } else {
+                  setDatePreset("CUSTOM");
+                  setCustomStart(fromIso);
+                  setCustomEnd(toIso);
+                }
+              }}
+              matchingLabel={`${totalReportItems} ${totalReportItems === 1 ? "entry" : "entries"}`}
+              popoverAlign="left"
+            />
           </div>
 
-          {datePreset === "CUSTOM" && (
-            <div className="flex items-center gap-2">
-              <div className="w-36">
-                <CustomDatePicker value={customStart} onChange={setCustomStart} placeholder="Start Date" />
-              </div>
-              <span className="text-xs text-slate-400">to</span>
-              <div className="w-36">
-                <CustomDatePicker value={customEnd} onChange={setCustomEnd} placeholder="End Date" />
-              </div>
-            </div>
-          )}
-
-          <div className="w-48">
+          <div className="reports-ipad-branch-wrap w-full sm:w-52 shrink-0">
             <CustomDropdown
               value={branchId}
               onChange={setBranchId}
@@ -397,34 +568,49 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         </div>
 
         {!activeDealerStatement && (
-          <div className="relative w-full sm:w-64">
+          <div className={`${SEARCH_BAR_WRAPPER} reports-ipad-search-wrap`}>
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search model, voucher, dealer..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-xs sm:text-sm"
+              className={`app-form-control ${SEARCH_BAR_INPUT}`}
             />
           </div>
         )}
       </div>
 
       {/* Live KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {kpiCards.map((c) => (
-          <div key={c.label} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-            <div className="text-xs font-semibold text-slate-500">{c.label}</div>
-            <div className={`text-lg sm:text-xl font-bold mt-1 tabular-nums ${c.cls}`}>
-              {c.value}
+      <div className="dashboard-kpi-grid reports-ipad-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {kpiCards.map((c) => {
+          const tone = KPI_TONE_STYLES[c.tone];
+          const Icon = c.icon;
+          return (
+            <div
+              key={c.label}
+              title={`${c.label}: ${c.value}`}
+              className={`group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border shadow-xs cursor-default select-none transition-all duration-200 hover:shadow-md active:shadow-md touch-manipulation ${tone.card}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className={`reports-ipad-kpi-label text-xs font-semibold uppercase leading-snug ${tone.label}`}>
+                  {c.label}
+                </div>
+                <span className={`reports-ipad-kpi-icon p-2 rounded-lg shrink-0 transition-colors duration-200 ${tone.iconWrap}`}>
+                  <Icon className="w-4 h-4" />
+                </span>
+              </div>
+              <div className={`reports-ipad-kpi-value text-lg sm:text-xl font-bold mt-1 tabular-nums truncate ${tone.value}`}>
+                {c.value}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Active Report Table */}
       <div
-        className={`bg-white rounded-2xl border border-slate-200 shadow-xs ${
+        className={`reports-ipad-table-wrap bg-white rounded-2xl border border-slate-200 shadow-xs min-w-0 ${
           activeReport === "ybc-accounts" ? "" : "overflow-hidden"
         }`}
       >
@@ -456,8 +642,8 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-48">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0 lg:justify-end">
+                  <div className="w-full sm:w-48 shrink-0">
                     <CustomDropdown
                       value={ledgerTypeFilter}
                       onChange={setLedgerTypeFilter}
@@ -467,14 +653,14 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
                       ]}
                     />
                   </div>
-                  <div className="relative w-full sm:w-56">
+                  <div className={SEARCH_BAR_WRAPPER}>
                     <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={ledgerSearch}
                       onChange={(e) => setLedgerSearch(e.target.value)}
                       placeholder="Search particular, chassis, bill no..."
-                      className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-xs bg-white"
+                      className={`app-form-control ${SEARCH_BAR_INPUT}`}
                     />
                   </div>
                 </div>
@@ -482,7 +668,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
               <DealerLedgerTable statement={activeDealerStatement} rows={filteredDealerRows} />
             </div>
           ) : (
-            <div className="p-3 space-y-3">
+            <div className="p-2 sm:p-3 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
                 <p className="text-xs text-slate-600">
                   Click any blue dealer name or select a sub-dealer to view its ledger report.
@@ -504,8 +690,9 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
               </div>
               <YbcMasterReportTable
                 report={ybcMaster}
-                rows={ybcMaster.rows}
+                rows={pagedYbcRows}
                 totals={ybcMaster.totals}
+                serialOffset={pageStart}
                 onOpenDealer={handleOpenSubDealer}
               />
             </div>
@@ -513,18 +700,58 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         ) : (
           <ReportPreviewTables
             activeReport={activeReport}
-            stockRows={stockRows}
-            purchaseReport={purchaseReport}
-            transferReport={transferReport}
-            returnReport={returnReport}
+            stockRows={pagedStockRows}
+            purchaseReport={pagedPurchaseReport}
+            transferReport={pagedTransferReport}
+            returnReport={pagedReturnReport}
             ybcReport={ybcReport}
-            eodReport={eodReport}
+            eodReport={pagedEodReport}
+            pageOffset={pageStart}
+            onDownloadEodExcel={handleDownloadEodExcel}
+            onDownloadEodPdf={(metricKey) => void handleDownloadEodPdf(metricKey)}
+          />
+        )}
+        {!activeDealerStatement && (
+          <PaginationBar
+            currentPage={safePage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            pageSizeOptions={[5, 10, 20, 50]}
+            totalItems={totalReportItems}
+            itemLabel="entries"
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
           />
         )}
       </div>
+      </div>
 
       {isLoading && (
-        <div className="absolute inset-0 z-50 bg-white/40">
+        <div
+          aria-hidden="true"
+          style={
+            loaderRect
+              ? {
+                  position: "fixed",
+                  top: loaderRect.top,
+                  left: loaderRect.left,
+                  width: loaderRect.width,
+                  height: loaderRect.height,
+                  backdropFilter: "blur(8px)",
+                  WebkitBackdropFilter: "blur(8px)",
+                }
+              : {
+                  backdropFilter: "blur(8px)",
+                  WebkitBackdropFilter: "blur(8px)",
+                }
+          }
+          className={`${
+            loaderRect ? "z-50" : "absolute inset-0 z-50"
+          } flex items-center justify-center bg-white/40 touch-none overscroll-none`}
+        >
           <CircleSegmentLoader fillContainer label="Compiling live reports..." />
         </div>
       )}

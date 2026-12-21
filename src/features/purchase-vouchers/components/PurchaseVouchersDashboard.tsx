@@ -153,13 +153,8 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
               <Layers className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-              {stats.totalCount}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">
-              {stats.totalUnits} {stats.totalUnits === 1 ? "vehicle" : "vehicles"}
-            </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
+            {stats.totalCount}
           </div>
         </button>
 
@@ -192,13 +187,8 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
               <UploadCloud className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-xl sm:text-2xl font-bold text-indigo-700 tabular-nums">
-              {stats.bulkCount}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">
-              {stats.bulkUnits} {stats.bulkUnits === 1 ? "unit" : "units"}
-            </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-indigo-700 tabular-nums">
+            {stats.bulkCount}
           </div>
         </button>
 
@@ -231,13 +221,8 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
               <Bike className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">
-              {stats.singleCount}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5">
-              {stats.singleUnits} {stats.singleUnits === 1 ? "unit" : "units"}
-            </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">
+            {stats.singleCount}
           </div>
         </button>
 
@@ -271,13 +256,8 @@ export const PurchaseVouchersDashboard: React.FC<PurchaseVouchersDashboardProps>
               <IndianRupee className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2">
-            <div className="text-base sm:text-xl font-bold text-slate-900 tabular-nums truncate">
-              ₹{formatInr(isFiltered ? filteredSpend : stats.totalNet)}
-            </div>
-            <div className="text-xs font-medium text-slate-500 mt-0.5 truncate">
-              Incl. GST &amp; CESS
-            </div>
+          <div className="mt-2 text-base sm:text-xl font-bold text-slate-900 tabular-nums truncate">
+            ₹{formatInr(isFiltered ? filteredSpend : stats.totalNet)}
           </div>
         </button>
       </div>

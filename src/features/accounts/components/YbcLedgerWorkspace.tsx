@@ -1,12 +1,18 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { CheckCircle2, IndianRupee, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
 import toast from "react-hot-toast";
-import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
+import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
+import {
+  BUTTON_VARIANTS,
+  FILTER_TAB_BUTTON,
+  SEARCH_BAR_INPUT,
+  SEARCH_BAR_WRAPPER,
+} from "@/shared/ui/buttonStyles";
 import { formatInr, roundInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import { downloadYbcAccountWorkbook, downloadYbcReportPdf } from "../accounts.export";
@@ -54,6 +60,7 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles
   } = useAccounts(vehicles, onRefresh);
 
   const [period, setPeriod] = useState(() => defaultYbcReportPeriod());
+  const [isAllDates, setIsAllDates] = useState(true);
   const [activeDealerId, setActiveDealerId] = useState<string | null>(null);
   const [isQuickModalOpen, setIsQuickModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -141,34 +148,51 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles
   }
 
   return (
-    <div className="relative space-y-4">
-      <div className="bg-white px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900">MARUTHI MOTORS YBC ACCOUNT</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Same layout as the YBC account Excel. Negative amount = dealer owes us. Click a dealer to open its ledger.
-          </p>
-        </div>
+    <div className="relative space-y-3">
+      {/* Compact Heading Bar */}
+      <div className="ybc-ledger-header-bar dashboard-page-header heading-bar-hover !min-h-0 bg-white px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+        <PageHeading
+          as="h1"
+          icon={DASHBOARD_PAGE_ICONS["ybc-ledger"]}
+          className="min-w-0"
+          iconBoxClassName="w-[34px] h-[34px] rounded-[10px]"
+          iconSizeClassName="w-[18px] h-[18px]"
+          headingClassName="text-[17px] sm:text-[20px] font-semibold leading-snug text-slate-900 tracking-tight truncate"
+        >
+          Maruthi Motors YBC Account
+        </PageHeading>
 
-        <div className="flex flex-wrap items-end gap-2 shrink-0">
-          <div className="w-40">
-            <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">Period From</label>
-            <CustomDatePicker
-              value={period.fromDate}
-              onChange={(v) => v && setPeriod((p) => ({ ...p, fromDate: v > p.asOfDate ? p.asOfDate : v }))}
-            />
-          </div>
-          <div className="w-40">
-            <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">As of (Today)</label>
-            <CustomDatePicker
-              value={period.asOfDate}
-              onChange={(v) => v && setPeriod((p) => ({ fromDate: p.fromDate > v ? v : p.fromDate, asOfDate: v }))}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
+          <div className="w-full min-[420px]:w-auto shrink-0">
+            <DateRangeFilterPopover
+              isAllSelected={isAllDates}
+              startDate={isAllDates || period.fromDate === "1900-01-01" ? "" : period.fromDate}
+              endDate={isAllDates ? "" : period.asOfDate}
+              onApplyRange={(preset, fromIso, toIso) => {
+                const todayIso = defaultYbcReportPeriod().asOfDate;
+                if (preset === "all") {
+                  setIsAllDates(true);
+                  setPeriod({ fromDate: "1900-01-01", asOfDate: todayIso });
+                  return;
+                }
+                setIsAllDates(false);
+                const nextFrom = fromIso || "1900-01-01";
+                const nextTo = toIso || todayIso;
+                setPeriod({
+                  fromDate: nextFrom > nextTo ? nextTo : nextFrom,
+                  asOfDate: nextTo,
+                });
+              }}
+              matchingLabel={`${visibleRows.length} ${visibleRows.length === 1 ? "entry" : "entries"}`}
+              popoverAlign="responsive"
+              triggerClassName="!h-9 !min-h-[36px] !px-3 !py-0 !text-[13px]"
             />
           </div>
           <ExportDropdown
             disabled={report.rows.length === 0}
             excelLabel="YBC Account Workbook (.xlsx)"
             pdfLabel="YBC REPORT PDF (.pdf)"
+            triggerClassName="flex-1 sm:flex-initial justify-center !h-9 !min-h-[36px] !px-3 !py-0 !text-[13px] !rounded-[10px]"
             onExportExcel={handleExportExcel}
             onExportPdf={handleExportPdf}
           />
@@ -176,9 +200,9 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles
             type="button"
             onClick={() => setIsQuickModalOpen(true)}
             disabled={subDealers.length === 0}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${BUTTON_VARIANTS.primary}`}
+            className={`flex-1 sm:flex-initial h-9 min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[10px] text-[13px] font-semibold whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.primary}`}
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span>Add Ledger Entry</span>
           </button>
         </div>
@@ -190,56 +214,119 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200">
-          <div className="text-xs font-semibold text-slate-500">Net Balance (TOTAL)</div>
-          <div className={`text-xl font-bold mt-1 tabular-nums ${report.totals.amount < 0 ? "text-rose-700" : "text-emerald-700"}`}>
+      <div className="dashboard-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div
+          title={`Net Balance (TOTAL): ₹${formatInr(report.totals.amount)}`}
+          className={`group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md active:shadow-md touch-manipulation ${
+            report.totals.amount < 0
+              ? "border-rose-200 hover:border-rose-500 hover:bg-rose-50 active:border-rose-600 active:bg-rose-100"
+              : "border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:border-slate-500 active:bg-slate-100"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold uppercase leading-snug text-slate-500">
+              Net Balance (Total)
+            </div>
+            <span
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                report.totals.amount < 0
+                  ? "bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white"
+                  : "bg-slate-100 text-slate-500 group-hover:bg-slate-700 group-hover:text-white"
+              }`}
+            >
+              <IndianRupee className="w-4 h-4" />
+            </span>
+          </div>
+          <div
+            className={`mt-2 text-lg sm:text-xl font-bold tabular-nums truncate ${
+              report.totals.amount < 0 ? "text-rose-700" : "text-emerald-700"
+            }`}
+          >
             ₹{formatInr(report.totals.amount)}
           </div>
-          <div className="text-[11px] text-slate-400">{subDealers.length} dealer accounts</div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-rose-200">
-          <div className="text-xs font-semibold text-rose-700">Dealers Owe Us (−)</div>
-          <div className="text-xl font-bold text-rose-700 mt-1 tabular-nums">₹{formatInr(kpis.owes)}</div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-emerald-200">
-          <div className="text-xs font-semibold text-emerald-700">Dealer Advances (+)</div>
-          <div className="text-xl font-bold text-emerald-700 mt-1 tabular-nums">₹{formatInr(kpis.advance)}</div>
-        </div>
-        <div className="bg-white p-4 rounded-2xl border border-blue-200">
-          <div className="text-xs font-semibold text-blue-700">Closing Stock / Reg. Pending</div>
-          <div className="text-2xl font-bold text-blue-700 mt-1 tabular-nums">
-            {report.totals.stock.stock}
-            <span className="text-base text-amber-700"> / {report.totals.registration.closing}</span>
+
+        <div
+          title={`Dealers Owe Us (−): ₹${formatInr(kpis.owes)}`}
+          className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-rose-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-rose-500 hover:bg-rose-50 hover:shadow-md active:border-rose-600 active:bg-rose-100 active:shadow-md touch-manipulation"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold uppercase leading-snug text-rose-700">
+              Dealers Owe Us (−)
+            </div>
+            <span className="p-2 rounded-lg shrink-0 bg-rose-50 text-rose-600 transition-colors duration-200 group-hover:bg-rose-600 group-hover:text-white">
+              <TrendingDown className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-[11px] text-slate-400">Units in stock / awaiting RTO</div>
+          <div className="mt-2 text-lg sm:text-xl font-bold text-rose-700 tabular-nums truncate">
+            ₹{formatInr(kpis.owes)}
+          </div>
+        </div>
+
+        <div
+          title={`Dealer Advances (+): ₹${formatInr(kpis.advance)}`}
+          className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md active:border-emerald-600 active:bg-emerald-100 active:shadow-md touch-manipulation"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold uppercase leading-snug text-emerald-700">
+              Dealer Advances (+)
+            </div>
+            <span className="p-2 rounded-lg shrink-0 bg-emerald-50 text-emerald-600 transition-colors duration-200 group-hover:bg-emerald-600 group-hover:text-white">
+              <TrendingUp className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-lg sm:text-xl font-bold text-emerald-700 tabular-nums truncate">
+            ₹{formatInr(kpis.advance)}
+          </div>
+        </div>
+
+        <div
+          title={`Closing Stock / Reg. Pending: ${report.totals.stock.stock} / ${report.totals.registration.closing}`}
+          className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-blue-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-blue-500 hover:bg-blue-50 hover:shadow-md active:border-blue-600 active:bg-blue-100 active:shadow-md touch-manipulation"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold uppercase leading-snug text-blue-700">
+              Closing Stock / Reg. Pending
+            </div>
+            <span className="p-2 rounded-lg shrink-0 bg-blue-50 text-blue-600 transition-colors duration-200 group-hover:bg-blue-600 group-hover:text-white">
+              <CheckCircle2 className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-lg sm:text-xl font-bold text-blue-700 tabular-nums truncate">
+            {report.totals.stock.stock}
+            <span className="text-sm sm:text-base text-amber-700"> / {report.totals.registration.closing}</span>
+          </div>
         </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
-            {FILTER_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setBalanceFilter(tab.id)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                  balanceFilter === tab.id ? "bg-white text-blue-700 shadow-2xs" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+        <div className="p-2.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 gap-1.5 w-full sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:w-auto sm:max-w-full sm:shrink-0">
+            {FILTER_TABS.map((tab) => {
+              const active = balanceFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setBalanceFilter(tab.id)}
+                  aria-pressed={active}
+                  className={`${FILTER_TAB_BUTTON.base} ${
+                    active ? FILTER_TAB_BUTTON.active : FILTER_TAB_BUTTON.inactive
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className={SEARCH_BAR_WRAPPER}>
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search dealer or LOC..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-sm"
+              className={SEARCH_BAR_INPUT}
             />
           </div>
         </div>

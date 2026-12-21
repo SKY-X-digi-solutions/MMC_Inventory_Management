@@ -205,9 +205,9 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
           <div className="text-sm font-semibold text-slate-800">Color Variants</div>
           <div className="flex flex-wrap gap-2">
-            {colors.map((c) => (
+            {colors.map((c, idx) => (
               <span
-                key={c.colorCode}
+                key={`${c.colorId || c.colorCode}-${c.colorName}-${idx}`}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs"
               >
                 <span
@@ -219,7 +219,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
                 {colors.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => setColors((prev) => prev.filter((x) => x.colorCode !== c.colorCode))}
+                    onClick={() => setColors((prev) => prev.filter((_, i) => i !== idx))}
                     className="text-slate-400 hover:text-red-600 cursor-pointer ml-1"
                   >
                     <Trash2 className="w-3 h-3" />

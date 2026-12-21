@@ -4,7 +4,11 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import { VehiclePricingMaster } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import {
+  BUTTON_VARIANTS,
+  SEARCH_BAR_INPUT_CLEARABLE,
+  SEARCH_BAR_WRAPPER,
+} from "@/shared/ui/buttonStyles";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import {
   IndianRupee,
@@ -353,15 +357,15 @@ export const PricingMasterDashboardView: React.FC = () => {
           </div>
 
           {/* Search & Vehicle Series Field Filter Bar (Matching Exact MMC Field Filters Design) */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
-            <div className="relative flex-1 w-full sm:max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
+            <div className={SEARCH_BAR_WRAPPER}>
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search model name, model code, segment..."
-                className="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                className={SEARCH_BAR_INPUT_CLEARABLE}
               />
               {searchQuery && (
                 <button

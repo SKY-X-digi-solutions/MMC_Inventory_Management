@@ -24,22 +24,35 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
   className = "",
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const updatePlacement = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setOpenUpward(spaceBelow < 240 && rect.top > spaceBelow);
+    };
+    updatePlacement();
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) setIsOpen(false);
+      if (e.key === "Escape") setIsOpen(false);
     };
     document.addEventListener("pointerdown", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updatePlacement);
+    window.addEventListener("scroll", updatePlacement, true);
     return () => {
       document.removeEventListener("pointerdown", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updatePlacement);
+      window.removeEventListener("scroll", updatePlacement, true);
     };
   }, [isOpen]);
 
@@ -64,7 +77,7 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`app-dropdown-trigger w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-all cursor-pointer shadow-2xs select-none focus:outline-none ${
+        className={`app-dropdown-trigger box-border w-full h-10 px-3 rounded-xl text-sm font-medium text-slate-800 flex items-center justify-between transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer shadow-2xs select-none focus:outline-none ${
           isOpen
             ? "bg-white border border-blue-500 ring-2 ring-blue-500/20"
             : "bg-white border border-slate-300 hover:border-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -82,13 +95,17 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 z-[60] w-[220px] max-w-[calc(100vw-2rem)] max-h-60 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+        <div
+          className={`app-dropdown-menu absolute left-0 ${
+            openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
+          } z-[60] min-w-full w-max max-w-[calc(100vw-24px)] max-h-60 overflow-y-auto overflow-x-auto bg-white rounded-xl shadow-lg border border-slate-200 p-1 space-y-0.5 animate-in fade-in duration-100`}
+        >
           {options.length === 0 ? (
             <div className="px-2.5 py-2 text-xs text-slate-400 text-center">
               No options available
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-slate-100">
+            <div className="flex items-center justify-between gap-3 px-2.5 py-1.5 border-b border-slate-100">
               <button
                 type="button"
                 onClick={() => onChange(options.map((option) => option.value))}
@@ -112,10 +129,10 @@ export const CheckboxDropdown: React.FC<CheckboxDropdownProps> = ({
                 key={opt.value}
                 type="button"
                 onClick={() => toggleOption(opt.value)}
-                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors cursor-pointer text-left ${
+                className={`box-border w-full flex items-center gap-2 px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs sm:text-[13px] transition-colors duration-150 cursor-pointer text-left ${
                   checked
-                    ? "bg-blue-50/70 text-blue-800 font-semibold"
-                    : "text-slate-700 hover:bg-slate-50 font-medium"
+                    ? "bg-blue-50 text-blue-700 font-semibold"
+                    : "text-slate-700 hover:bg-blue-50/70 font-medium"
                 }`}
               >
                 <span

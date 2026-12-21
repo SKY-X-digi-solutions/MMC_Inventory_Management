@@ -5,6 +5,7 @@ import { RotateCcw, Search, X } from "lucide-react";
 import { TransferFiltersPopover, type TransferFieldConfigItem } from "./TransferFiltersPopover";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
+import { SEARCH_BAR_INPUT_CLEARABLE, SEARCH_BAR_WRAPPER } from "@/shared/ui/buttonStyles";
 import {
   TransferDateFilter,
   TransferSearchField,
@@ -131,7 +132,7 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
         </div>
       </div>
 
-      <div className="ipad-transfer-search-row flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-1.5 sm:gap-2">
+      <div className="ipad-transfer-search-row flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-2 sm:gap-3">
         <TransferFiltersPopover
           fields={SEARCH_FIELD_OPTIONS}
           selectedFields={searchFields}
@@ -147,14 +148,14 @@ export const TransferFilterBar: React.FC<TransferFilterBarProps> = ({
           className="w-full sm:w-auto shrink-0"
         />
 
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className={SEARCH_BAR_WRAPPER}>
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchFields.length === 0 ? "Search challan or route..." : buildSearchPlaceholder(searchFields)}
-            className="w-full min-w-0 h-10 pl-8.5 pr-8 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            className={SEARCH_BAR_INPUT_CLEARABLE}
           />
           {searchQuery && (
             <button

@@ -86,12 +86,24 @@ export interface YbcAccountsReportSummary {
   entries: YbcLedgerEntryRecord[];
 }
 
+export type DailyEodMetricKey =
+  | "inward"
+  | "transfers"
+  | "returns"
+  | "ybc-payments"
+  | "ybc-spares"
+  | "ybc-coupons"
+  | "ybc-payouts"
+  | "closing-stock";
+
 export interface DailyEodRow {
+  metricKey: DailyEodMetricKey;
   category: string;
   metric: string;
   units: number;
   amount: number;
   remarks: string;
+  recordCount: number;
 }
 
 export interface DailyEodSummary {

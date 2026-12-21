@@ -9,7 +9,6 @@ import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService } from "@/services/auth.service";
-import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { RefreshLoadingOverlay } from "@/shared/ui/RefreshLoadingOverlay";
 import {
@@ -358,39 +357,87 @@ export default function InventoryDashboardPage() {
             )}
 
             {activeTab === "ybc-ledger" && (
-              <div className="space-y-4">
-                <div className={HEADER_TAB_GROUP}>
+              <div className="space-y-3">
+                {/* Full-width 50/50 YBC navigation tabs with slanted divider & sliding underline */}
+                <div
+                  role="tablist"
+                  aria-label="YBC views"
+                  className="relative w-full h-[42px] rounded-xl bg-slate-100 border border-slate-200 overflow-hidden grid grid-cols-2 select-none"
+                >
+                  {/* Active slanted white surface */}
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-0 w-[calc(50%+10px)] bg-white transition-[left,clip-path] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      ybcSubView === "registry" ? "left-0" : "left-[calc(50%-10px)]"
+                    }`}
+                    style={{
+                      clipPath:
+                        ybcSubView === "registry"
+                          ? "polygon(0 0, calc(100% - 17px) 0, calc(100% - 3px) 100%, 0 100%)"
+                          : "polygon(17px 0, 100% 0, 100% 100%, 3px 100%)",
+                    }}
+                  />
+
+                  {/* Subtle slanted center divider stroke */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 18 42"
+                    preserveAspectRatio="none"
+                    className={`pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[18px] h-full z-10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      ybcSubView === "ledger" ? "-scale-x-100" : ""
+                    }`}
+                  >
+                    <path
+                      d="M2 0 L16 42"
+                      fill="none"
+                      stroke="#cbd5e1"
+                      strokeWidth="1.25"
+                    />
+                  </svg>
+
+                  {/* Smooth sliding blue underline */}
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute bottom-0 left-0 z-20 h-[2.5px] w-1/2 bg-[#2563EB] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      ybcSubView === "ledger" ? "translate-x-full" : "translate-x-0"
+                    }`}
+                  />
+
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={ybcSubView === "registry"}
                     onClick={() => setYbcSubView("registry")}
-                    aria-label="YBC Master Registry (Live Firestore)"
-                    aria-pressed={ybcSubView === "registry"}
-                    className={`${HEADER_TAB_BUTTON.base} ${
-                      ybcSubView === "registry" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
+                    className={`relative z-20 h-full w-full px-2 flex items-center justify-center text-[11.5px] min-[420px]:text-[13px] sm:text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 ${
+                      ybcSubView === "registry"
+                        ? "text-[#2563EB]"
+                        : "text-slate-700 hover:text-slate-900"
                     }`}
                   >
-                    <span className="sm:hidden">YBC Registry</span>
-                    <span className="hidden sm:inline">YBC Master Registry (Live Firestore)</span>
+                    YBC Master Registry
                   </button>
+
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={ybcSubView === "ledger"}
                     onClick={() => setYbcSubView("ledger")}
-                    aria-label="YBC Accounts Ledger"
-                    aria-pressed={ybcSubView === "ledger"}
-                    className={`${HEADER_TAB_BUTTON.base} ${
-                      ybcSubView === "ledger" ? HEADER_TAB_BUTTON.active : HEADER_TAB_BUTTON.inactive
+                    className={`relative z-20 h-full w-full px-2 flex items-center justify-center text-[11.5px] min-[420px]:text-[13px] sm:text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 ${
+                      ybcSubView === "ledger"
+                        ? "text-[#2563EB]"
+                        : "text-slate-700 hover:text-slate-900"
                     }`}
                   >
-                    <span className="sm:hidden">YBC Ledger</span>
-                    <span className="hidden sm:inline">YBC Accounts Ledger</span>
+                    YBC Accounts Ledger
                   </button>
                 </div>
 
-                {ybcSubView === "registry" ? (
+                <div className={ybcSubView === "registry" ? "ybc-panel-enter" : "hidden"}>
                   <YbcRegistryWorkspace selectedBranch={selectedBranch} />
-                ) : (
+                </div>
+                <div className={ybcSubView === "ledger" ? "ybc-panel-enter" : "hidden"}>
                   <YbcLedgerWorkspace vehicles={vehicles} onRefresh={refreshData} />
-                )}
+                </div>
               </div>
             )}
 

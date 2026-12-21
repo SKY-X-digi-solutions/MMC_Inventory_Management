@@ -12,6 +12,8 @@ interface CommonExportDropdownProps {
   csvLabel?: string;
   excelLabel?: string;
   pdfLabel?: string;
+  triggerClassName?: string;
+  iconOnly?: boolean;
 }
 
 type ExportDropdownProps = CommonExportDropdownProps &
@@ -47,39 +49,48 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
   csvLabel = "Export CSV",
   excelLabel = "Export Excel (.xlsx)",
   pdfLabel = "Export PDF (.pdf)",
+  triggerClassName = "",
+  iconOnly = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top?: number; bottom?: number; right: number; minWidth: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
 
-  // The menu is rendered in a portal (fixed position) so parent containers with
-  // `overflow: hidden` (e.g. the curved header action bar) cannot clip it.
-  const updatePosition = useCallback(() => {
+  const updatePos = useCallback(() => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setMenuPos({ top: rect.bottom + 6, right: Math.max(8, window.innerWidth - rect.right) });
-  }, []);
+    const estHeight = 110;
+    const openUp = window.innerHeight - rect.bottom < estHeight + 12 && rect.top > estHeight + 12;
+    const right = Math.max(8, window.innerWidth - rect.right);
+    const minWidth = iconOnly ? 168 : Math.min(Math.max(rect.width, 168), window.innerWidth - 16);
+    setMenuPos(
+      openUp
+        ? { bottom: window.innerHeight - rect.top + 6, right, minWidth }
+        : { top: rect.bottom + 6, right, minWidth }
+    );
+  }, [iconOnly]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
+    updatePos();
+    window.addEventListener("scroll", updatePos, true);
+    window.addEventListener("resize", updatePos);
     return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("scroll", updatePos, true);
+      window.removeEventListener("resize", updatePos);
     };
-  }, [isOpen, updatePosition]);
+  }, [isOpen, updatePos]);
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (containerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
       setIsOpen(false);
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) setIsOpen(false);
+      if (e.key === "Escape") setIsOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
@@ -102,25 +113,42 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        title={title}
-        className={`app-dropdown-trigger flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary}`}
+        aria-label={title || label}
+        title={title || label}
+        className={
+          iconOnly
+            ? `inline-flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-transparent border-0 shadow-none text-blue-600 hover:bg-blue-50 hover:text-blue-700 active:bg-blue-100 disabled:text-slate-300 disabled:hover:bg-transparent disabled:cursor-not-allowed cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 ${triggerClassName}`
+            : `app-dropdown-trigger flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl whitespace-nowrap ${BUTTON_VARIANTS.secondary} ${triggerClassName}`
+        }
       >
-        <Download className="w-3.5 h-3.5 text-slate-600" />
-        <span>{label}</span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-blue-600" : ""
-          }`}
-        />
+        {iconOnly ? (
+          <Download className="w-[17px] h-[17px]" />
+        ) : (
+          <>
+            <Download className="w-3.5 h-3.5 text-slate-600" />
+            <span>{label}</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                isOpen ? "rotate-180 text-blue-600" : ""
+              }`}
+            />
+          </>
+        )}
       </button>
 
-      {isOpen && !disabled && menuPos && typeof document !== "undefined" && createPortal(
-        <div
-          ref={menuRef}
-          role="menu"
-          style={{ position: "fixed", top: menuPos.top, right: menuPos.right }}
-          className="z-[1000] w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100"
-        >
+      {isOpen && !disabled && menuPos && typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{
+              top: menuPos.top,
+              bottom: menuPos.bottom,
+              right: menuPos.right,
+              minWidth: menuPos.minWidth,
+            }}
+            className="fixed z-[9999] max-w-[calc(100vw-16px)] overflow-x-auto bg-white rounded-xl shadow-lg border border-slate-200 p-1 space-y-0.5 animate-in fade-in duration-100"
+          >
           {actions.map((action) => {
             const isPdf = action.key === "pdf";
             const isCsv = action.key === "csv";
@@ -141,16 +169,16 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
                   setIsOpen(false);
                   void action.onSelect();
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 ${hoverColor} transition-colors cursor-pointer text-left`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-700 whitespace-nowrap ${hoverColor} transition-colors cursor-pointer text-left`}
               >
                 <Icon className={`w-4 h-4 ${iconColor} shrink-0`} />
                 <span>{action.label}</span>
               </button>
             );
           })}
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

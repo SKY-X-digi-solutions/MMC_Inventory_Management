@@ -2,13 +2,18 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Bike,
   CheckCircle2,
+  Clock3,
   Edit3,
+  IndianRupee,
   Layers,
+  Link2,
   Plus,
   RotateCcw,
   Search,
   Trash2,
+  TrendingUp,
   Upload,
   X,
 } from "lucide-react";
@@ -17,6 +22,7 @@ import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
 import { useBranchStock } from "@/features/branch-stock";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { formatInr } from "@/shared/utils/currency";
@@ -423,11 +429,12 @@ export const PricingOnRoadWorkspace: React.FC = () => {
         }
       >
       <div className="dashboard-page-header bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="min-w-0 w-full xl:w-auto">
-          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
-            Pricing &amp; On-Road Master
-          </h1>
-        </div>
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS["pricing-master"]}
+          className="w-full xl:w-auto"
+        >
+          Pricing &amp; On-Road Master
+        </PageHeading>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <input
@@ -508,18 +515,19 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               : "border-slate-200 hover:border-slate-400 hover:shadow-xs"
           }`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="text-xs sm:text-[13px] font-semibold text-slate-500">Active Priced Models</div>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <div className="text-xs sm:text-[13px] font-semibold text-slate-500 leading-snug">Active Priced Models</div>
             <span
-              aria-hidden={kpiFilter !== "PRICED"}
-              className={`text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full transition-opacity shrink-0 ${
-                kpiFilter === "PRICED" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                kpiFilter === "PRICED"
+                  ? "bg-slate-700 text-white shadow-xs"
+                  : "bg-slate-100 text-slate-500"
               }`}
             >
-              Active
+              <Bike className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl sm:text-[26px] xl:text-[28px] font-bold text-slate-900 mt-2 tabular-nums">{models.length}</div>
+          <div className="mt-2 text-2xl sm:text-[26px] xl:text-[28px] font-bold text-slate-900 tabular-nums">{models.length}</div>
         </button>
 
         <button
@@ -531,18 +539,19 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               : "border-amber-200 hover:border-amber-400 hover:shadow-xs"
           }`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="text-xs sm:text-[13px] font-semibold text-amber-700">Pricing Pending</div>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <div className="text-xs sm:text-[13px] font-semibold text-amber-700 leading-snug">Pricing Pending</div>
             <span
-              aria-hidden={kpiFilter !== "PENDING"}
-              className={`text-xs font-medium px-2 py-0.5 bg-amber-600 text-white rounded-full transition-opacity shrink-0 ${
-                kpiFilter === "PENDING" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                kpiFilter === "PENDING"
+                  ? "bg-amber-600 text-white shadow-xs"
+                  : "bg-amber-50 text-amber-600"
               }`}
             >
-              Active
+              <Clock3 className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl sm:text-[26px] xl:text-[28px] font-bold text-amber-700 mt-2 tabular-nums">
+          <div className="mt-2 text-2xl sm:text-[26px] xl:text-[28px] font-bold text-amber-700 tabular-nums">
             {pendingCount}
           </div>
         </button>
@@ -556,19 +565,20 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               : "border-blue-200 hover:border-blue-400 hover:shadow-xs"
           }`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="text-xs sm:text-[13px] font-semibold text-blue-700">Average On-Road (TN)</div>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <div className="text-xs sm:text-[13px] font-semibold text-blue-700 leading-snug">Average On-Road (TN)</div>
             <span
-              aria-hidden={kpiFilter !== "ON_ROAD_SORT"}
-              className={`text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full transition-opacity shrink-0 ${
-                kpiFilter === "ON_ROAD_SORT" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                kpiFilter === "ON_ROAD_SORT"
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "bg-blue-50 text-blue-600"
               }`}
             >
-              Active
+              <IndianRupee className="w-4 h-4" />
             </span>
           </div>
           <div
-            className="text-lg sm:text-xl xl:text-[22px] font-bold text-blue-700 tabular-nums mt-2 whitespace-nowrap"
+            className="mt-2 text-lg sm:text-xl xl:text-[20px] font-bold text-blue-700 tabular-nums whitespace-nowrap truncate"
             title={`₹${formatInr(avgOnRoad)}`}
           >
             ₹{formatInr(avgOnRoad)}
@@ -584,18 +594,19 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               : "border-emerald-200 hover:border-emerald-400 hover:shadow-xs"
           }`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="text-xs sm:text-[13px] font-semibold text-emerald-700">YBC Wholesale Linked</div>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <div className="text-xs sm:text-[13px] font-semibold text-emerald-700 leading-snug">YBC Wholesale Linked</div>
             <span
-              aria-hidden={kpiFilter !== "YBC_LINKED"}
-              className={`text-xs font-medium px-2 py-0.5 bg-emerald-600 text-white rounded-full transition-opacity shrink-0 ${
-                kpiFilter === "YBC_LINKED" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                kpiFilter === "YBC_LINKED"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-emerald-50 text-emerald-600"
               }`}
             >
-              Active
+              <Link2 className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-2xl sm:text-[26px] xl:text-[28px] font-bold text-emerald-700 tabular-nums mt-2">
+          <div className="mt-2 text-2xl sm:text-[26px] xl:text-[26px] font-bold text-emerald-700 tabular-nums whitespace-nowrap">
             {ybcLinkedCount} / {models.length}
           </div>
         </button>
@@ -609,19 +620,20 @@ export const PricingOnRoadWorkspace: React.FC = () => {
               : "border-indigo-200 hover:border-indigo-400 hover:shadow-xs"
           }`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="text-xs sm:text-[13px] font-semibold text-indigo-700">Avg Dealer Margin</div>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <div className="text-xs sm:text-[13px] font-semibold text-indigo-700 leading-snug">Avg Dealer Margin</div>
             <span
-              aria-hidden={kpiFilter !== "MARGIN_SORT"}
-              className={`text-xs font-medium px-2 py-0.5 bg-indigo-600 text-white rounded-full transition-opacity shrink-0 ${
-                kpiFilter === "MARGIN_SORT" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                kpiFilter === "MARGIN_SORT"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-indigo-50 text-indigo-600"
               }`}
             >
-              Active
+              <TrendingUp className="w-4 h-4" />
             </span>
           </div>
           <div
-            className="text-lg sm:text-xl xl:text-[22px] font-bold text-indigo-700 tabular-nums mt-2 whitespace-nowrap"
+            className="mt-2 text-lg sm:text-xl xl:text-[20px] font-bold text-indigo-700 tabular-nums whitespace-nowrap truncate"
             title={`₹${formatInr(avgMargin)}`}
           >
             ₹{formatInr(avgMargin)}

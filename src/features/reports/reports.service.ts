@@ -365,62 +365,85 @@ export function computeDailyEodReport(params: {
         : `${filter.startDate} to ${filter.endDate}`
       : "All Time";
 
+  const paymentsCount = ybcReport.entries.filter((e) => e.txType === "PAYMENT_RECEIVED").length;
+  const sparesCount = ybcReport.entries.filter((e) => e.txType === "SPARES_BILLING").length;
+  const couponsCount = ybcReport.entries.filter(
+    (e) => e.txType === "COUPON" || e.txType === "OFFER_AMOUNT" || e.txType === "SPECIAL_OFFER"
+  ).length;
+  const payoutsCount = ybcReport.entries.filter((e) => e.txType === "DEALER_PAYOUT").length;
+
   const rows: DailyEodRow[] = [
     {
+      metricKey: "inward",
       category: "Inward",
       metric: "Vehicles Inwarded (Purchase Vouchers)",
       units: purchaseReport.totalUnits,
       amount: purchaseReport.grandNetSpend,
       remarks: `${purchaseReport.totalVouchers} voucher(s) | Surajpur: ${purchaseReport.surajpurUnits}, Chennai: ${purchaseReport.chennaiUnits}`,
+      recordCount: purchaseReport.vouchers.length,
     },
     {
+      metricKey: "transfers",
       category: "Transfers",
       metric: "Stock Dispatched (Branches + YBC)",
       units: transferReport.totalUnits,
       amount: transferReport.totalValue,
       remarks: `${transferReport.totalChallans} challan(s) | Branch: ${transferReport.internalBranchUnits}, TVM: ${transferReport.remoteTvmUnits}, YBC: ${transferReport.dealerUnits}`,
+      recordCount: transferReport.transfers.length,
     },
     {
+      metricKey: "returns",
       category: "Returns",
       metric: "Vehicles Returned to Inventory",
       units: returnReport.totalUnits,
       amount: returnReport.totalCreditReversed,
       remarks: `${returnReport.totalNotes} return note(s) | YBC: ${returnReport.dealerUnits}, Branch: ${returnReport.branchUnits}`,
+      recordCount: returnReport.returns.length,
     },
     {
+      metricKey: "ybc-payments",
       category: "YBC Accounts",
       metric: "Payments Received from YBC (CR)",
       units: 0,
       amount: ybcReport.totalPaymentsReceived,
       remarks: "Cash / Bank / UPI / Finance receipts",
+      recordCount: paymentsCount,
     },
     {
+      metricKey: "ybc-spares",
       category: "YBC Accounts",
       metric: "Spares Billed to YBC (DR)",
       units: 0,
       amount: ybcReport.totalSparesBilled,
       remarks: "Spares debited to sub-dealer accounts",
+      recordCount: sparesCount,
     },
     {
+      metricKey: "ybc-coupons",
       category: "YBC Accounts",
       metric: "Coupons, Offers & Special Offers (CR)",
       units: 0,
       amount: ybcReport.totalCouponsAndOffers,
       remarks: "Promotional credits adjusted to YBC",
+      recordCount: couponsCount,
     },
     {
+      metricKey: "ybc-payouts",
       category: "YBC Accounts",
       metric: "Payouts / Excess Refund Paid to YBC (DR)",
       units: 0,
       amount: ybcReport.totalPayoutsPaid,
       remarks: "Excess settlements paid from Maruthi Motors",
+      recordCount: payoutsCount,
     },
     {
+      metricKey: "closing-stock",
       category: "Closing Stock",
       metric: "Available Showroom Stock + Dealer Folders",
       units: closingAvailableStock + closingWithDealers,
       amount: 0,
       remarks: `Available: ${closingAvailableStock} units | With Dealers: ${closingWithDealers} units`,
+      recordCount: closingAvailableStock + closingWithDealers,
     },
   ];
 

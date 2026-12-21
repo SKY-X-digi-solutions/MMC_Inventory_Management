@@ -9,13 +9,13 @@ interface YbcMasterReportTableProps {
   rows: YbcReportRow[];
   totals: YbcReportTotals;
   onOpenDealer: (subDealerId: string) => void;
+  serialOffset?: number;
 }
 
 const BORDER = "border border-black";
-const GROUP_TH = `${BORDER} py-1.5 px-2 text-center text-[14px] font-bold text-black bg-white`;
+const GROUP_TH = `${BORDER} py-1.5 px-2 text-center text-[14px] font-bold text-black bg-white whitespace-nowrap`;
 const TH = `${BORDER} py-1.5 px-2 text-center text-[12px] font-bold text-black leading-tight whitespace-nowrap`;
 const TD = `${BORDER} py-1.5 px-2 text-right tabular-nums text-[13px] text-black whitespace-nowrap`;
-const SHEET_FONT: React.CSSProperties = { fontFamily: "'Times New Roman', Cambria, serif" };
 
 function q(v: number | null | undefined): string {
   return v === null || v === undefined || v === 0 ? "" : String(v);
@@ -64,6 +64,7 @@ export const YbcMasterReportTable: React.FC<YbcMasterReportTableProps> = ({
   rows,
   totals: t,
   onOpenDealer,
+  serialOffset,
 }) => {
   const totalValues: Record<string, string> = {
     open: String(t.stock.open), pur: String(t.stock.pur), tra: String(t.stock.tra), ret: String(t.stock.ret),
@@ -75,8 +76,8 @@ export const YbcMasterReportTable: React.FC<YbcMasterReportTableProps> = ({
   };
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left bg-white" style={SHEET_FONT}>
+    <div className="reports-table-scroll overflow-x-auto">
+      <table className="w-full border-collapse text-left bg-white font-sans">
         <thead className="sticky top-0 z-10">
           <tr>
             <th colSpan={4} className={GROUP_TH}>BALANCE</th>
@@ -102,12 +103,17 @@ export const YbcMasterReportTable: React.FC<YbcMasterReportTableProps> = ({
               </td>
             </tr>
           ) : (
-            rows.map((r) => {
+            rows.map((r, idx) => {
               const clickable = r.kind === "DEALER" && r.subDealerId;
               const vals = cellValues(r);
               return (
                 <tr key={r.key} className={clickable ? "hover:brightness-95" : ""}>
-                  <td className={`${TD} text-center font-bold`} style={bg("sno")}>{r.sNo}</td>
+                  <td
+                    className={`${BORDER} py-1.5 px-2 text-center tabular-nums text-[13px] text-black whitespace-nowrap font-bold`}
+                    style={bg("sno")}
+                  >
+                    {(serialOffset ?? 0) + idx + 1}
+                  </td>
                   <td className={`${BORDER} py-1.5 px-3 text-center text-[13.5px] font-bold whitespace-nowrap`} style={bg("dealer")}>
                     {clickable ? (
                       <button
@@ -141,7 +147,7 @@ export const YbcMasterReportTable: React.FC<YbcMasterReportTableProps> = ({
         <tfoot>
           <tr className="font-bold">
             <td className={TD} style={bg("sno")} />
-            <td className={`${BORDER} py-1.5 px-3 text-center text-[13.5px] font-bold`}>TOTAL</td>
+            <td className={`${BORDER} py-1.5 px-3 text-center text-[13.5px] font-bold whitespace-nowrap`}>TOTAL</td>
             <td className={`${TD} font-bold text-center`} style={{ ...bg("amount", t.amount), color: ybcAmountText(t.amount) }}>{amountText(t.amount)}</td>
             <td className={`${TD} text-center font-bold`}>TOTAL</td>
             {[...STOCK_COLS, ...REG_COLS, ...TODAY_COLS].map(([col]) => (

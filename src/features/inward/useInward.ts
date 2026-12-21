@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { DEALERSHIP_BRANCHES, getBranchById, getSupplierPlantById } from "@/core/config";
 import { roundInr } from "@/shared/utils/currency";
@@ -57,6 +57,7 @@ export function useInward(
   const [uploadProgress, setUploadProgress] = useState(0);
   const [activeVoucher, setActiveVoucher] = useState<SprintVoucherRecord | null>(null);
   const [generatedBatchVouchers, setGeneratedBatchVouchers] = useState<SprintVoucherRecord[]>([]);
+  const pendingDroppedRef = useRef<{ file: File; parsed: InwardStagingSession } | null>(null);
 
   const loadInwardRecords = useCallback(async () => {
     setIsLoadingRecords(true);
@@ -104,12 +105,8 @@ export function useInward(
       );
       setUploadProgress(95);
 
-      // Accelerate arrow upward on completion, then show "Uploaded Successfully"
-      setUploadStage("completing");
-      setUploadProgress(100);
-      await new Promise((resolve) => setTimeout(resolve, 400));
       setUploadStage("uploaded");
-      await new Promise((resolve) => setTimeout(resolve, 550));
+      setUploadProgress(100);
 
       setSession(parsed);
       setActiveVoucher(null);
@@ -129,6 +126,63 @@ export function useInward(
       setIsProcessing(false);
     }
   };
+
+  const handleDroppedFile = useCallback(
+    async (file: File, report: (percent: number) => void, signal: AbortSignal) => {
+      pendingDroppedRef.current = null;
+      report(10);
+      const buffer = await file.arrayBuffer();
+      if (signal.aborted) throw new DOMException("Upload aborted", "AbortError");
+      report(35);
+
+      const sheet = await InwardService.parseDispatchBuffer(buffer, file.name);
+      if (signal.aborted) throw new DOMException("Upload aborted", "AbortError");
+      const { chassisList, engineList } = InwardService.extractIdentifierKeysFromSheet(sheet);
+      const { chassisSet, engineSet } = await InwardRepo.getExistingIdentifiersForKeys(
+        chassisList,
+        engineList
+      );
+      if (signal.aborted) throw new DOMException("Upload aborted", "AbortError");
+      report(70);
+
+      const parsed = InwardService.parseSheetToSession(
+        sheet,
+        file.name,
+        invoiceNo,
+        invoiceDate,
+        chassisSet,
+        engineSet
+      );
+      if (signal.aborted) throw new DOMException("Upload aborted", "AbortError");
+      pendingDroppedRef.current = { file, parsed };
+      report(100);
+    },
+    [invoiceNo, invoiceDate]
+  );
+
+  const completeDroppedFile = useCallback((file: File) => {
+    const pending = pendingDroppedRef.current;
+    if (!pending || pending.file !== file) return;
+    pendingDroppedRef.current = null;
+    const { parsed } = pending;
+
+    setSession(parsed);
+    setActiveVoucher(null);
+    if (parsed.detectedInvoiceNo) setInvoiceNo(parsed.detectedInvoiceNo);
+    if (parsed.detectedInvoiceDate) setInvoiceDate(parsed.detectedInvoiceDate);
+    setPlantId(parsed.detectedPlantId);
+    setPlantAutoDetected(Boolean(parsed.detectedPartyName || parsed.detectedPartyCode));
+
+    toast.success(
+      `Parsed ${parsed.totalRows} rows from ${file.name} (${parsed.validRows} valid, ${parsed.duplicateRows} duplicates blocked).`
+    );
+  }, []);
+
+  const handleDropError = useCallback((err: unknown) => {
+    pendingDroppedRef.current = null;
+    if (err instanceof DOMException && err.name === "AbortError") return;
+    toast.error(err instanceof Error ? err.message : "Failed to parse dispatch file");
+  }, []);
 
   const handleLoadSample = async () => {
     setIsProcessing(true);
@@ -363,6 +417,9 @@ export function useInward(
       setGeneratedBatchVouchers([]);
     },
     handleFileSelected,
+    handleDroppedFile,
+    completeDroppedFile,
+    handleDropError,
     handleLoadSample,
     commitBulkImport,
     commitSingleInward,

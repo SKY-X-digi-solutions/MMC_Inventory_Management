@@ -4,6 +4,7 @@ import React from "react";
 import { ArrowLeft, Plus } from "lucide-react";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { usePurchaseVoucherFilters } from "../usePurchaseVoucherFilters";
 import { usePurchaseVouchers } from "../usePurchaseVouchers";
 import { OfficialVoucherPrint } from "./OfficialVoucherPrint";
@@ -45,12 +46,13 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
         }
       >
       <div className="dashboard-page-header flex flex-row items-center justify-between gap-2 sm:gap-3 max-[639px]:!items-center md:flex-col md:items-stretch lg:flex-row lg:items-center bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div className="min-w-0 flex-1 md:w-full lg:w-auto">
-          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
-            <span className="sm:hidden">Purchase Vouchers</span>
-            <span className="hidden sm:inline">Purchase Vouchers Dashboard</span>
-          </h1>
-        </div>
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS["purchase-voucher"]}
+          className="flex-1 md:w-full lg:w-auto"
+        >
+          <span className="sm:hidden">Purchase Vouchers</span>
+          <span className="hidden sm:inline">Purchase Vouchers Dashboard</span>
+        </PageHeading>
 
         <div className="flex items-center justify-end gap-2 shrink-0 md:w-full lg:w-auto">
           {isCreating ? (

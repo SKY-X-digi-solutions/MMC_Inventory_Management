@@ -6,6 +6,7 @@ import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
   History,
   Search,
@@ -243,13 +244,14 @@ export const MovementAuditDashboardView: React.FC = () => {
         }
       >
       {/* Top Header Banner */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
-            <span className="sm:hidden">Movement Audit Ledger</span>
-            <span className="hidden sm:inline">Stock Movement Audit Ledger</span>
-          </h1>
-        </div>
+      <div className="heading-bar-hover flex flex-row items-center justify-between gap-2 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS["movement-audit"]}
+          className="flex-1"
+        >
+          <span className="sm:hidden">Movement Audit Ledger</span>
+          <span className="hidden sm:inline">Stock Movement Audit Ledger</span>
+        </PageHeading>
 
         <ExportDropdown onExportCsv={handleExport} />
       </div>

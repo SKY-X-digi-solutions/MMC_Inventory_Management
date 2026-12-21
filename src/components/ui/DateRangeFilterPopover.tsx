@@ -58,6 +58,7 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
   popoverAlign = "right",
 }) => {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const [activePreset, setActivePreset] = useState<DatePresetId>("all");
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -69,14 +70,32 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const updatePlacement = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setOpenUpward(spaceBelow < 320 && rect.top > spaceBelow);
+    };
+    updatePlacement();
     const handleOutside = (e: MouseEvent) => {
       const target = e.target;
       if (!(target instanceof Element)) return;
       if (target.closest('[role="dialog"][aria-label^="Choose "]')) return;
       if (containerRef.current && !containerRef.current.contains(target)) setOpen(false);
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updatePlacement);
+    window.addEventListener("scroll", updatePlacement, true);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updatePlacement);
+      window.removeEventListener("scroll", updatePlacement, true);
+    };
   }, [open]);
 
   const applyPreset = (preset: Exclude<DatePresetId, "custom">) => {
@@ -158,7 +177,9 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
 
       {open && (
         <div
-          className={`ipad-filter-popover absolute ${popoverAlignmentClass} top-full mt-2 z-50 w-[min(320px,calc(100vw-2rem))] sm:w-80 max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150`}
+          className={`ipad-filter-popover absolute ${popoverAlignmentClass} ${
+            openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
+          } z-50 w-[min(320px,calc(100vw-24px))] max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-lg border border-slate-200 p-3 space-y-2.5 animate-in fade-in duration-100`}
         >
           <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
             <div className="flex items-center gap-1.5">

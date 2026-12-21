@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
   VehicleRecord,
   VehicleStatus,
@@ -24,6 +25,11 @@ import {
   X,
   SlidersHorizontal,
   Check,
+  Layers3,
+  CheckCircle2,
+  Clock3,
+  Truck,
+  BadgeCheck,
 } from "lucide-react";
 
 interface StockYardViewProps {
@@ -341,9 +347,12 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
     <div className="space-y-3.5 animate-fadeIn font-sans">
       {/* Top Banner & Fast Actions */}
       <div className="dashboard-page-header flex flex-col min-[1100px]:flex-row items-start min-[1100px]:items-center justify-between gap-2.5 sm:gap-3 bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
-        <div className="min-w-0 w-full min-[1100px]:w-auto">
-          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">Stock Yard &amp; Live Inventory</h1>
-        </div>
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS["stock-yard"]}
+          className="w-full min-[1100px]:w-auto"
+        >
+          Stock Yard &amp; Live Inventory
+        </PageHeading>
 
         <div data-dashboard-actions className="ipad-stock-yard-actions grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full min-[1100px]:w-auto shrink-0">
           <button
@@ -434,21 +443,19 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           }`}
           title="Click to view all stock"
         >
-          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
-            <span className="text-[13px] font-semibold text-slate-600">Total Stock</span>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <span className="text-[13px] font-semibold text-slate-600 leading-snug">Total Stock</span>
             <span
-              aria-hidden={!(statusFilter === "ALL" || statusFilter === "TOTAL")}
-              className={`text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full transition-opacity ${
-                statusFilter === "ALL" || statusFilter === "TOTAL" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                statusFilter === "ALL" || statusFilter === "TOTAL"
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "bg-slate-100 text-slate-500"
               }`}
             >
-              Active
+              <Layers3 className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-1">
-            <div className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{stats.total}</div>
-            <span className="text-xs text-slate-500">Tracked Units</span>
-          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">{stats.total}</div>
         </button>
 
         {/* 2. Available */}
@@ -466,21 +473,19 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           }`}
           title="Click to filter Ready for Sale units"
         >
-          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
-            <span className="text-[13px] font-semibold text-emerald-700">Available</span>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <span className="text-[13px] font-semibold text-emerald-700 leading-snug">Available</span>
             <span
-              aria-hidden={statusFilter !== "AVAILABLE"}
-              className={`text-xs font-medium px-2 py-0.5 bg-emerald-600 text-white rounded-full transition-opacity ${
-                statusFilter === "AVAILABLE" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                statusFilter === "AVAILABLE"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-emerald-50 text-emerald-600"
               }`}
             >
-              Active
+              <CheckCircle2 className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-1">
-            <div className="text-xl sm:text-2xl font-bold text-emerald-600 tabular-nums">{stats.available}</div>
-            <span className="text-xs text-emerald-700/80 font-medium">Ready for Sale</span>
-          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-emerald-600 tabular-nums">{stats.available}</div>
         </button>
 
         {/* 3. Reserved */}
@@ -498,21 +503,19 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           }`}
           title="Click to filter Locked for Booking units"
         >
-          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
-            <span className="text-[13px] font-semibold text-amber-700">Reserved</span>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <span className="text-[13px] font-semibold text-amber-700 leading-snug">Reserved</span>
             <span
-              aria-hidden={statusFilter !== "RESERVED"}
-              className={`text-xs font-medium px-2 py-0.5 bg-amber-600 text-white rounded-full transition-opacity ${
-                statusFilter === "RESERVED" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                statusFilter === "RESERVED"
+                  ? "bg-amber-600 text-white shadow-xs"
+                  : "bg-amber-50 text-amber-600"
               }`}
             >
-              Active
+              <Clock3 className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-1">
-            <div className="text-xl sm:text-2xl font-bold text-amber-600 tabular-nums">{stats.reserved}</div>
-            <span className="text-xs text-amber-700/80 font-medium">Locked for Booking</span>
-          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-amber-600 tabular-nums">{stats.reserved}</div>
         </button>
 
         {/* 4. In Transit */}
@@ -530,21 +533,19 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           }`}
           title="Click to filter Inter-branch / Sub-dealer units"
         >
-          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
-            <span className="text-[13px] font-semibold text-blue-700">In Transit</span>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <span className="text-[13px] font-semibold text-blue-700 leading-snug">In Transit</span>
             <span
-              aria-hidden={statusFilter !== "IN_TRANSIT"}
-              className={`text-xs font-medium px-2 py-0.5 bg-blue-600 text-white rounded-full transition-opacity ${
-                statusFilter === "IN_TRANSIT" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                statusFilter === "IN_TRANSIT"
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "bg-blue-50 text-blue-600"
               }`}
             >
-              Active
+              <Truck className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-1">
-            <div className="text-xl sm:text-2xl font-bold text-blue-600 tabular-nums">{stats.inTransit}</div>
-            <span className="text-xs text-blue-700/80 font-medium">Inter-branch / Sub-dealer</span>
-          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-blue-600 tabular-nums">{stats.inTransit}</div>
         </button>
 
         {/* 5. Sold / Delivered */}
@@ -562,29 +563,27 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
           }`}
           title="Click to filter Invoiced Handover units"
         >
-          <div className="flex items-center justify-between gap-1 w-full min-h-[24px]">
-            <span className="text-[13px] font-semibold text-slate-600">Sold / Delivered</span>
+          <div className="flex items-start justify-between gap-2 w-full">
+            <span className="text-[13px] font-semibold text-slate-600 leading-snug">Sold / Delivered</span>
             <span
-              aria-hidden={statusFilter !== "SOLD"}
-              className={`text-xs font-medium px-2 py-0.5 bg-slate-600 text-white rounded-full transition-opacity ${
-                statusFilter === "SOLD" ? "opacity-100" : "opacity-0"
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                statusFilter === "SOLD"
+                  ? "bg-slate-700 text-white shadow-xs"
+                  : "bg-slate-100 text-slate-500"
               }`}
             >
-              Active
+              <BadgeCheck className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-1">
-            <div className="text-xl sm:text-2xl font-bold text-slate-700 tabular-nums">{stats.sold}</div>
-            <span className="text-xs text-slate-500">Invoiced Handover</span>
-          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-slate-700 tabular-nums">{stats.sold}</div>
         </button>
       </div>
 
       {/* SINGLE LINE CONTROL BAR: EXACT MMC DESIGN */}
       <div className="space-y-2">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-3 bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
+        <div className="flex flex-col lg:flex-row items-center gap-3 bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs">
           {/* Search Box */}
-          <div className="relative flex-1 w-full">
+          <div className="relative flex-1 w-full min-w-0">
             <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
               <Search className="h-4 w-4" />
             </div>

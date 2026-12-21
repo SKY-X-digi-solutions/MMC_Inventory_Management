@@ -1,0 +1,241 @@
+/*
+ * Scoped iPad portrait & landscape layout fixes for Inventory Reports ONLY.
+ * Desktop (non-coarse pointer) and mobile (<700px) layouts are intentionally untouched.
+ */
+@media screen and (min-width: 700px) and (max-width: 1366px) and (min-height: 650px) and (any-pointer: coarse) {
+  /* 1. Navigation Tabs: 3×2 equal grid when space is limited, single 6-col row when wide */
+  .reports-ipad-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    overflow: visible !important;
+    padding-bottom: 0 !important;
+  }
+
+  .reports-ipad-tabs .curved-bar-item {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 10px !important;
+    gap: 6px !important;
+    font-size: 12.5px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    flex-shrink: 1 !important;
+  }
+
+  .reports-ipad-tabs .curved-bar-item svg {
+    width: 14px !important;
+    height: 14px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Compact fit on iPad Mini / Air portrait so all 6 labels stay single-line */
+  @media (max-width: 860px) {
+    .reports-ipad-tabs .curved-bar-item {
+      padding: 0 6px !important;
+      gap: 4px !important;
+      font-size: 11.5px !important;
+    }
+
+    .reports-ipad-tabs .curved-bar-item svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+  }
+
+  /* Single row on wide iPad Pro landscape (1280px–1366px) */
+  @media (min-width: 1280px) {
+    .reports-ipad-tabs {
+      grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    }
+
+    .reports-ipad-tabs .curved-bar-item {
+      padding: 0 8px !important;
+      gap: 5px !important;
+      font-size: 12px !important;
+    }
+  }
+
+  /* 2. Filter Section: Date + Branch on row 1, full-width Search on row 2 for portrait/narrow iPad */
+  .reports-ipad-filters {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  .reports-ipad-filter-controls {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    flex: 0 0 auto !important;
+  }
+
+  .reports-ipad-date-wrap,
+  .reports-ipad-date-wrap > div,
+  .reports-ipad-date-wrap > div > button,
+  .reports-ipad-branch-wrap {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .reports-ipad-search-wrap {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+  }
+
+  .reports-ipad-date-wrap button,
+  .reports-ipad-branch-wrap button,
+  .reports-ipad-search-wrap input {
+    height: 42px !important;
+    min-height: 42px !important;
+    font-size: 13.5px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Landscape iPads (1024px–1366px): keep all 3 filter controls cleanly aligned in 1 row */
+  @media (min-width: 1024px) {
+    .reports-ipad-filters {
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 10px !important;
+    }
+
+    .reports-ipad-filter-controls {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 10px !important;
+      width: auto !important;
+      flex: 0 0 auto !important;
+    }
+
+    .reports-ipad-date-wrap,
+    .reports-ipad-date-wrap > div,
+    .reports-ipad-date-wrap > div > button {
+      width: auto !important;
+      flex-shrink: 0 !important;
+    }
+
+    .reports-ipad-branch-wrap {
+      width: 196px !important;
+      flex-shrink: 0 !important;
+    }
+
+    .reports-ipad-search-wrap {
+      flex: 1 1 0% !important;
+      min-width: 220px !important;
+      width: auto !important;
+    }
+  }
+
+  /* 3. KPI Cards: crisp 2×2 equal grid across all iPad orientations */
+  .reports-ipad-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .reports-ipad-kpi-grid > * {
+    height: 100% !important;
+    min-height: 104px !important;
+    padding: 14px 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  .reports-ipad-kpi-grid .reports-ipad-kpi-label {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+  }
+
+  .reports-ipad-kpi-grid .reports-ipad-kpi-value {
+    font-size: 20px !important;
+    line-height: 1.25 !important;
+    margin-top: 6px !important;
+  }
+
+  .reports-ipad-kpi-grid .reports-ipad-kpi-icon {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .reports-ipad-kpi-grid .reports-ipad-kpi-icon svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  /* 4. Tables: single-line inline rows, nowrap headers/cells, internal horizontal scroll only */
+  .reports-ipad-table-wrap {
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-x: contain !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll table {
+    width: max-content !important;
+    min-width: 100% !important;
+    table-layout: auto !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll th,
+  .reports-ipad-table-wrap .reports-table-scroll td {
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+    text-overflow: clip !important;
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+    padding: 10px 14px !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll thead th {
+    font-size: 12.5px !important;
+    padding: 11px 14px !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll td .reports-inline-meta {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll td .reports-inline-sep {
+    display: inline !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll .reports-num-cell {
+    text-align: center !important;
+  }
+
+  .reports-ipad-table-wrap .reports-table-scroll th.reports-gap-col,
+  .reports-ipad-table-wrap .reports-table-scroll td.reports-gap-col {
+    width: 8px !important;
+    min-width: 8px !important;
+    padding: 0 !important;
+  }
+}

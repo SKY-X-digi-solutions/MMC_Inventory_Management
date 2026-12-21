@@ -9,9 +9,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
+  FILTER_TAB_BUTTON,
+  FILTER_TAB_GROUP,
   HEADER_ACTION_BUTTONS,
   HEADER_ACTION_GROUP,
+  SEARCH_BAR_INPUT,
+  SEARCH_BAR_WRAPPER,
 } from "@/shared/ui/buttonStyles";
 import { formatInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
@@ -107,13 +112,15 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
             : "space-y-4"
         }
       >
-      <div className="dashboard-page-header bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="min-w-0 w-full xl:w-auto">
-          <h1 className="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate">
-            <span className="sm:hidden">Yamaha Model Masters</span>
-            <span className="hidden sm:inline">Yamaha Model &amp; Color Masters</span>
-          </h1>
-        </div>
+      <div className="dashboard-page-header mobile-single-row-header bg-white px-3 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2 sm:gap-3">
+        <PageHeading
+          icon={DASHBOARD_PAGE_ICONS["model-masters"]}
+          className="w-full xl:w-auto"
+          headingClassName="text-[13.5px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate"
+        >
+          <span className="sm:hidden">Model Masters</span>
+          <span className="hidden sm:inline">Yamaha Model &amp; Color Masters</span>
+        </PageHeading>
 
         <div data-dashboard-actions className={HEADER_ACTION_GROUP}>
           <button
@@ -124,7 +131,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
             className={HEADER_ACTION_BUTTONS.secondary}
           >
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Seed Defaults</span>
+            <span className="sm:hidden">Seed</span>
             <span className="hidden sm:inline">Seed Yamaha Defaults</span>
           </button>
           <button
@@ -137,7 +144,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
             className={HEADER_ACTION_BUTTONS.primary}
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span className="sm:hidden">Add Model</span>
+            <span className="sm:hidden">Add</span>
             <span className="hidden sm:inline">Add New Model</span>
           </button>
         </div>
@@ -149,32 +156,34 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex flex-nowrap w-full sm:w-auto gap-0.5 sm:gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 [&>button]:flex-1 sm:[&>button]:flex-initial [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:min-w-0">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`px-1.5 sm:px-3 py-1.5 rounded-lg text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors ${
-                category === cat
-                  ? "bg-white text-blue-700 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+      <div className="bg-white p-2.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+        <div className={FILTER_TAB_GROUP}>
+          {CATEGORIES.map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                aria-pressed={active}
+                className={`${FILTER_TAB_BUTTON.base} ${
+                  active ? FILTER_TAB_BUTTON.active : FILTER_TAB_BUTTON.inactive
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="relative w-full sm:w-64">
+        <div className={SEARCH_BAR_WRAPPER}>
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search model, code, color..."
-            className="w-full h-10 pl-9 pr-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
+            className={SEARCH_BAR_INPUT}
           />
         </div>
       </div>
@@ -198,10 +207,10 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
               <div
                 key={m.modelId}
                 onClick={() => setSelectedModelId(isSelected ? null : m.modelId)}
-                className={`bg-white p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between h-full ${
+                className={`model-master-card bg-white p-5 rounded-2xl border cursor-pointer flex flex-col justify-between h-full ${
                   isSelected
                     ? "border-blue-500 ring-2 ring-blue-500/15 shadow-sm"
-                    : "border-slate-200 hover:border-blue-300 shadow-xs hover:shadow-md"
+                    : "border-slate-200 shadow-xs"
                 }`}
               >
                 <div className="flex flex-col flex-1 gap-3.5">
@@ -248,7 +257,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 content-start flex-1">
-                    {m.colors.map((c) => {
+                    {m.colors.map((c, idx) => {
                       const colorLabel =
                         c.colorName === c.colorName.toUpperCase()
                           ? c.colorName
@@ -257,7 +266,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                           : c.colorName;
                       return (
                         <span
-                          key={c.colorCode}
+                          key={`${c.colorId || c.colorCode}-${c.colorName}-${idx}`}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700"
                         >
                           <span

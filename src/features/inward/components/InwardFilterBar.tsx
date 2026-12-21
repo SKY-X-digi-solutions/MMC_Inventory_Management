@@ -4,6 +4,7 @@ import React from "react";
 import { Bike, Factory, RotateCcw, Search, X } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
+import { FILTER_TAB_BUTTON, FILTER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 
 export type InwardModeFilter = "ALL" | "BULK_DISPATCH" | "SINGLE_ENTRY";
 export type InwardDateFilter = "ALL" | "TODAY" | "WEEK" | "MONTH" | "CUSTOM";
@@ -129,42 +130,43 @@ export const InwardFilterBar: React.FC<InwardFilterBarProps> = ({
 
       {/* Row 2: Quick Mode Filter Chips & Reset */}
       <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
-          <span className="col-span-3 sm:col-span-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider sm:mr-0.5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-0.5">
             Quick Filter:
           </span>
-          {(
-            [
-              { id: "ALL", label: "All Inwards", shortLabel: "All", count: counts.total },
-              { id: "BULK_DISPATCH", label: "Bulk Inward", shortLabel: "Bulk", count: counts.bulk },
-              { id: "SINGLE_ENTRY", label: "Single-Unit Entry", shortLabel: "Single-Unit", count: counts.single },
-            ] as const
-          ).map((chip) => {
-            const active = modeFilter === chip.id;
-            return (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => onModeChange(chip.id)}
-              aria-label={chip.label}
-              className={`inline-flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs border cursor-pointer transition-colors whitespace-nowrap ${
-                active
-                  ? "bg-blue-600 text-white border-transparent font-semibold shadow-2xs"
-                  : "bg-slate-100 hover:bg-slate-200/80 text-slate-600 font-medium border-slate-200/70"
-              }`}
-            >
-                <span className="sm:hidden">{chip.shortLabel}</span>
-                <span className="hidden sm:inline">{chip.label}</span>
-                <span
-                  className={`tabular-nums text-[10px] px-1.5 py-0.2 rounded-full ${
-                    active ? "bg-white/20 text-white" : "bg-white text-slate-700 border border-slate-200"
+          <div className={FILTER_TAB_GROUP}>
+            {(
+              [
+                { id: "ALL", label: "All Inwards", shortLabel: "All", count: counts.total },
+                { id: "BULK_DISPATCH", label: "Bulk Inward", shortLabel: "Bulk", count: counts.bulk },
+                { id: "SINGLE_ENTRY", label: "Single-Unit Entry", shortLabel: "Single-Unit", count: counts.single },
+              ] as const
+            ).map((chip) => {
+              const active = modeFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => onModeChange(chip.id)}
+                  aria-label={chip.label}
+                  aria-pressed={active}
+                  className={`${FILTER_TAB_BUTTON.base} ${
+                    active ? FILTER_TAB_BUTTON.active : FILTER_TAB_BUTTON.inactive
                   }`}
                 >
-                  {chip.count}
-                </span>
-              </button>
-            );
-          })}
+                  <span className="sm:hidden">{chip.shortLabel}</span>
+                  <span className="hidden sm:inline">{chip.label}</span>
+                  <span
+                    className={`tabular-nums text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-full leading-none ${
+                      active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {chip.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <button
