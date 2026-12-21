@@ -1,0 +1,177 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
+import {
+  buildAllDealerStatements,
+  buildYbcMasterReport,
+  computeYbcReportTotals,
+  defaultYbcReportPeriod,
+  useAccounts,
+} from "@/features/accounts";
+import {
+  PurchaseVouchersRepo,
+  SprintVoucherRecord,
+} from "@/features/purchase-vouchers";
+import { SprintTransferRecord, TransfersRepo } from "@/features/transfers";
+import { VehicleRecord } from "@/types/inventory";
+import { DatePreset, ReportFilterState, ReportTabId } from "./reports.schema";
+import {
+  computeDailyEodReport,
+  computePurchaseGstReport,
+  computeReturnsReport,
+  computeStockAgingReport,
+  computeTransfersReport,
+  computeYbcAccountsReport,
+  resolveDateRange,
+} from "./reports.service";
+
+export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
+  const {
+    returns,
+    ledgerEntries,
+    subDealers,
+    transfers: liveTransfers,
+    summaries: dealerSummaries,
+    isLoading: accountsLoading,
+    dbError: accountsError,
+  } = useAccounts(vehicles);
+
+  const [vouchers, setVouchers] = useState<SprintVoucherRecord[]>([]);
+  const [transfers, setTransfers] = useState<SprintTransferRecord[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [dbError, setDbError] = useState<string | null>(null);
+
+  const [activeReport, setActiveReport] = useState<ReportTabId>("stock-aging");
+  const [datePreset, setDatePreset] = useState<DatePreset>("ALL");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+  const [branchId, setBranchId] = useState(initialBranch || "ALL");
+  const [searchTerm, setSearchTerm] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setIsLoadingData(true);
+    Promise.all([
+      PurchaseVouchersRepo.listVouchers("ALL"),
+      TransfersRepo.listTransfers("ALL"),
+    ])
+      .then(([vList, tList]) => {
+        if (!active) return;
+        setVouchers(vList);
+        setTransfers(tList);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setDbError(err instanceof Error ? err.message : "Failed to load report data.");
+      })
+      .finally(() => {
+        if (active) setIsLoadingData(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filter: ReportFilterState = useMemo(() => {
+    const { startDate, endDate } = resolveDateRange(datePreset, customStart, customEnd);
+    return { datePreset, startDate, endDate, branchId, searchTerm };
+  }, [datePreset, customStart, customEnd, branchId, searchTerm]);
+
+  const stockRows = useMemo(
+    () => computeStockAgingReport(vehicles, filter),
+    [vehicles, filter]
+  );
+  const purchaseReport = useMemo(
+    () => computePurchaseGstReport(vouchers, filter),
+    [vouchers, filter]
+  );
+  const transferReport = useMemo(
+    () => computeTransfersReport(transfers, filter),
+    [transfers, filter]
+  );
+  const returnReport = useMemo(
+    () => computeReturnsReport(returns, filter),
+    [returns, filter]
+  );
+  const ybcReport = useMemo(
+    () => computeYbcAccountsReport(dealerSummaries, ledgerEntries, filter),
+    [dealerSummaries, ledgerEntries, filter]
+  );
+
+  /** Client-format "MARUTHI MOTORS YBC ACCOUNT" REPORT for the selected period. */
+  const ybcMaster = useMemo(() => {
+    const q = filter.searchTerm.trim().toLowerCase();
+    const dealers = subDealers.filter(
+      (d) => filter.branchId === "ALL" || d.parentBranchId === filter.branchId
+    );
+    const report = buildYbcMasterReport({
+      dealers,
+      entries: ledgerEntries,
+      vehicles,
+      transfers: liveTransfers,
+      returns,
+      period: {
+        fromDate: filter.startDate || "1900-01-01",
+        asOfDate: filter.endDate || defaultYbcReportPeriod().asOfDate,
+      },
+    });
+    if (!q) return report;
+    const rows = report.rows.filter(
+      (r) => r.name.toLowerCase().includes(q) || r.loc.toLowerCase().includes(q)
+    );
+    return { ...report, rows, totals: computeYbcReportTotals(rows) };
+  }, [subDealers, ledgerEntries, vehicles, liveTransfers, returns, filter]);
+
+  const buildYbcStatements = useCallback(() => {
+    const ids = new Set(ybcMaster.rows.map((r) => r.subDealerId).filter(Boolean));
+    return buildAllDealerStatements({
+      dealers: subDealers.filter((d) => ids.has(d.subDealerId)),
+      entries: ledgerEntries,
+      transfers: liveTransfers,
+      returns,
+      asOfDate: ybcMaster.period.asOfDate,
+    });
+  }, [ybcMaster, subDealers, ledgerEntries, liveTransfers, returns]);
+  const eodReport = useMemo(
+    () =>
+      computeDailyEodReport({
+        vehicles,
+        purchaseReport,
+        transferReport,
+        returnReport,
+        ybcReport,
+        filter,
+      }),
+    [vehicles, purchaseReport, transferReport, returnReport, ybcReport, filter]
+  );
+
+  return {
+    activeReport,
+    setActiveReport,
+    datePreset,
+    setDatePreset,
+    customStart,
+    setCustomStart,
+    customEnd,
+    setCustomEnd,
+    branchId,
+    setBranchId,
+    searchTerm,
+    setSearchTerm,
+    filter,
+    stockRows,
+    purchaseReport,
+    transferReport,
+    returnReport,
+    ybcReport,
+    ybcMaster,
+    buildYbcStatements,
+    eodReport,
+    databaseId: FIREBASE_DATABASE_ID,
+    isLoading: isLoadingData || accountsLoading,
+    dbError: dbError || accountsError,
+  };
+}
+

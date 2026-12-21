@@ -29,7 +29,8 @@ import { PurchaseVouchersWorkspace } from "@/features/purchase-vouchers";
 import { ModelMastersWorkspace, PricingOnRoadWorkspace } from "@/features/pricing-models";
 import { YbcRegistryWorkspace } from "@/features/ybc-registry";
 import { TransfersWorkspace } from "@/features/transfers";
-import { YbcAccountsLedgerDashboardView } from "@/components/inventory/YbcAccountsLedgerDashboardView";
+import { ReturnsDashboardWorkspace, YbcLedgerWorkspace } from "@/features/accounts";
+import { ReportsWorkspace } from "@/features/reports";
 import { MovementAuditDashboardView } from "@/components/inventory/MovementAuditDashboardView";
 
 import toast from "react-hot-toast";
@@ -265,12 +266,16 @@ export default function InventoryDashboardPage() {
               ? "Purchase Vouchers"
               : activeTab === "transfers"
               ? "Stock Transfers"
+              : activeTab === "vehicle-returns"
+              ? "Vehicle Returns"
               : activeTab === "ybc-ledger"
               ? "YBC & Sub-Dealers"
               : activeTab === "pricing-master"
               ? "Pricing & On-Road"
               : activeTab === "model-masters"
               ? "Model Masters"
+              : activeTab === "reports"
+              ? "Inventory Reports"
               : "Movement Audit Log"
           }
           activeSubPath={getKpiSubPath()}
@@ -348,6 +353,10 @@ export default function InventoryDashboardPage() {
               />
             )}
 
+            {activeTab === "vehicle-returns" && (
+              <ReturnsDashboardWorkspace vehicles={vehicles} onRefresh={refreshData} />
+            )}
+
             {activeTab === "ybc-ledger" && (
               <div className="space-y-4">
                 <div className={HEADER_TAB_GROUP}>
@@ -380,7 +389,7 @@ export default function InventoryDashboardPage() {
                 {ybcSubView === "registry" ? (
                   <YbcRegistryWorkspace selectedBranch={selectedBranch} />
                 ) : (
-                  <YbcAccountsLedgerDashboardView onRefresh={refreshData} />
+                  <YbcLedgerWorkspace vehicles={vehicles} onRefresh={refreshData} />
                 )}
               </div>
             )}
@@ -393,6 +402,10 @@ export default function InventoryDashboardPage() {
                 initialModelId={selectedModelIdForDetails}
                 onClearInitialModel={() => setSelectedModelIdForDetails(null)}
               />
+            )}
+
+            {activeTab === "reports" && (
+              <ReportsWorkspace vehicles={vehicles} selectedBranch={selectedBranch} />
             )}
 
             {activeTab === "movement-audit" && (

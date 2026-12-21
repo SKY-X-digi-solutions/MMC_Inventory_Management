@@ -3,6 +3,7 @@ export type VehicleStatus =
   | "RESERVED"
   | "TRANSFER_PENDING"
   | "IN_TRANSIT"
+  | "WITH_DEALER"
   | "SOLD"
   | "DELIVERED"
   | "RETURNED"
@@ -43,9 +44,12 @@ export interface VehicleRecord {
   modelId: string;
   modelName: string;
   modelCode: string;
+  specCode?: string;
   colorId: string;
   colorName: string;
   colorCode?: string;
+  currentHolderType?: "BRANCH" | "SUB_DEALER" | "OTHER_DEALER";
+  currentSubDealerId?: string | null;
   purchaseId: string;
   supplierInvoiceNo?: string;
   supplierId?: string;
@@ -73,6 +77,13 @@ export interface VehicleRecord {
   salesInvoiceId?: string;
   transferId?: string;
   remarks?: string;
+  /** Inward / purchase invoice date (YYYY-MM-DD) used for YBC REPORT "PUR" counts. */
+  inwardDate?: string;
+  /** Retail sale date (YYYY-MM-DD) recorded when a unit is marked sold. */
+  soldAt?: string;
+  /** RTO registration tracking for sold units (YBC REPORT "REGISTRATION" block). */
+  registrationStatus?: "PENDING" | "DONE";
+  registrationDoneAt?: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -243,10 +243,14 @@ export function buildDispatchBatchOps(params: {
       closingWithDealer: 0,
     };
     const qty = transfer.totalQuantity;
+    const debitAmount = roundInr(transfer.wholesaleTotalAmount || 0);
+    const nextBalance = roundInr((subDealer.currentBalance || 0) + debitAmount);
+
     ops.push({
       collectionName: COLLECTIONS.SUB_DEALERS,
       id: safeTransferDocId(subDealer.subDealerId),
       data: {
+        currentBalance: nextBalance,
         stockFolderSummary: {
           ...prev,
           transferredIn: prev.transferredIn + qty,
@@ -255,6 +259,45 @@ export function buildDispatchBatchOps(params: {
         updatedAt: now,
       },
     });
+
+    if (debitAmount > 0) {
+      // One ledger line per chassis (client YBC ledger format: "MODEL - CHASSIS | MODEL CODE | BILL NO").
+      const entryDate = transfer.dispatchDate || (transfer.dispatchedAt || now).slice(0, 10);
+      transfer.items.forEach((item, idx) => {
+        const rate = roundInr(item.wholesaleRate || 0);
+        if (rate <= 0) return;
+        const ledgerId = `YBCLED-TR-${safeTransferDocId(transfer.transferId)}-${idx + 1}`;
+        ops.push({
+          collectionName: COLLECTIONS.YBC_LEDGER,
+          id: ledgerId,
+          data: {
+            id: ledgerId,
+            entryId: ledgerId,
+            scopeId: transfer.fromBranchId,
+            voucherNo: transfer.challanNumber,
+            subDealerId: subDealer.subDealerId,
+            subDealerCode: subDealer.dealerCode,
+            subDealerName: subDealer.dealerName,
+            entryDate,
+            txType: "VEHICLE_DISPATCH",
+            description: `${item.modelName} - ${item.chassisNumber}`,
+            referenceNo: transfer.challanNumber,
+            debit: rate,
+            credit: 0,
+            quantity: 1,
+            vehicleId: item.vehicleId,
+            chassisNumber: item.chassisNumber,
+            modelCode: item.modelCode,
+            modelName: item.modelName,
+            remarks: transfer.remarks || undefined,
+            createdBy: transfer.dispatchedBy,
+            createdAt: now,
+            updatedAt: now,
+            isActive: true,
+          },
+        });
+      });
+    }
   }
 
   return ops;

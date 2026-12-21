@@ -110,8 +110,28 @@ src/
 │   │   │   ├── TransfersWorkspace.tsx   # Transfer KPIs, filter tabs, Confirm Receipt action & Challan modal
 │   │   │   └── BulkTransferForm.tsx     # Day 9 Multi-Chassis batch selector, VIN paste matcher & destination dispatch
 │   │   └── index.ts
-│   ├── accounts/                        # [Sprint 3 - Planned] Vehicle Returns, YBC Ledger & Manual Sale Dealer Folders
-│   ├── reports/                         # [Sprint 4 - Planned] Inventory Reports Page & Confirmed Exports
+│   ├── accounts/                        # [Sprint 3] Vehicle Returns Register & Live YBC Accounts Ledger
+│   │   ├── accounts.schema.ts           # VehicleReturnRecord, YbcLedgerEntryRecord & DealerAccountSummary schemas
+│   │   ├── accounts.service.ts          # Balance/excess math, sequential Return Notes & atomic batch builders
+│   │   ├── accounts.repo.ts             # Live Firestore (`tests` DB) returns, ledger posting & manual dealer sale
+│   │   ├── accounts.export.ts           # Direct PDF & Excel exports (Returns Register, YBC Summary & Dealer Statement)
+│   │   ├── useAccounts.ts               # Live hook syncing subDealers, ybcLedger, vehicleReturns & vehicles
+│   │   ├── components/
+│   │   │   ├── ReturnsDashboardWorkspace.tsx
+│   │   │   ├── RecordReturnModal.tsx
+│   │   │   ├── YbcLedgerWorkspace.tsx
+│   │   │   ├── DealerAccountDetailView.tsx
+│   │   │   └── LedgerEntryModal.tsx
+│   │   └── index.ts
+│   ├── reports/                         # [Sprint 4] Inventory Reports Hub (6 Management Reports + Direct PDF & Excel)
+│   │   ├── reports.schema.ts            # Report tab, date filter, aging, GST, YBC & EOD schemas
+│   │   ├── reports.service.ts           # Pure report aggregators (Stock Aging, GST, Transfers, Returns, YBC & EOD)
+│   │   ├── reports.export.ts            # Direct programmatic PDF/Excel exports + 6-Sheet Master Workbook
+│   │   ├── useReports.ts                # Live Firestore (`tests` DB) hydration across all inventory modules
+│   │   ├── components/
+│   │   │   ├── ReportsWorkspace.tsx
+│   │   │   └── ReportPreviewTables.tsx
+│   │   └── index.ts
 │   └── audit-log/                       # [Sprint 5 - Planned] Timeline Movement Audit Log
 │
 └── [Legacy Modules — Frozen During Sprint Migration]

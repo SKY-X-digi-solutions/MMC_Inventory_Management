@@ -8,7 +8,7 @@ export interface ExcelSheetDefinition {
   rows: ExcelCellValue[][];
 }
 
-function sanitizeExcelCell(value: ExcelCellValue): string | number | boolean {
+export function sanitizeExcelCell(value: ExcelCellValue): string | number | boolean {
   if (value === null || value === undefined) return "";
   if (typeof value === "number" || typeof value === "boolean") return value;
   const text = String(value);

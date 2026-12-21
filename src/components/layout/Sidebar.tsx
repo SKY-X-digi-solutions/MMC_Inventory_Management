@@ -7,9 +7,11 @@ import {
   UploadCloud,
   FileSpreadsheet,
   ArrowRightLeft,
+  RotateCcw,
   Landmark,
   IndianRupee,
   Bike,
+  BarChart3,
   History,
   PanelLeftClose,
   PanelLeftOpen,
@@ -22,9 +24,11 @@ export type ActiveTab =
   | "inward-upload"
   | "purchase-voucher"
   | "transfers"
+  | "vehicle-returns"
   | "ybc-ledger"
   | "pricing-master"
   | "model-masters"
+  | "reports"
   | "movement-audit";
 
 interface SidebarProps {
@@ -171,6 +175,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       countBadge: inTransitCount > 0 ? inTransitCount : undefined,
     },
     {
+      id: "vehicle-returns",
+      label: "Vehicle Returns",
+      icon: RotateCcw,
+      badge: null,
+    },
+    {
       id: "ybc-ledger",
       label: "YBC & Sub-Dealers",
       icon: Landmark,
@@ -189,6 +199,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: "Model Masters",
       icon: Bike,
       badge: null,
+    },
+    {
+      id: "reports",
+      label: "Inventory Reports",
+      icon: BarChart3,
+      badge: "PDF / XLSX",
+      badgeTone: "blue",
     },
     {
       id: "movement-audit",
