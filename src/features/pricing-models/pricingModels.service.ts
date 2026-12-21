@@ -1,11 +1,191 @@
 import { roundInr } from "@/shared/utils/currency";
 import { exportSingleSheetExcel } from "@/shared/utils/excelExport";
 import { exportTablePdf, formatPdfInr } from "@/shared/utils/pdfExport";
+import { BranchVehicleDoc } from "@/features/branch-stock/branchStock.schema";
+import { VehicleRecord } from "@/types/inventory";
 import {
   ComputedPricingBreakdown,
+  ModelCategory,
+  PricingColorVariant,
   PricingModelInput,
   PricingModelRecord,
 } from "./pricingModels.schema";
+
+export function inferModelCategoryFromName(modelName?: string): ModelCategory {
+  const upper = (modelName || "").toUpperCase();
+  if (
+    upper.includes("FASCINO") ||
+    upper.includes("RAY") ||
+    upper.includes("CYGNUS") ||
+    upper.includes("AEROX") ||
+    upper.includes("SCOOTER")
+  ) {
+    return "SCOOTER";
+  }
+  if (upper.includes("R15") || upper.includes("R3") || upper.includes("R1") || upper.includes("RACING")) {
+    return "RACING";
+  }
+  if (upper.includes("FZ")) {
+    return "FZ SERIES";
+  }
+  return "SPORTS";
+}
+
+export function inferColorHex(colorName?: string, colorCode?: string): string {
+  const text = `${colorName || ""} ${colorCode || ""}`.toUpperCase();
+  if (text.includes("CYAN") || text.includes("TEAL") || text.includes("CYB")) return "#0891B2";
+  if (text.includes("BLUE") || text.includes("DRMK") || text.includes("DPBMY") || text.includes("RBL") || text.includes("AMB")) {
+    return "#2563EB";
+  }
+  if (text.includes("VERMILION") || text.includes("RED") || text.includes("MRD") || text.includes("IFV") || text.includes("MJR")) {
+    return "#DC2626";
+  }
+  if (text.includes("GREEN") || text.includes("CYBG")) return "#10B981";
+  if (text.includes("MAGENTA") || text.includes("VMG")) return "#C026D3";
+  if (text.includes("COPPER") || text.includes("GOLD") || text.includes("MCP")) return "#B45309";
+  if (text.includes("WHITE") || text.includes("WMC") || text.includes("BWC")) return "#CBD5E1";
+  if (text.includes("SILVER") || text.includes("SLS")) return "#9CA3AF";
+  if (text.includes("GREY") || text.includes("GRAY") || text.includes("TITAN") || text.includes("MDNM") || text.includes("MGY")) {
+    return "#4B5563";
+  }
+  return "#111827";
+}
+
+function collectStockColors(list: (VehicleRecord | BranchVehicleDoc)[]): PricingColorVariant[] {
+  const colorMap = new Map<string, PricingColorVariant>();
+  list.forEach((v) => {
+    const rawCode = (v.colorCode || "").trim().toUpperCase();
+    const rawName = (v.colorName || "").trim();
+    const colorCode = rawCode || rawName.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || "STD";
+    const colorName = rawName || rawCode || "Standard";
+    const dedupeKey = `${colorCode}__${colorName.toUpperCase()}`;
+    if (!colorMap.has(dedupeKey)) {
+      colorMap.set(dedupeKey, {
+        colorId: colorCode,
+        colorCode,
+        colorName,
+        hexCode: inferColorHex(colorName, colorCode),
+      });
+    }
+  });
+  return Array.from(colorMap.values());
+}
+
+function groupVehiclesByModelSpec(
+  vehicles: (VehicleRecord | BranchVehicleDoc)[]
+): Map<string, (VehicleRecord | BranchVehicleDoc)[]> {
+  const vehiclesByKey = new Map<string, (VehicleRecord | BranchVehicleDoc)[]>();
+  vehicles.forEach((v) => {
+    const code = (v.modelCode || v.modelName || "MOD").toUpperCase().trim();
+    const spec = ((v as BranchVehicleDoc).specCode || "STD").toUpperCase().trim();
+    const key = `${code}_${spec}`;
+    const bucket = vehiclesByKey.get(key) || [];
+    bucket.push(v);
+    vehiclesByKey.set(key, bucket);
+  });
+  return vehiclesByKey;
+}
+
+function findExtraStockColors(
+  existing: PricingModelRecord,
+  matchingVehicles: (VehicleRecord | BranchVehicleDoc)[]
+): PricingColorVariant[] {
+  const existingColorKeys = new Set(
+    existing.colors.map((c) => c.colorName.trim().toUpperCase())
+  );
+  const existingColorCodes = new Set(
+    existing.colors.map((c) => c.colorCode.trim().toUpperCase())
+  );
+  const stockColors = collectStockColors(matchingVehicles);
+  return stockColors.filter(
+    (sc) =>
+      !existingColorKeys.has(sc.colorName.trim().toUpperCase()) &&
+      !existingColorCodes.has(sc.colorCode.trim().toUpperCase())
+  );
+}
+
+function buildPendingRecordFromVehicles(
+  key: string,
+  groupVehicles: (VehicleRecord | BranchVehicleDoc)[],
+  createdBy: string
+): PricingModelRecord {
+  const first = groupVehicles[0];
+  const code = (first.modelCode || first.modelName || "MOD").toUpperCase().trim();
+  const spec = ((first as BranchVehicleDoc).specCode || "STD").toUpperCase().trim();
+  const rawAny = first as unknown as Record<string, unknown>;
+  const oemCost =
+    Number(first.purchaseRate ?? rawAny.basicRate ?? rawAny.purchaseCost ?? 0) || 0;
+  const colors = collectStockColors(groupVehicles);
+
+  return buildPricingModelRecord(
+    {
+      modelId: safePricingModelId(key),
+      modelCode: code,
+      specCode: spec,
+      modelName: first.modelName || code,
+      variantName: (first as BranchVehicleDoc).specCode || "Inwarded Stock",
+      category: inferModelCategoryFromName(first.modelName || code),
+      hsnCode: "8711",
+      colors: colors.length
+        ? colors
+        : [{ colorId: "STD", colorCode: "STD", colorName: "Standard", hexCode: "#1F2937" }],
+      oemPurchaseCost: oemCost,
+      exShowroomBase: 0,
+      gstRate: 18,
+      rtoRoadTax: 0,
+      insurance1Plus5: 0,
+      mandatoryAccessories: 0,
+      subDealerWholesaleRate: 0,
+    },
+    createdBy
+  );
+}
+
+/**
+ * Merges saved Firestore `pricingModels` with all unique model variants present in live stock (`vehicles`),
+ * preserving distinct stock color swatches and inferring categories accurately.
+ */
+export function mergePricingModelsWithVehicles(
+  savedModels: PricingModelRecord[],
+  vehicles: (VehicleRecord | BranchVehicleDoc)[],
+  sortCombined: boolean = false
+): PricingModelRecord[] {
+  const byKey = new Map<string, PricingModelRecord>();
+  savedModels.forEach((m) => {
+    byKey.set(`${m.modelCode.toUpperCase().trim()}_${(m.specCode || "STD").toUpperCase().trim()}`, m);
+  });
+
+  const vehiclesByKey = groupVehiclesByModelSpec(vehicles);
+
+  // Enrich saved models with any additional colors seen in inwarded stock
+  const enrichedSaved = savedModels.map((m) => {
+    const key = `${m.modelCode.toUpperCase().trim()}_${(m.specCode || "STD").toUpperCase().trim()}`;
+    const matchingVehicles = vehiclesByKey.get(key);
+    if (!matchingVehicles || matchingVehicles.length === 0) return m;
+
+    const extraColors = findExtraStockColors(m, matchingVehicles);
+    if (extraColors.length === 0) return m;
+    return {
+      ...m,
+      colors: [...m.colors, ...extraColors],
+    };
+  });
+
+  const pending: PricingModelRecord[] = [];
+  vehiclesByKey.forEach((groupVehicles, key) => {
+    if (byKey.has(key)) return;
+    pending.push(buildPendingRecordFromVehicles(key, groupVehicles, "Inward Sync"));
+  });
+
+  const combined = [...pending, ...enrichedSaved];
+  if (!sortCombined) return combined;
+
+  return combined.sort((a, b) => {
+    const catCmp = (a.category || "").localeCompare(b.category || "");
+    if (catCmp !== 0) return catCmp;
+    return (a.modelName || "").localeCompare(b.modelName || "");
+  });
+}
 
 export function safePricingModelId(raw: string): string {
   return raw.toUpperCase().trim().replace(/[^A-Z0-9_-]/g, "_");

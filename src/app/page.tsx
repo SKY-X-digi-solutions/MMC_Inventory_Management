@@ -409,7 +409,7 @@ export default function InventoryDashboardPage() {
             )}
 
             {activeTab === "movement-audit" && (
-              <MovementAuditDashboardView />
+              <MovementAuditDashboardView vehicles={vehicles} />
             )}
           </div>
         </main>

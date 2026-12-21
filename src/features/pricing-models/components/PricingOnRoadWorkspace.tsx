@@ -23,9 +23,8 @@ import { formatInr } from "@/shared/utils/currency";
 import { matchesFlexibleQuery } from "@/shared/utils/search";
 import { ModelCategory, PricingModelRecord } from "../pricingModels.schema";
 import {
-  buildPricingModelRecord,
   exportPricingCatalogExcel,
-  safePricingModelId,
+  mergePricingModelsWithVehicles,
 } from "../pricingModels.service";
 import {
   exportOfficialTamilNaduPriceListPdf,
@@ -146,53 +145,10 @@ export const PricingOnRoadWorkspace: React.FC = () => {
   };
 
   // Merge saved pricingModels with any newly inwarded models from vehicles
-  const mergedModels = useMemo(() => {
-    const byKey = new Map<string, PricingModelRecord>();
-    models.forEach((m) => {
-      byKey.set(`${m.modelCode.toUpperCase()}_${m.specCode.toUpperCase()}`, m);
-    });
-
-    const pending: PricingModelRecord[] = [];
-    const seenPending = new Set<string>();
-    vehicles.forEach((v) => {
-      const code = (v.modelCode || v.modelName || "MOD").toUpperCase().trim();
-      const spec = (v.specCode || "STD").toUpperCase().trim();
-      const key = `${code}_${spec}`;
-      if (byKey.has(key) || seenPending.has(key)) return;
-      seenPending.add(key);
-      pending.push(
-        buildPricingModelRecord(
-          {
-            modelId: safePricingModelId(key),
-            modelCode: code,
-            specCode: spec,
-            modelName: v.modelName || code,
-            variantName: v.specCode || "Inwarded Stock",
-            category: "FZ SERIES",
-            hsnCode: "8711",
-            colors: [
-              {
-                colorId: v.colorCode || "STD",
-                colorCode: v.colorCode || "STD",
-                colorName: v.colorName || "Standard",
-                hexCode: "#1F2937",
-              },
-            ],
-            oemPurchaseCost: Number((v as unknown as Record<string, unknown>).basicRate ?? (v as unknown as Record<string, unknown>).purchaseCost ?? 0) || 0,
-            exShowroomBase: 0,
-            gstRate: 18,
-            rtoRoadTax: 0,
-            insurance1Plus5: 0,
-            mandatoryAccessories: 0,
-            subDealerWholesaleRate: 0,
-          },
-          "Inward Sync"
-        )
-      );
-    });
-
-    return [...pending, ...models];
-  }, [models, vehicles]);
+  const mergedModels = useMemo(
+    () => mergePricingModelsWithVehicles(models, vehicles, false),
+    [models, vehicles]
+  );
 
   const savedModelIds = useMemo(
     () => new Set(models.map((m) => m.modelId)),
@@ -738,7 +694,7 @@ export const PricingOnRoadWorkspace: React.FC = () => {
                     ) : (
                       <>
                         No pricing models found in Firestore ({databaseId}). Click{" "}
-                        <strong>Seed Yamaha Defaults</strong> or <strong>Add Model Pricing</strong>.
+                        <strong>Add Model Pricing</strong> to add one.
                       </>
                     )}
                   </td>
