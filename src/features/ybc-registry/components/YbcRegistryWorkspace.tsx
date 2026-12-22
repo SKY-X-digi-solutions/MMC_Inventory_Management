@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Boxes,
@@ -13,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { YbcTabLoader } from "./YbcTabLoader";
 import {
   BUTTON_VARIANTS,
   FILTER_TAB_BUTTON,
@@ -35,10 +35,12 @@ import { YbcDealerEditorModal } from "./YbcDealerEditorModal";
 
 interface YbcRegistryWorkspaceProps {
   selectedBranch: string;
+  isActive?: boolean;
 }
 
 export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
   selectedBranch,
+  isActive = true,
 }) => {
   const {
     dealers,
@@ -56,6 +58,7 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
   const [pageSize, setPageSize] = useState(10);
   const [editingDealer, setEditingDealer] = useState<SubDealerRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -86,11 +89,13 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
     return { ledgerEnabled, totalFolderStock, netBalance };
   }, [dealers]);
 
+  const showLoader = isActive && isLoading;
+
   return (
-    <div className="relative space-y-4" aria-busy={isLoading}>
+    <div ref={rootRef} className="relative space-y-4" aria-busy={showLoader}>
       <div
         className={
-          isLoading
+          showLoader
             ? "workspace-loading-content space-y-4 pointer-events-none select-none"
             : "space-y-4"
         }
@@ -380,14 +385,11 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
       )}
       </div>
 
-      {isLoading && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-50/35"
-        >
-          <CircleSegmentLoader fullScreen label="Loading..." />
-        </div>
-      )}
+      <YbcTabLoader
+        containerRef={rootRef}
+        isLoading={showLoader}
+        label="Loading..."
+      />
     </div>
   );
 };

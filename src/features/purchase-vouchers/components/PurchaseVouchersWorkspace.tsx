@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import { ArrowLeft, Plus } from "lucide-react";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { usePurchaseVoucherFilters } from "../usePurchaseVoucherFilters";
 import { usePurchaseVouchers } from "../usePurchaseVouchers";
@@ -35,9 +35,10 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
   } = usePurchaseVouchers(selectedBranch, onRefresh, initialCreating);
 
   const filterState = usePurchaseVoucherFilters(allVouchers);
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="relative space-y-4" aria-busy={isLoading}>
+    <div ref={workspaceRef} className="relative space-y-4" aria-busy={isLoading}>
       <div
         className={
           isLoading
@@ -108,14 +109,11 @@ export const PurchaseVouchersWorkspace: React.FC<PurchaseVouchersWorkspaceProps>
       )}
       </div>
 
-      {isLoading && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-[100] bg-white/35"
-        >
-          <CircleSegmentLoader fillContainer label="Loading..." />
-        </div>
-      )}
+      <ScopedContentLoader
+        containerRef={workspaceRef}
+        isLoading={isLoading}
+        label="Loading..."
+      />
     </div>
   );
 };

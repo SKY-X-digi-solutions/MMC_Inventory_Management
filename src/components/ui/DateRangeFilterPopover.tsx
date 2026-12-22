@@ -45,6 +45,7 @@ interface DateRangeFilterPopoverProps {
   fullWidth?: boolean;
   triggerClassName?: string;
   popoverAlign?: "left" | "right" | "responsive";
+  placement?: "auto" | "down";
 }
 
 export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
@@ -56,11 +57,14 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
   fullWidth = false,
   triggerClassName = "",
   popoverAlign = "right",
+  placement = "auto",
 }) => {
   const [open, setOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
+  const [shiftX, setShiftX] = useState(0);
   const [activePreset, setActivePreset] = useState<DatePresetId>("all");
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isAllSelected && !startDate && !endDate) {
@@ -69,14 +73,47 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
   }, [isAllSelected, startDate, endDate]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setShiftX(0);
+      return;
+    }
     const updatePlacement = () => {
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) return;
       const spaceBelow = window.innerHeight - rect.bottom;
-      setOpenUpward(spaceBelow < 320 && rect.top > spaceBelow);
+      setOpenUpward(
+        placement === "down" || window.innerWidth < 640
+          ? false
+          : spaceBelow < 320 && rect.top > spaceBelow
+      );
+
+      const popEl = popoverRef.current;
+      if (popEl) {
+        const popWidth = popEl.getBoundingClientRect().width;
+        const margin = 12;
+        const mainEl = containerRef.current?.closest("main");
+        const mainRect = mainEl?.getBoundingClientRect();
+        const minLeft = mainRect && window.innerWidth >= 768 ? Math.max(margin, mainRect.left + margin) : margin;
+        const maxRight = mainRect && window.innerWidth >= 768
+          ? Math.min(window.innerWidth - margin, mainRect.right - margin)
+          : window.innerWidth - margin;
+
+        const isLeftAligned =
+          popoverAlign === "left" || (popoverAlign === "responsive" && window.innerWidth < 640);
+        const naturalLeft = isLeftAligned ? rect.left : rect.right - popWidth;
+
+        let shift = 0;
+        if (naturalLeft + popWidth > maxRight) {
+          shift = maxRight - (naturalLeft + popWidth);
+        }
+        if (naturalLeft + shift < minLeft) {
+          shift = minLeft - naturalLeft;
+        }
+        setShiftX(Math.round(shift));
+      }
     };
     updatePlacement();
+    const rafId = window.requestAnimationFrame(updatePlacement);
     const handleOutside = (e: MouseEvent) => {
       const target = e.target;
       if (!(target instanceof Element)) return;
@@ -91,12 +128,13 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
     window.addEventListener("resize", updatePlacement);
     window.addEventListener("scroll", updatePlacement, true);
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.removeEventListener("mousedown", handleOutside);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", updatePlacement);
       window.removeEventListener("scroll", updatePlacement, true);
     };
-  }, [open]);
+  }, [open, popoverAlign, placement]);
 
   const applyPreset = (preset: Exclude<DatePresetId, "custom">) => {
     setActivePreset(preset);
@@ -177,9 +215,20 @@ export const DateRangeFilterPopover: React.FC<DateRangeFilterPopoverProps> = ({
 
       {open && (
         <div
+          ref={popoverRef}
+          style={
+            shiftX !== 0
+              ? popoverAlign === "left" ||
+                (popoverAlign === "responsive" &&
+                  typeof window !== "undefined" &&
+                  window.innerWidth < 640)
+                ? { marginLeft: `${shiftX}px` }
+                : { marginRight: `${-shiftX}px` }
+              : undefined
+          }
           className={`ipad-filter-popover absolute ${popoverAlignmentClass} ${
             openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
-          } z-50 w-[min(320px,calc(100vw-24px))] max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-lg border border-slate-200 p-3 space-y-2.5 animate-in fade-in duration-100`}
+          } z-[60] w-[min(320px,calc(100vw-24px))] max-h-[65dvh] overflow-y-auto sm:max-h-none sm:overflow-visible bg-white rounded-xl shadow-lg border border-slate-200 p-3 space-y-2.5 animate-in fade-in duration-100`}
         >
           <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
             <div className="flex items-center gap-1.5">

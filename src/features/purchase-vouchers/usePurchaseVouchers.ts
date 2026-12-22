@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
 import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { AuthService } from "@/services/auth.service";
@@ -37,43 +37,100 @@ export function usePurchaseVouchers(
   const [selectedVoucher, setSelectedVoucher] = useState<SprintVoucherRecord | null>(null);
   const [isCreating, setIsCreating] = useState(initialCreating);
 
+  const isMountedRef = useRef(true);
+  const loadSeqRef = useRef(0);
+  const hideTimerRef = useRef<number | null>(null);
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleHideLoading = useCallback(
+    (seq: number) => {
+      clearHideTimer();
+      hideTimerRef.current = window.setTimeout(() => {
+        hideTimerRef.current = null;
+        if (isMountedRef.current && seq === loadSeqRef.current) {
+          setIsLoading(false);
+        }
+      }, 180);
+    },
+    [clearHideTimer]
+  );
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      loadSeqRef.current += 1;
+      clearHideTimer();
+    };
+  }, [clearHideTimer]);
+
   useEffect(() => {
     setIsCreating(initialCreating);
   }, [initialCreating]);
 
-  const loadVouchers = useCallback(async () => {
-    setIsLoading(true);
-    setDbError(null);
-    try {
-      const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
-      voucherCache.set(selectedBranch, list);
-      setVouchers(list);
-    } catch (err: unknown) {
-      setDbError(err instanceof Error ? err.message : "Failed to load vouchers");
-    } finally {
-      window.setTimeout(() => setIsLoading(false), 180);
-    }
-  }, [selectedBranch]);
+  const loadVouchers = useCallback(
+    async (options?: { keepCurrentLoading?: boolean }) => {
+      const seq = ++loadSeqRef.current;
+      clearHideTimer();
+      if (!options?.keepCurrentLoading) {
+        setIsLoading(true);
+      }
+      setDbError(null);
+      try {
+        const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
+        voucherCache.set(selectedBranch, list);
+        setVouchers(list);
+      } catch (err: unknown) {
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
+        setDbError(err instanceof Error ? err.message : "Failed to load vouchers");
+      } finally {
+        if (isMountedRef.current && seq === loadSeqRef.current) {
+          scheduleHideLoading(seq);
+        }
+      }
+    },
+    [selectedBranch, clearHideTimer, scheduleHideLoading]
+  );
 
   useEffect(() => {
+    const seq = ++loadSeqRef.current;
+    let initialSettled = false;
+    clearHideTimer();
     setIsLoading(true);
     setDbError(null);
 
     const unsubscribe = PurchaseVouchersRepo.subscribeVouchers(
       selectedBranch,
       (list) => {
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
         voucherCache.set(selectedBranch, list);
         setVouchers(list);
-        window.setTimeout(() => setIsLoading(false), 180);
+        if (!initialSettled) {
+          initialSettled = true;
+          scheduleHideLoading(seq);
+        }
       },
       (err) => {
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
+        initialSettled = true;
         setDbError(err.message || "Live vouchers sync failed");
-        void loadVouchers();
+        void loadVouchers({ keepCurrentLoading: true });
       }
     );
 
-    return () => unsubscribe();
-  }, [selectedBranch, loadVouchers]);
+    return () => {
+      loadSeqRef.current += 1;
+      clearHideTimer();
+      unsubscribe();
+    };
+  }, [selectedBranch, loadVouchers, clearHideTimer, scheduleHideLoading]);
 
   const consolidatedVouchers = useMemo(
     () => consolidateBulkBatchVouchers(vouchers),

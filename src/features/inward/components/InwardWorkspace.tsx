@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import {
   Bike,
   FileSpreadsheet,
@@ -13,7 +13,7 @@ import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
 import { FileUploadZone } from "@/shared/ui/FileUploadZone";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
 import { InwardWorkspaceMode, useInward } from "../useInward";
@@ -63,48 +63,55 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
     commitBulkImport,
     commitSingleInward,
   } = useInward(selectedBranch, onRefresh, initialMode);
-
-  if (activeVoucher) {
-    return (
-      <div className="relative space-y-4" aria-busy={isLoadingRecords}>
-        <div className={isLoadingRecords ? "inward-loading-content space-y-4 pointer-events-none select-none" : "space-y-4"}>
-        {generatedBatchVouchers.length > 1 && (
-          <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-blue-900">
-              Auto-Generated {generatedBatchVouchers.length} Purchase Vouchers from Bulk Upload:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {generatedBatchVouchers.map((gv) => (
-                <button
-                  key={gv.purchaseId}
-                  type="button"
-                  onClick={() => setActiveVoucher(gv)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                    gv.purchaseId === activeVoucher.purchaseId
-                      ? "bg-blue-600 text-white"
-                      : "bg-white text-blue-800 border border-blue-200 hover:bg-blue-100"
-                  }`}
-                >
-                  {gv.voucherNumber} ({gv.supplierInvoiceNo})
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <OfficialVoucherPrint voucher={activeVoucher} onBack={clearActiveVoucher} />
-        </div>
-        {isLoadingRecords && (
-          <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
-            <CircleSegmentLoader fillContainer label="Loading..." />
-          </div>
-        )}
-      </div>
-    );
-  }
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="relative space-y-5" aria-busy={isLoadingRecords}>
-      <div className={isLoadingRecords ? "inward-loading-content space-y-5 pointer-events-none select-none" : "space-y-5"}>
+    <div
+      ref={workspaceRef}
+      className={`relative ${activeVoucher ? "space-y-4" : "space-y-5"}`}
+      aria-busy={isLoadingRecords}
+    >
+      {activeVoucher ? (
+        <div
+          className={
+            isLoadingRecords
+              ? "inward-loading-content space-y-4 pointer-events-none select-none"
+              : "space-y-4"
+          }
+        >
+          {generatedBatchVouchers.length > 1 && (
+            <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-blue-900">
+                Auto-Generated {generatedBatchVouchers.length} Purchase Vouchers from Bulk Upload:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {generatedBatchVouchers.map((gv) => (
+                  <button
+                    key={gv.purchaseId}
+                    type="button"
+                    onClick={() => setActiveVoucher(gv)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                      gv.purchaseId === activeVoucher.purchaseId
+                        ? "bg-blue-600 text-white"
+                        : "bg-white text-blue-800 border border-blue-200 hover:bg-blue-100"
+                    }`}
+                  >
+                    {gv.voucherNumber} ({gv.supplierInvoiceNo})
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <OfficialVoucherPrint voucher={activeVoucher} onBack={clearActiveVoucher} />
+        </div>
+      ) : (
+        <div
+          className={
+            isLoadingRecords
+              ? "inward-loading-content space-y-5 pointer-events-none select-none"
+              : "space-y-5"
+          }
+        >
       <div className="dashboard-page-header mobile-compact-header flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2 sm:gap-3 bg-white px-3 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs">
         <PageHeading
           icon={DASHBOARD_PAGE_ICONS["inward-upload"]}
@@ -247,11 +254,12 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
         </div>
       )}
       </div>
-      {isLoadingRecords && (
-        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
-          <CircleSegmentLoader fillContainer label="Loading..." />
-        </div>
       )}
+      <ScopedContentLoader
+        containerRef={workspaceRef}
+        isLoading={isLoadingRecords}
+        label="Loading..."
+      />
     </div>
   );
 };

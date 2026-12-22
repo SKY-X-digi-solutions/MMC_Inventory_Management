@@ -19,7 +19,11 @@ import {
 import toast from "react-hot-toast";
 import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
 import { useBranchStock } from "@/features/branch-stock";
-import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import {
+  BUTTON_VARIANTS,
+  SEARCH_BAR_INPUT_CLEARABLE,
+  SEARCH_BAR_WRAPPER,
+} from "@/shared/ui/buttonStyles";
 import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
@@ -125,7 +129,6 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
 }) => {
   const {
     models,
-    databaseId,
     isLoading,
     isSaving,
     dbError,
@@ -220,12 +223,18 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
   const [stockFilter, setStockFilter] = useState<StockStatusFilter>("ALL");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(9);
+  const [pageSize, setPageSize] = useState(12);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(
     initialModelId || null
   );
   const [editingModel, setEditingModel] = useState<PricingModelRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const handleViewModeChange = (next: ViewMode) => {
+    setViewMode(next);
+    setPageSize(next === "grid" ? 12 : 10);
+    setCurrentPage(1);
+  };
 
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -350,38 +359,35 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
   };
 
   return (
-    <div className="relative space-y-4" aria-busy={isLoading}>
+    <div className="relative space-y-3.5 sm:space-y-4 font-sans" aria-busy={isLoading}>
       <div
         className={
           isLoading
-            ? "workspace-loading-content space-y-4 pointer-events-none select-none"
-            : "space-y-4"
+            ? "workspace-loading-content space-y-3.5 sm:space-y-4 pointer-events-none select-none"
+            : "space-y-3.5 sm:space-y-4"
         }
       >
-        <div className="dashboard-page-header bg-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
-          <div className="min-w-0 w-full xl:w-auto flex items-center gap-2.5">
+        {/* Header Bar */}
+        <div className="dashboard-page-header bg-white px-3.5 py-2.5 sm:px-5 sm:py-3 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="min-w-0 flex items-center">
             <PageHeading
               icon={DASHBOARD_PAGE_ICONS["model-masters"]}
-              headingClassName="text-[15px] sm:text-xl lg:text-2xl font-bold leading-snug text-slate-900 tracking-tight truncate"
+              headingClassName="text-[16px] sm:text-xl font-semibold leading-snug text-slate-900 tracking-tight truncate"
             >
-              <span className="sm:hidden">Yamaha Model Masters</span>
+              <span className="sm:hidden">Model Masters</span>
               <span className="hidden sm:inline">Yamaha Model &amp; Color Masters</span>
             </PageHeading>
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 text-xs font-semibold tabular-nums shrink-0">
-              {filtered.length === mergedModels.length
-                ? `${mergedModels.length} Models`
-                : `${filtered.length} / ${mergedModels.length}`}
-            </span>
           </div>
 
           <div
             data-dashboard-actions
-            className="flex flex-wrap items-center gap-2 w-full xl:w-auto justify-end shrink-0"
+            className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0"
           >
             <ExportDropdown
               disabled={filtered.length === 0}
               excelLabel="Export Excel (.xlsx)"
               pdfLabel="Export PDF (.pdf)"
+              triggerClassName="h-10 px-3.5 rounded-[10px] text-[13px] font-semibold"
               onExportExcel={() => {
                 exportPricingCatalogExcel(filtered);
                 toast.success("Downloaded Model Masters catalog (.xlsx)");
@@ -399,10 +405,11 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                 setIsModalOpen(true);
               }}
               aria-label="Add New Model"
-              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
+              className={`h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[10px] text-[13px] font-semibold whitespace-nowrap ${BUTTON_VARIANTS.primary}`}
             >
               <Plus className="w-4 h-4 shrink-0" />
-              <span>Add New Model</span>
+              <span className="sm:hidden">Add Model</span>
+              <span className="hidden sm:inline">Add New Model</span>
             </button>
           </div>
         </div>
@@ -413,29 +420,34 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
           </div>
         )}
 
-        {/* Clickable KPI Summary Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Clickable KPI Summary Cards (shared dashboard-kpi-grid style, no subtitles) */}
+        <div className="dashboard-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => setStockFilter("ALL")}
             aria-pressed={stockFilter === "ALL"}
-            className={`text-left p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
+            className={`group flex flex-col justify-between h-full min-h-[98px] text-left p-4 rounded-2xl border cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
               stockFilter === "ALL"
-                ? "bg-blue-50/40 border-blue-400 ring-2 ring-blue-500/15"
+                ? "bg-blue-50/50 border-blue-400 ring-2 ring-blue-500/15"
                 : "bg-white border-slate-200 hover:border-blue-300"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-600">Total Models</span>
-              <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+            <div className="flex items-start justify-between gap-2 w-full">
+              <span className="text-xs sm:text-[13px] font-semibold text-slate-600 leading-snug">
+                Total Models
+              </span>
+              <span
+                className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                  stockFilter === "ALL"
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white"
+                }`}
+              >
                 <Layers className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+            <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-2 tabular-nums">
               {kpiStats.totalModels}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Saved catalog &amp; inward variants
             </div>
           </button>
 
@@ -445,25 +457,28 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
               setStockFilter(stockFilter === "IN_STOCK" ? "ALL" : "IN_STOCK")
             }
             aria-pressed={stockFilter === "IN_STOCK"}
-            className={`text-left p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
+            className={`group flex flex-col justify-between h-full min-h-[98px] text-left p-4 rounded-2xl border cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 ${
               stockFilter === "IN_STOCK"
                 ? "bg-emerald-50/50 border-emerald-400 ring-2 ring-emerald-500/15"
-                : "bg-white border-slate-200 hover:border-emerald-300"
+                : "bg-white border-emerald-200/80 hover:border-emerald-300"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-emerald-700">
+            <div className="flex items-start justify-between gap-2 w-full">
+              <span className="text-xs sm:text-[13px] font-semibold text-emerald-700 leading-snug">
                 In Stock Models
               </span>
-              <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+              <span
+                className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                  stockFilter === "IN_STOCK"
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white"
+                }`}
+              >
                 <CheckCircle2 className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-2xl font-bold text-emerald-700 mt-1.5 tabular-nums">
+            <div className="text-xl sm:text-2xl font-bold text-emerald-700 mt-2 tabular-nums">
               {kpiStats.inStockModels}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
-              {kpiStats.totalAvailableUnits} units available
             </div>
           </button>
 
@@ -473,25 +488,28 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
               setStockFilter(stockFilter === "OUT_OF_STOCK" ? "ALL" : "OUT_OF_STOCK")
             }
             aria-pressed={stockFilter === "OUT_OF_STOCK"}
-            className={`text-left p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
+            className={`group flex flex-col justify-between h-full min-h-[98px] text-left p-4 rounded-2xl border cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 ${
               stockFilter === "OUT_OF_STOCK"
                 ? "bg-slate-100 border-slate-400 ring-2 ring-slate-400/20"
                 : "bg-white border-slate-200 hover:border-slate-300"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-600">
+            <div className="flex items-start justify-between gap-2 w-full">
+              <span className="text-xs sm:text-[13px] font-semibold text-slate-600 leading-snug">
                 Out of Stock
               </span>
-              <span className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
+              <span
+                className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                  stockFilter === "OUT_OF_STOCK"
+                    ? "bg-slate-700 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-600 group-hover:bg-slate-700 group-hover:text-white"
+                }`}
+              >
                 <PackageX className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-2xl font-bold text-slate-800 mt-1.5 tabular-nums">
+            <div className="text-xl sm:text-2xl font-bold text-slate-800 mt-2 tabular-nums">
               {kpiStats.outOfStockModels}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              0 available in yard
             </div>
           </button>
 
@@ -501,72 +519,54 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
               setStockFilter(stockFilter === "NEW_ARRIVALS" ? "ALL" : "NEW_ARRIVALS")
             }
             aria-pressed={stockFilter === "NEW_ARRIVALS"}
-            className={`text-left p-4 rounded-xl border transition-all cursor-pointer shadow-xs ${
+            className={`group flex flex-col justify-between h-full min-h-[98px] text-left p-4 rounded-2xl border cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 ${
               stockFilter === "NEW_ARRIVALS"
                 ? "bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-500/15"
-                : "bg-white border-slate-200 hover:border-indigo-300"
+                : "bg-white border-indigo-200/80 hover:border-indigo-300"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-indigo-700">
+            <div className="flex items-start justify-between gap-2 w-full">
+              <span className="text-xs sm:text-[13px] font-semibold text-indigo-700 leading-snug">
                 New Arrivals (7d)
               </span>
-              <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+              <span
+                className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                  stockFilter === "NEW_ARRIVALS"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white"
+                }`}
+              >
                 <Sparkles className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-2xl font-bold text-indigo-700 mt-1.5 tabular-nums">
+            <div className="text-xl sm:text-2xl font-bold text-indigo-700 mt-2 tabular-nums">
               {kpiStats.newArrivalModels}
-            </div>
-            <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
-              {kpiStats.newArrivalUnits} units inwarded (7d)
             </div>
           </button>
         </div>
 
         {/* Filter, View Switch & Search Toolbar */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center gap-2.5">
-          <CheckboxDropdown
-            selectedValues={selectedCategories}
-            onChange={(next) => setSelectedCategories(next as ModelCategory[])}
-            options={categoryOptions}
-            placeholder="All Categories"
-            className="w-full sm:w-48 shrink-0"
-          />
-
-          <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search model, code, color..."
-                className="w-full h-10 pl-9 pr-8 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-2xs"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm("")}
-                  aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
+        <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+            <CheckboxDropdown
+              selectedValues={selectedCategories}
+              onChange={(next) => setSelectedCategories(next as ModelCategory[])}
+              options={categoryOptions}
+              placeholder="All Categories"
+              className="flex-1 min-w-0 sm:flex-none sm:w-48 shrink-0"
+            />
             <div
-              className="h-10 inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/80 shrink-0"
+              className="sm:hidden h-10 inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/80 shrink-0"
               role="group"
               aria-label="View mode"
             >
               <button
                 type="button"
-                onClick={() => setViewMode("grid")}
+                onClick={() => handleViewModeChange("grid")}
                 title="Grid Card View"
                 aria-label="Grid View"
                 aria-pressed={viewMode === "grid"}
-                className={`h-full px-2 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
+                className={`h-full px-2.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
                   viewMode === "grid"
                     ? "bg-white text-blue-700 shadow-2xs"
                     : "text-slate-500 hover:text-slate-800"
@@ -576,11 +576,11 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode("list")}
+                onClick={() => handleViewModeChange("list")}
                 title="Table List View"
                 aria-label="List View"
                 aria-pressed={viewMode === "list"}
-                className={`h-full px-2 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
+                className={`h-full px-2.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
                   viewMode === "list"
                     ? "bg-white text-blue-700 shadow-2xs"
                     : "text-slate-500 hover:text-slate-800"
@@ -589,25 +589,84 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                 <List className="w-4 h-4" />
               </button>
             </div>
+          </div>
 
-            {isFiltered && (
+          <div className={SEARCH_BAR_WRAPPER}>
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search model, code, color..."
+              className={SEARCH_BAR_INPUT_CLEARABLE}
+            />
+            {searchTerm && (
               <button
                 type="button"
-                onClick={resetFilters}
-                title="Reset filters"
-                className="inline-flex items-center gap-1 h-10 px-3 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0"
+                onClick={() => setSearchTerm("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
+          </div>
+
+          <div className="hidden sm:inline-flex items-center gap-2 shrink-0">
+            <div
+              className="h-10 inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/80 shrink-0"
+              role="group"
+              aria-label="View mode"
+            >
+              <button
+                type="button"
+                onClick={() => handleViewModeChange("grid")}
+                title="Grid Card View"
+                aria-label="Grid View"
+                aria-pressed={viewMode === "grid"}
+                className={`h-full px-2.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
+                  viewMode === "grid"
+                    ? "bg-white text-blue-700 shadow-2xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewModeChange("list")}
+                title="Table List View"
+                aria-label="List View"
+                aria-pressed={viewMode === "list"}
+                className={`h-full px-2.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
+                  viewMode === "list"
+                    ? "bg-white text-blue-700 shadow-2xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {isFiltered && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              title="Reset filters"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-[13px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer shrink-0 w-full sm:w-auto"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
 
         {filtered.length === 0 ? (
-          <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">
+          <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm font-medium text-slate-500">
             {isFiltered ? (
               <span>
-                No models match the active filters.{" "}
+                No models found.{" "}
                 <button
                   type="button"
                   onClick={resetFilters}
@@ -617,10 +676,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                 </button>
               </span>
             ) : (
-              <span>
-                No models found in Firestore ({databaseId}). Click{" "}
-                <strong>Add New Model</strong> to create one.
-              </span>
+              <span>No models found.</span>
             )}
           </div>
         ) : (
@@ -727,17 +783,17 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
             ) : (
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[900px] text-left text-sm">
+                  <table className="w-full min-w-[900px] text-left text-xs sm:text-[13px] whitespace-nowrap">
                     <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 whitespace-nowrap">
                       <tr>
-                        <th className="py-3 px-4 w-12 text-center">#</th>
-                        <th className="py-3 px-4">Model / Variant</th>
-                        <th className="py-3 px-4">Code / Spec</th>
-                        <th className="py-3 px-4">Category</th>
-                        <th className="py-3 px-4">Colors</th>
-                        <th className="py-3 px-4 text-right">On-Road / Cost</th>
-                        <th className="py-3 px-4 text-center">Available</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
+                        <th className="py-3 px-4 w-14 text-center whitespace-nowrap">S.No</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Model / Variant</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Code / Spec</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Category</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Colors</th>
+                        <th className="py-3 px-4 text-right whitespace-nowrap">On-Road / Cost</th>
+                        <th className="py-3 px-4 text-center whitespace-nowrap">Available</th>
+                        <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -844,21 +900,25 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
               </div>
             )}
 
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-              <PaginationBar
-                currentPage={safePage}
-                totalPages={totalPages}
-                pageSize={pageSize}
-                pageSizeOptions={[6, 9, 12, 18, 30]}
-                totalItems={filtered.length}
-                itemLabel="models"
-                onPageChange={setCurrentPage}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setCurrentPage(1);
-                }}
-              />
-            </div>
+            {filtered.length > (viewMode === "grid" ? 12 : 10) && (
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                <PaginationBar
+                  currentPage={safePage}
+                  totalPages={totalPages}
+                  pageSize={pageSize}
+                  pageSizeOptions={
+                    viewMode === "grid" ? [12, 24, 36, 48] : [10, 25, 50, 100]
+                  }
+                  totalItems={filtered.length}
+                  itemLabel="models"
+                  onPageChange={setCurrentPage}
+                  onPageSizeChange={(size) => {
+                    setPageSize(size);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
 

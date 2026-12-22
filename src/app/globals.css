@@ -1503,6 +1503,100 @@ table td {
     box-shadow: 0 8px 20px rgb(15 23 42 / 0.08);
     transform: translateY(-2px);
   }
+
+  /* Global mouse drag-to-scroll cursor cues for horizontally overflowing containers */
+  [data-hdrag-scrollable="true"] {
+    cursor: grab;
+  }
+
+  [data-hdrag-scrollable="true"] button,
+  [data-hdrag-scrollable="true"] a,
+  [data-hdrag-scrollable="true"] [role="button"],
+  [data-hdrag-scrollable="true"] select,
+  [data-hdrag-scrollable="true"] input[type="checkbox"],
+  [data-hdrag-scrollable="true"] input[type="radio"] {
+    cursor: pointer;
+  }
+
+  [data-hdrag-scrollable="true"] input[type="text"],
+  [data-hdrag-scrollable="true"] input[type="search"],
+  [data-hdrag-scrollable="true"] input[type="number"],
+  [data-hdrag-scrollable="true"] textarea {
+    cursor: text;
+  }
+}
+
+body.hdrag-grabbing,
+body.hdrag-grabbing * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* Movement Audit lifecycle drawer open/close & sequential stage entrance */
+@keyframes lifecycleBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lifecycleDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes lifecycleStageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lifecycle-drawer-backdrop {
+  animation: lifecycleBackdropIn 200ms ease-out both;
+  transition: opacity 180ms ease-out;
+}
+
+.lifecycle-drawer-backdrop[data-closing="true"] {
+  opacity: 0;
+}
+
+.lifecycle-drawer-panel {
+  animation: lifecycleDrawerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 180ms ease-in, opacity 180ms ease-in;
+}
+
+.lifecycle-drawer-panel[data-closing="true"] {
+  opacity: 0;
+  transform: translateX(24px);
+}
+
+.lifecycle-stage-enter {
+  animation: lifecycleStageIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lifecycle-drawer-backdrop,
+  .lifecycle-drawer-panel,
+  .lifecycle-stage-enter {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
 }
 
 .cancel-hover-glow {

@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { CheckCircle2, IndianRupee, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
 import toast from "react-hot-toast";
 import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { YbcTabLoader } from "@/features/ybc-registry";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
@@ -31,6 +31,7 @@ import { YbcMasterReportTable } from "./YbcMasterReportTable";
 interface YbcLedgerWorkspaceProps {
   vehicles: VehicleRecord[];
   onRefresh: () => void;
+  isActive?: boolean;
 }
 
 type BalanceFilter = "ALL" | "OWES" | "ADVANCE" | "SETTLED";
@@ -42,7 +43,11 @@ const FILTER_TABS: { id: BalanceFilter; label: string }[] = [
   { id: "SETTLED", label: "Settled (0)" },
 ];
 
-export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles, onRefresh }) => {
+export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
+  vehicles,
+  onRefresh,
+  isActive = true,
+}) => {
   const {
     subDealers,
     pricingModels,
@@ -65,6 +70,7 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles
   const [isQuickModalOpen, setIsQuickModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>("ALL");
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const report = useMemo(
     () =>
@@ -147,8 +153,17 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles
     );
   }
 
+  const showLoader = isActive && isLoading;
+
   return (
-    <div className="relative space-y-3">
+    <div ref={rootRef} className="relative space-y-3" aria-busy={showLoader}>
+      <div
+        className={
+          showLoader
+            ? "workspace-loading-content space-y-3 pointer-events-none select-none"
+            : "space-y-3"
+        }
+      >
       {/* Compact Heading Bar */}
       <div className="ybc-ledger-header-bar dashboard-page-header heading-bar-hover !min-h-0 bg-white px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
         <PageHeading
@@ -350,12 +365,13 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({ vehicles
           onSubmit={postLedgerEntry}
         />
       )}
+      </div>
 
-      {isLoading && (
-        <div className="absolute inset-0 z-50 bg-white/40">
-          <CircleSegmentLoader fillContainer label="Loading YBC ledger..." />
-        </div>
-      )}
+      <YbcTabLoader
+        containerRef={rootRef}
+        isLoading={showLoader}
+        label="Loading..."
+      />
     </div>
   );
 };

@@ -74,15 +74,21 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       if (menuEl) {
         const menuWidth = menuEl.getBoundingClientRect().width;
         const margin = 12;
+        const mainEl = containerRef.current?.closest("main");
+        const mainRect = mainEl?.getBoundingClientRect();
+        const minLeft = mainRect && window.innerWidth >= 768 ? Math.max(margin, mainRect.left + margin) : margin;
+        const maxRight = mainRect && window.innerWidth >= 768
+          ? Math.min(window.innerWidth - margin, mainRect.right - margin)
+          : window.innerWidth - margin;
         const naturalLeft = menuAlign === "right" ? rect.right - menuWidth : rect.left;
         let shift = 0;
-        if (naturalLeft + menuWidth > window.innerWidth - margin) {
-          shift = window.innerWidth - margin - (naturalLeft + menuWidth);
+        if (naturalLeft + menuWidth > maxRight) {
+          shift = maxRight - (naturalLeft + menuWidth);
         }
-        if (naturalLeft + shift < margin) {
-          shift = margin - naturalLeft;
+        if (naturalLeft + shift < minLeft) {
+          shift = minLeft - naturalLeft;
         }
-        setMenuShiftX(shift);
+        setMenuShiftX(Math.round(shift));
       }
     };
     updatePlacement();

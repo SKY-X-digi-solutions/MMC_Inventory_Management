@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { AuthService } from "@/services/auth.service";
@@ -17,42 +17,95 @@ export function useYbcRegistry(selectedBranch: string = "ALL", enabled: boolean 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
+  const isMountedRef = useRef(true);
+  const loadSeqRef = useRef(0);
+  const hideTimerRef = useRef<number | null>(null);
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleHideLoading = useCallback(
+    (seq: number) => {
+      clearHideTimer();
+      hideTimerRef.current = window.setTimeout(() => {
+        hideTimerRef.current = null;
+        if (isMountedRef.current && seq === loadSeqRef.current) {
+          setIsLoading(false);
+        }
+      }, 180);
+    },
+    [clearHideTimer]
+  );
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      loadSeqRef.current += 1;
+      clearHideTimer();
+    };
+  }, [clearHideTimer]);
 
   const reload = useCallback(async () => {
     if (!enabled) return;
+    const seq = ++loadSeqRef.current;
+    clearHideTimer();
     setIsLoading(true);
     setDbError(null);
     try {
       const rows = await YbcRegistryRepo.listSubDealers(selectedBranch);
+      if (!isMountedRef.current || seq !== loadSeqRef.current) return;
       ybcDealerCache.set(selectedBranch, rows);
       setDealers(rows);
     } catch (err: unknown) {
+      if (!isMountedRef.current || seq !== loadSeqRef.current) return;
       setDbError(err instanceof Error ? err.message : "Failed to load YBC sub-dealers");
     } finally {
-      window.setTimeout(() => setIsLoading(false), 180);
+      if (isMountedRef.current && seq === loadSeqRef.current) {
+        scheduleHideLoading(seq);
+      }
     }
-  }, [selectedBranch, enabled]);
+  }, [selectedBranch, enabled, clearHideTimer, scheduleHideLoading]);
 
   useEffect(() => {
     if (!enabled) return;
+    const seq = ++loadSeqRef.current;
+    let initialSettled = false;
+    clearHideTimer();
     setIsLoading(true);
     setDbError(null);
 
     const unsubscribe = YbcRegistryRepo.subscribeSubDealers(
       selectedBranch,
       (rows) => {
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
         ybcDealerCache.set(selectedBranch, rows);
         setDealers(rows);
-        window.setTimeout(() => setIsLoading(false), 180);
+        if (!initialSettled) {
+          initialSettled = true;
+          scheduleHideLoading(seq);
+        }
       },
       (err) => {
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
         setDbError(err.message || "Live subDealers sync failed");
-        window.setTimeout(() => setIsLoading(false), 180);
+        if (!initialSettled) {
+          initialSettled = true;
+          scheduleHideLoading(seq);
+        }
       }
     );
 
-    return () => unsubscribe();
-  }, [selectedBranch, enabled]);
+    return () => {
+      loadSeqRef.current += 1;
+      clearHideTimer();
+      unsubscribe();
+    };
+  }, [selectedBranch, enabled, clearHideTimer, scheduleHideLoading]);
 
   const createDealer = async (
     input: SubDealerInput,

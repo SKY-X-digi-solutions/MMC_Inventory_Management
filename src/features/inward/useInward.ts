@@ -58,22 +58,62 @@ export function useInward(
   const [activeVoucher, setActiveVoucher] = useState<SprintVoucherRecord | null>(null);
   const [generatedBatchVouchers, setGeneratedBatchVouchers] = useState<SprintVoucherRecord[]>([]);
   const pendingDroppedRef = useRef<{ file: File; parsed: InwardStagingSession } | null>(null);
+  const isMountedRef = useRef(true);
+  const loadSeqRef = useRef(0);
+  const hideTimerRef = useRef<number | null>(null);
 
-  const loadInwardRecords = useCallback(async () => {
-    setIsLoadingRecords(true);
-    try {
-      const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
-      inwardCache.set(selectedBranch, list);
-      setRawInwardRecords(list);
-    } finally {
-      window.setTimeout(() => setIsLoadingRecords(false), 180);
-    }
-  }, [selectedBranch]);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      loadSeqRef.current += 1;
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const loadInwardRecords = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const seq = ++loadSeqRef.current;
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+      if (!options?.silent) {
+        setIsLoadingRecords(true);
+      }
+      try {
+        const list = await PurchaseVouchersRepo.listVouchers(selectedBranch);
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
+        inwardCache.set(selectedBranch, list);
+        setRawInwardRecords(list);
+      } finally {
+        if (isMountedRef.current && seq === loadSeqRef.current && !options?.silent) {
+          hideTimerRef.current = window.setTimeout(() => {
+            hideTimerRef.current = null;
+            if (isMountedRef.current && seq === loadSeqRef.current) {
+              setIsLoadingRecords(false);
+            }
+          }, 180);
+        }
+      }
+    },
+    [selectedBranch]
+  );
 
   useEffect(() => {
     setRawInwardRecords(inwardCache.get(selectedBranch) ?? []);
-    loadInwardRecords();
-  }, [loadInwardRecords]);
+    void loadInwardRecords();
+    return () => {
+      loadSeqRef.current += 1;
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+    };
+  }, [selectedBranch, loadInwardRecords]);
 
   const handleFileSelected = async (file: File) => {
     setIsProcessing(true);
@@ -279,7 +319,7 @@ export function useInward(
       setSession(null);
       setPlantId("");
       setPlantAutoDetected(false);
-      await loadInwardRecords();
+      await loadInwardRecords({ silent: true });
       onRefresh();
       toast.success(
         `Auto-generated ${generated.length} Purchase Voucher(s) for ${totalAdded} AVAILABLE bikes in ${postedBranchName} (Firestore ${postedDbId}: ${totalDocs} docs).`
@@ -366,7 +406,7 @@ export function useInward(
       }
       setGeneratedBatchVouchers([bundle.voucher]);
       setActiveVoucher(bundle.voucher);
-      await loadInwardRecords();
+      await loadInwardRecords({ silent: true });
       onRefresh();
       toast.success(
         `Posted ${ch} as AVAILABLE in ${res.branchName} & created voucher ${res.voucherNumber} (Firestore ${res.databaseId}).`

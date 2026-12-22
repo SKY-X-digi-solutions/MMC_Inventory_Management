@@ -871,19 +871,19 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       {/* Main Vehicle Table with Built-in Pagination */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="ipad-horizontal-table overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
+          <table className="w-full min-w-[720px] md:min-w-[680px] text-left text-sm">
             <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600 [&>tr>th]:whitespace-nowrap">
               <tr>
-                <th className="py-3 px-3 text-center w-12 text-slate-500">S.No</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Model & Variant</th>
-                {visibleFields.color && <th className="py-3 px-4">Color</th>}
-                {visibleFields.chassis && <th className="py-3 px-4">Chassis Number (VIN)</th>}
-                {visibleFields.engine && <th className="py-3 px-4">Engine Number</th>}
-                <th className="py-3 px-4">Yard Location / Bay</th>
-                {visibleFields.key && <th className="py-3 px-4">Key Number</th>}
-                {visibleFields.battery && <th className="py-3 px-4">Battery Number</th>}
-                <th className="sticky right-0 z-10 bg-slate-50/80 py-3 px-4 text-center">Actions</th>
+                <th className="py-3 px-3 text-center w-12 min-w-[48px] text-slate-500">S.No</th>
+                <th className="py-3 px-4 min-w-[105px]">Status</th>
+                <th className="py-3 px-4 min-w-[210px]">Model &amp; Variant</th>
+                {visibleFields.color && <th className="py-3 px-4 min-w-[140px]">Color</th>}
+                {visibleFields.chassis && <th className="py-3 px-4 min-w-[190px]">Chassis Number (VIN)</th>}
+                {visibleFields.engine && <th className="py-3 px-4 min-w-[150px]">Engine Number</th>}
+                <th className="py-3 px-4 min-w-[165px]">Yard Location / Bay</th>
+                {visibleFields.key && <th className="py-3 px-4 min-w-[120px]">Key Number</th>}
+                {visibleFields.battery && <th className="py-3 px-4 min-w-[130px]">Battery Number</th>}
+                <th className="md:sticky md:right-0 md:z-10 bg-slate-50/80 py-3 px-4 min-w-[160px] text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -917,7 +917,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                       className="hover:bg-blue-50/40 transition-colors group cursor-pointer"
                       onClick={() => onSelectVehicle(v)}
                     >
-                      <td className="py-3.5 px-3 text-center text-xs tabular-nums font-medium text-slate-500">
+                      <td className="py-3.5 px-3 text-center text-xs tabular-nums font-medium text-slate-500 whitespace-nowrap">
                         {serialNumber}
                       </td>
 
@@ -984,7 +984,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                         </td>
                       )}
 
-                      <td className="sticky right-0 z-10 bg-white py-3.5 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <td className="md:sticky md:right-0 md:z-10 bg-white py-3.5 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1.5">
                           {v.status === "AVAILABLE" && (
                             <button
@@ -998,15 +998,16 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                           )}
 
                           <button
+                            type="button"
                             onClick={() => {
-                              if (onViewModelMaster) {
-                                onViewModelMaster(v);
-                              } else {
+                              if (window.innerWidth < 768 || !onViewModelMaster) {
                                 onSelectVehicle(v);
+                              } else {
+                                onViewModelMaster(v);
                               }
                             }}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-medium rounded-lg text-[13px] border border-blue-200 hover:border-blue-600 transition-all cursor-pointer shadow-2xs group"
-                            title="View in Model Masters Dashboard"
+                            title="View Vehicle Details"
                           >
                             <Eye className="w-3.5 h-3.5 text-blue-600 group-hover:text-white transition-colors" />
                             <span>View</span>

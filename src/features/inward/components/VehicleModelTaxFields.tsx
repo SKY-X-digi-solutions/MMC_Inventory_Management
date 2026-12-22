@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Plus, X, Bike, ChevronDown } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { VehicleModel } from "@/types/inventory";
@@ -73,6 +73,13 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
   isMobileOpen = true,
   onToggleMobile,
 }) => {
+  const [internalMobileOpen, setInternalMobileOpen] = useState(isMobileOpen);
+  const isControlled = typeof onToggleMobile === "function";
+  const effectiveMobileOpen = isControlled ? isMobileOpen : internalMobileOpen;
+  const handleToggleMobile = isControlled
+    ? onToggleMobile
+    : () => setInternalMobileOpen((prev) => !prev);
+
   const isOther = selectedModelId === OTHER_MODEL_OPTION;
   const activeModel =
     (!isOther && models.find((m) => m.modelId === selectedModelId)) ||
@@ -100,18 +107,18 @@ export const VehicleModelTaxFields: React.FC<VehicleModelTaxFieldsProps> = ({
     <div className="space-y-3 bg-slate-50/50 p-3.5 sm:p-4 rounded-xl border border-slate-200/80">
       <button
         type="button"
-        onClick={onToggleMobile}
-        aria-expanded={isMobileOpen}
+        onClick={handleToggleMobile}
+        aria-expanded={effectiveMobileOpen}
         className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 cursor-pointer sm:pointer-events-none sm:cursor-default"
       >
         <span>Model, Color &amp; Tax Breakdown</span>
         <ChevronDown
           className={`w-4 h-4 text-slate-400 sm:hidden transition-transform duration-200 shrink-0 ${
-            isMobileOpen ? "rotate-180 text-blue-600" : ""
+            effectiveMobileOpen ? "rotate-180 text-blue-600" : ""
           }`}
         />
       </button>
-      <div className={`space-y-3 ${isMobileOpen ? "block" : "hidden sm:block"}`}>
+      <div className={`space-y-3 ${effectiveMobileOpen ? "block" : "hidden sm:block"}`}>
       <div className="ipad-vehicle-model-tax-grid grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 items-start">
         <div className="sm:col-span-2">
           <CustomDropdown

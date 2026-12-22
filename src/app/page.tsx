@@ -433,10 +433,17 @@ export default function InventoryDashboardPage() {
                 </div>
 
                 <div className={ybcSubView === "registry" ? "ybc-panel-enter" : "hidden"}>
-                  <YbcRegistryWorkspace selectedBranch={selectedBranch} />
+                  <YbcRegistryWorkspace
+                    selectedBranch={selectedBranch}
+                    isActive={ybcSubView === "registry"}
+                  />
                 </div>
                 <div className={ybcSubView === "ledger" ? "ybc-panel-enter" : "hidden"}>
-                  <YbcLedgerWorkspace vehicles={vehicles} onRefresh={refreshData} />
+                  <YbcLedgerWorkspace
+                    vehicles={vehicles}
+                    onRefresh={refreshData}
+                    isActive={ybcSubView === "ledger"}
+                  />
                 </div>
               </div>
             )}

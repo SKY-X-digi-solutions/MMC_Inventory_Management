@@ -128,12 +128,12 @@ export function RefreshLoadingOverlay({
       {mobileBackgroundImage && (
         <>
           <ResponsiveBackgroundPicture
-            fallbackSrc={responsiveMobileImage}
+            fallbackSrc={responsiveMobileImage ?? mobileBackgroundImage}
             sources={mobileBackgroundSources}
             className="refresh-mobile-cover-background pointer-events-none absolute inset-0 h-full w-full object-cover blur-[5.6px]"
           />
           <ResponsiveBackgroundPicture
-            fallbackSrc={responsiveMobileImage}
+            fallbackSrc={responsiveMobileImage ?? mobileBackgroundImage}
             sources={mobileBackgroundSources}
             className="refresh-mobile-background pointer-events-none absolute inset-0 h-full w-full object-contain blur-[5.6px]"
           />
