@@ -44,7 +44,7 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<"ALL" | "DEALER" | "BRANCH">("ALL");
+  const [sourceFilter, setSourceFilter] = useState<"ALL" | "DEALER">("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -52,10 +52,11 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
     const q = searchTerm.trim().toLowerCase();
     return returns.filter((r) => {
       if (sourceFilter === "DEALER" && r.sourceType === "BRANCH") return false;
-      if (sourceFilter === "BRANCH" && r.sourceType !== "BRANCH") return false;
       if (!q) return true;
       return (
         r.returnNoteNo.toLowerCase().includes(q) ||
+        (r.dcNumber || "").toLowerCase().includes(q) ||
+        (r.vehicleDetails || "").toLowerCase().includes(q) ||
         (r.fromSubDealerName || "").toLowerCase().includes(q) ||
         (r.fromBranchName || "").toLowerCase().includes(q) ||
         r.reason.toLowerCase().includes(q) ||
@@ -238,7 +239,6 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
               [
                 { id: "ALL", label: "All Returns" },
                 { id: "DEALER", label: "Sub-Dealer / YBC" },
-                { id: "BRANCH", label: "Own Branch" },
               ] as const
             ).map((tab) => {
               const active = sourceFilter === tab.id;
@@ -293,7 +293,7 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-500">
                     No vehicle returns registered yet. Click <strong>Record Return</strong> when a
-                    sub-dealer or branch returns a vehicle.
+                    sub-dealer returns a vehicle.
                   </td>
                 </tr>
               ) : (
@@ -301,6 +301,11 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
                   <tr key={r.returnId} className="hover:bg-blue-50/30 transition-colors">
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="font-mono font-bold text-blue-700">{r.returnNoteNo}</div>
+                      {r.dcNumber && (
+                        <div className="text-[11px] font-mono font-semibold text-slate-700 mt-0.5">
+                          DC: {r.dcNumber}
+                        </div>
+                      )}
                       <div className="text-[11px] text-slate-500">{r.returnDate}</div>
                     </td>
                     <td className="py-3 px-3">
@@ -334,6 +339,11 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-medium text-slate-800">{r.reason}</div>
+                      {r.vehicleDetails && (
+                        <div className="text-[11px] text-slate-600 mt-0.5 truncate max-w-[220px]" title={r.vehicleDetails}>
+                          {r.vehicleDetails}
+                        </div>
+                      )}
                       <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 mt-0.5">
                         Back in Inventory ({r.toBranchName})
                       </span>

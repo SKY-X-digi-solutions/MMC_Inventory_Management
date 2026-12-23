@@ -1,7 +1,9 @@
 import { detectSupplierPlantId } from "@/core/config";
 import { parseNumericCell, roundInr } from "@/shared/utils/currency";
 import { normalizeToIsoDate } from "@/shared/utils/date";
+import { exportMultiSheetExcel } from "@/shared/utils/excelExport";
 import { ParsedSheetResult, parseSpreadsheetBuffer } from "@/shared/utils/excelParser";
+import { exportTablePdf, TablePdfOptions } from "@/shared/utils/pdfExport";
 import { parsePdfInvoiceBuffer } from "@/shared/utils/pdfParser";
 import {
   InwardGroupSummary,
@@ -334,13 +336,207 @@ export class InwardService {
 
   public static buildSampleInvoiceCsvBuffer(): ArrayBuffer {
     const headers =
-      "S.No,Invoice No. ,Invoice Date,Party Dealer Code,Party Network Code,Party Code,Party Name,Model Code,Model Name,Spec Code,Color Code,Color Name,Chassis No.,Engine No,Gross Amount,GST Amount,CESS Amount,Net Amount";
+      "S.No,Invoice No. ,Invoice Date,Party Dealer Code,Party Network Code,Party Code,Party Name,Model Code,Model Name,Spec Code,Color Code,Color Name,Chassis No.,Engine No,Gross Amount,GST Amount,CESS Amount,Net Amount,Key No,Battery No";
     const lines = [
       headers,
-      "1.0,E126012181,20/11/2026,,,5288620,\"M/S India Yamaha Motor P Ltd, Surajpur, UP\",BXUD00,YAMAHA MT-15,010A,SMX,METALLIC BLACK,ME1RGA88BT0014964,G3N4E1377390,128365.54,23105.8,0.0,151471.34",
-      "2.0,E126012181,20/11/2026,,,5288620,\"M/S India Yamaha Motor P Ltd, Surajpur, UP\",BXUC00,YAMAHA MT-15,010F,SMX,METALLIC BLACK,ME1RGA89BT0017895,G3N4E1377517,136432.29,24557.81,0.0,160990.10",
+      "1,E126099001,20/12/2026,,,5288620,\"M/S India Yamaha Motor P Ltd, Surajpur, UP\",BXUD00,YAMAHA MT-15,010A,SMX,METALLIC BLACK,ME1RG66SAMPLE0001,G3N4ESAMPLE00001,128365.54,23105.80,0.00,151471.34,K1001,BAT-YMH-01",
+      "2,E126099001,20/12/2026,,,5288620,\"M/S India Yamaha Motor P Ltd, Chennai, TN\",B4C100,YAMAHA RAYZR 125 FI,010B,MYB,MATTE BLUE,ME1SELSAMPLE00002,E33SESAMPLE00002,71849.08,20117.74,0.00,91966.82,K1002,BAT-YMH-02",
     ];
     return new TextEncoder().encode(lines.join("\n")).buffer;
+  }
+
+  /**
+   * Downloads a ready-to-fill `.xlsx` sample template matching `parseSheetToSession` column headers.
+   */
+  public static downloadSampleDispatchExcel(): void {
+    const headers = [
+      "S.No",
+      "Invoice No.",
+      "Invoice Date",
+      "Party Code",
+      "Party Name",
+      "Model Code",
+      "Model Name",
+      "Spec Code",
+      "Color Code",
+      "Color Name",
+      "Chassis No.",
+      "Engine No",
+      "Gross Amount",
+      "GST Amount",
+      "CESS Amount",
+      "Net Amount",
+      "Key No",
+      "Battery No",
+    ];
+
+    const sampleRows = [
+      [
+        1,
+        "E126099001",
+        "20/12/2026",
+        "5288620",
+        "M/S India Yamaha Motor P Ltd, Surajpur, UP",
+        "BXUD00",
+        "YAMAHA MT-15",
+        "010A",
+        "SMX",
+        "METALLIC BLACK",
+        "ME1RG66SAMPLE0001",
+        "G3N4ESAMPLE00001",
+        128365.54,
+        23105.8,
+        0,
+        151471.34,
+        "K1001",
+        "BAT-YMH-01",
+      ],
+      [
+        2,
+        "E126099001",
+        "20/12/2026",
+        "5288620",
+        "M/S India Yamaha Motor P Ltd, Chennai, TN",
+        "B4C100",
+        "YAMAHA RAYZR 125 FI",
+        "010B",
+        "MYB",
+        "MATTE BLUE",
+        "ME1SELSAMPLE00002",
+        "E33SESAMPLE00002",
+        71849.08,
+        20117.74,
+        0,
+        91966.82,
+        "K1002",
+        "BAT-YMH-02",
+      ],
+    ];
+
+    const guideHeaders = ["Column Header", "Required", "Format / Notes", "Example Value"];
+    const guideRows = [
+      ["S.No", "Optional", "Row sequence number", "1"],
+      ["Invoice No.", "Recommended", "Yamaha dispatch invoice number (or auto-uses top field)", "E126099001"],
+      ["Invoice Date", "Recommended", "DD/MM/YYYY or YYYY-MM-DD", "20/12/2026"],
+      ["Party Code", "Optional", "Supplier/Dealer party code", "5288620"],
+      ["Party Name", "Recommended", "Used to auto-detect Surajpur, Chennai, or Tiruvannamalai dispatch point", "M/S India Yamaha Motor P Ltd, Surajpur, UP"],
+      ["Model Code", "Recommended", "Yamaha model code", "BXUD00"],
+      ["Model Name", "Recommended", "Vehicle model display name", "YAMAHA MT-15"],
+      ["Spec Code", "Optional", "Variant/Spec code", "010A"],
+      ["Color Code", "Optional", "Manufacturer color code", "SMX"],
+      ["Color Name", "Recommended", "Color description", "METALLIC BLACK"],
+      ["Chassis No.", "REQUIRED", "Unique 17-character Frame / VIN (duplicates are rejected)", "ME1RG66SAMPLE0001"],
+      ["Engine No", "REQUIRED", "Unique Engine Number (duplicates are rejected)", "G3N4ESAMPLE00001"],
+      ["Gross Amount", "Recommended", "Taxable unit purchase price before GST", "128365.54"],
+      ["GST Amount", "Recommended", "GST tax amount per unit", "23105.80"],
+      ["CESS Amount", "Optional", "CESS amount if applicable (default 0)", "0"],
+      ["Net Amount", "Recommended", "Total unit landed cost (Gross + GST + CESS)", "151471.34"],
+      ["Key No", "Optional", "Ignition key tag number", "K1001"],
+      ["Battery No", "Optional", "Battery serial number", "BAT-YMH-01"],
+    ];
+
+    exportMultiSheetExcel("Yamaha_Bulk_Inward_Sample.xlsx", [
+      { name: "Data", headers, rows: sampleRows },
+      { name: "Column Guide", headers: guideHeaders, rows: guideRows },
+    ]);
+  }
+
+  /**
+   * Downloads a UTF-8 CSV sample template matching `parseSheetToSession` column headers.
+   */
+  public static downloadSampleDispatchCsv(): void {
+    const buffer = this.buildSampleInvoiceCsvBuffer();
+    const blob = new Blob([buffer], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Yamaha_Bulk_Inward_Sample.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /**
+   * Builds vector PDF options for a sample Yamaha factory dispatch invoice
+   * aligned to `parsePdfInvoiceBuffer` column headers so it can also be re-uploaded.
+   */
+  public static buildSampleDispatchPdfOptions(): TablePdfOptions {
+    return {
+      fileName: "Yamaha_Bulk_Inward_Sample.pdf",
+      title: "Sample Yamaha Factory Dispatch Invoice (Bulk Inward Format)",
+      subtitle: "Supplier: M/S India Yamaha Motor P Ltd, Surajpur, UP | Invoice No: E126099001",
+      orientation: "landscape",
+      meta: [
+        { label: "Supplier Invoice No", value: "E126099001" },
+        { label: "Invoice Date", value: "20/12/2026" },
+        { label: "Party Code", value: "5288620" },
+        { label: "Total Sample Units", value: "2 Units" },
+      ],
+      headers: [
+        "S.No",
+        "Invoice No.",
+        "Invoice Date",
+        "Model Code",
+        "Model Name",
+        "Spec",
+        "Color",
+        "Chassis No.",
+        "Engine No",
+        "Gross",
+        "GST",
+        "Net",
+      ],
+      rows: [
+        [
+          1,
+          "E126099001",
+          "20/12/2026",
+          "BXUD00",
+          "YAMAHA MT-15",
+          "010A",
+          "METALLIC BLACK",
+          "ME1RG66SAMPLE0001",
+          "G3N4ESAMPLE00001",
+          "128365.54",
+          "23105.80",
+          "151471.34",
+        ],
+        [
+          2,
+          "E126099001",
+          "20/12/2026",
+          "B4C100",
+          "YAMAHA RAYZR 125 FI",
+          "010B",
+          "MATTE BLUE",
+          "ME1SELSAMPLE00002",
+          "E33SESAMPLE00002",
+          "71849.08",
+          "20117.74",
+          "91966.82",
+        ],
+      ],
+      columnStyles: {
+        0: { cellWidth: 10, halign: "center" },
+        1: { cellWidth: 22 },
+        2: { cellWidth: 22 },
+        3: { cellWidth: 18 },
+        4: { cellWidth: 36 },
+        5: { cellWidth: 13, halign: "center" },
+        6: { cellWidth: 26 },
+        7: { cellWidth: 36 },
+        8: { cellWidth: 32 },
+        9: { cellWidth: 20, halign: "right" },
+        10: { cellWidth: 18, halign: "right" },
+        11: { cellWidth: 20, halign: "right" },
+      },
+    };
+  }
+
+  /**
+   * Downloads a sample dispatch invoice `.pdf` matching the Bulk Inward PDF parser.
+   */
+  public static async downloadSampleDispatchPdf(): Promise<void> {
+    await exportTablePdf(this.buildSampleDispatchPdfOptions());
   }
 }
 

@@ -1,9 +1,11 @@
+export type SupplierPlantLocation = "Surajpur" | "Chennai" | "Tiruvannamalai";
+
 export interface SupplierPlantOption {
   id: string;
   label: string;
   supplierId: string;
   supplierName: string;
-  plantLocation: "Surajpur" | "Chennai";
+  plantLocation: SupplierPlantLocation;
   defaultPartyCode: string;
   taxMode: "IGST" | "CGST_SGST";
 }
@@ -29,6 +31,15 @@ export const SUPPLIER_PLANTS: SupplierPlantOption[] = [
     defaultPartyCode: "",
     taxMode: "CGST_SGST",
   },
+  {
+    id: "YAMAHA_TIRUVANNAMALAI",
+    label: "Tiruvannamalai, TN",
+    supplierId: "SUP001",
+    supplierName: "Maruthi Motors, Tiruvannamalai, TN",
+    plantLocation: "Tiruvannamalai",
+    defaultPartyCode: "",
+    taxMode: "CGST_SGST",
+  },
 ];
 
 /**
@@ -40,6 +51,14 @@ export function detectSupplierPlantId(
 ): string {
   const nameLower = (partyName || "").toLowerCase();
   const codeTrim = (partyCode || "").trim();
+
+  if (
+    nameLower.includes("tiruvannamalai") ||
+    nameLower.includes("thiruvannamalai") ||
+    nameLower.includes("tvm")
+  ) {
+    return "YAMAHA_TIRUVANNAMALAI";
+  }
 
   if (
     nameLower.includes("chennai") ||

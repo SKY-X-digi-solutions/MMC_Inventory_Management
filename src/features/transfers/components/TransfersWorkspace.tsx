@@ -29,6 +29,7 @@ import {
 } from "../transfers.export";
 import { SprintTransferRecord } from "../transfers.schema";
 import { getTransferTypeLabel, useTransferFilters } from "../useTransferFilters";
+import { filterTransferReadyVehicles } from "../transfers.service";
 import { useTransfers } from "../useTransfers";
 import { BulkTransferForm } from "./BulkTransferForm";
 import { TransferFilterBar } from "./TransferFilterBar";
@@ -156,9 +157,15 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   const defaultSourceBranchId = getInwardReceivingBranches()[0]?.branchId || "BR001";
   const sourceBranchId =
     selectedBranch && selectedBranch !== "ALL" ? selectedBranch : defaultSourceBranchId;
-  const readyForDispatchUnits = vehicles.filter(
+  const totalAvailableAtSource = vehicles.filter(
     (v) => v.branchId === sourceBranchId && v.status === "AVAILABLE"
   ).length;
+  const readyForDispatchUnits = filterTransferReadyVehicles(
+    vehicles,
+    sourceBranchId,
+    pricingModels
+  ).length;
+  const pricePendingUnits = Math.max(0, totalAvailableAtSource - readyForDispatchUnits);
 
   const showDateCol = searchFields.includes("DATE");
   const showChassisCol = searchFields.includes("CHASSIS_NO");
@@ -352,6 +359,11 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
           <div className="text-2xl font-bold text-indigo-700 mt-2 tabular-nums">
             {readyForDispatchUnits} units
           </div>
+          {pricePendingUnits > 0 && (
+            <div className="text-[11px] font-medium text-amber-600 mt-0.5 tabular-nums">
+              {pricePendingUnits} awaiting pricing
+            </div>
+          )}
         </button>
         <button type="button" onClick={() => applyCardFilter("IN_TRANSIT")} aria-pressed={activeCard === "IN_TRANSIT"} className={`group min-h-[98px] flex flex-col justify-between text-left bg-white p-4 rounded-2xl border cursor-pointer transition-all duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-md active:border-amber-600 active:bg-amber-100 active:shadow-md touch-manipulation ${activeCard === "IN_TRANSIT" ? "border-amber-500 ring-2 ring-amber-500/15" : "border-amber-200"}`}>
           <div className="flex items-start justify-between gap-2">

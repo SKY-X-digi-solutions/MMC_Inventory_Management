@@ -374,6 +374,8 @@ export function buildReturnRecordAndBatchOps(params: {
     toBranchId: destBranch.branchId,
     toBranchName: destBranch.branchName,
     returnDate: input.returnDate || now.slice(0, 10),
+    dcNumber: input.dcNumber?.trim().toUpperCase() || undefined,
+    vehicleDetails: input.vehicleDetails?.trim() || undefined,
     reason: input.reason.trim() || "Returned to Inventory",
     remarks: input.remarks?.trim() || undefined,
     items,
@@ -445,7 +447,9 @@ export function buildReturnRecordAndBatchOps(params: {
         createdBy: createdBy || "Admin",
         createdAt: now,
         updatedAt: now,
-        notes: `${returnNoteNo} | ${record.reason}`,
+        notes: `${returnNoteNo}${record.dcNumber ? ` | DC: ${record.dcNumber}` : ""}${
+          record.vehicleDetails ? ` | ${record.vehicleDetails}` : ""
+        } | ${record.reason}`,
         isActive: true,
       },
     });

@@ -147,6 +147,7 @@ export function computePurchaseGstReport(
   let totalUnits = 0;
   let surajpurUnits = 0;
   let chennaiUnits = 0;
+  let tiruvannamalaiUnits = 0;
   let grossTaxable = 0;
   let totalGst = 0;
   let totalCess = 0;
@@ -156,6 +157,7 @@ export function computePurchaseGstReport(
     const qty = Number(v.totalQuantity) || 0;
     totalUnits += qty;
     if (v.plantLocation === "Chennai") chennaiUnits += qty;
+    else if (v.plantLocation === "Tiruvannamalai") tiruvannamalaiUnits += qty;
     else surajpurUnits += qty;
     grossTaxable += Number(v.subtotal) || 0;
     totalGst += Number(v.taxAmount) || 0;
@@ -168,6 +170,7 @@ export function computePurchaseGstReport(
     totalUnits,
     surajpurUnits,
     chennaiUnits,
+    tiruvannamalaiUnits,
     grossTaxable: roundInr(grossTaxable),
     totalGst: roundInr(totalGst),
     totalCess: roundInr(totalCess),
@@ -379,7 +382,7 @@ export function computeDailyEodReport(params: {
       metric: "Vehicles Inwarded (Purchase Vouchers)",
       units: purchaseReport.totalUnits,
       amount: purchaseReport.grandNetSpend,
-      remarks: `${purchaseReport.totalVouchers} voucher(s) | Surajpur: ${purchaseReport.surajpurUnits}, Chennai: ${purchaseReport.chennaiUnits}`,
+      remarks: `${purchaseReport.totalVouchers} voucher(s) | Surajpur: ${purchaseReport.surajpurUnits}, Chennai: ${purchaseReport.chennaiUnits}, TVM: ${purchaseReport.tiruvannamalaiUnits}`,
       recordCount: purchaseReport.vouchers.length,
     },
     {

@@ -45,7 +45,7 @@ export const InwardCombinedDashboard: React.FC<InwardCombinedDashboardProps> = (
   }, [modeFilter, plantFilter, modelFilter, dateFilter, dateFrom, dateTo, searchQuery]);
 
   const plantOptions = useMemo(() => {
-    const set = new Set<string>(["Surajpur", "Chennai"]);
+    const set = new Set<string>(["Surajpur", "Chennai", "Tiruvannamalai"]);
     records.forEach((r) => {
       if (r.plantLocation) set.add(r.plantLocation);
     });

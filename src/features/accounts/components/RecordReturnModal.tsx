@@ -2,17 +2,98 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { RotateCcw, Search, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  FileSpreadsheet,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import toast from "react-hot-toast";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { getLocalDealershipBranches } from "@/core/config";
 import { PricingModelRecord } from "@/features/pricing-models";
 import { resolveVehicleWholesaleRate } from "@/features/transfers/transfers.service";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
+import { ExportDropdown } from "@/shared/ui/ExportDropdown";
+import { buildSafeCsvContent } from "@/shared/utils/csvExport";
 import { formatInr, roundInr } from "@/shared/utils/currency";
+import { normalizeToIsoDate } from "@/shared/utils/date";
+import { exportMultiSheetExcel } from "@/shared/utils/excelExport";
+import { parseSpreadsheetBuffer } from "@/shared/utils/excelParser";
+import { exportTablePdf } from "@/shared/utils/pdfExport";
+import { parsePdfInvoiceBuffer } from "@/shared/utils/pdfParser";
 import { VehicleRecord } from "@/types/inventory";
-import { RecordVehicleReturnInput, ReturnSourceType } from "../accounts.schema";
+import { RecordVehicleReturnInput } from "../accounts.schema";
+
+type ReturnEntryMode = "single" | "bulk";
+
+interface ImportedReturnMeta {
+  dcNumber?: string;
+  returnDate?: string;
+  subDealer?: string;
+  engineNumber?: string;
+  modelName?: string;
+  colorName?: string;
+  reason?: string;
+  remarks?: string;
+}
+
+interface ImportedReturnPreviewRow {
+  rowNo: number;
+  chassisNumber: string;
+  dcNumber: string;
+  returnDate: string;
+  subDealer: string;
+  engineNumber: string;
+  modelName: string;
+  colorName: string;
+  reason: string;
+  matched: boolean;
+}
+
+interface SingleReturnVehicleRow {
+  rowKey: string;
+  vehicleId: string;
+  chassisNumber: string;
+  engineNumber: string;
+  modelName: string;
+  colorName: string;
+}
+
+function createEmptyVehicleRow(): SingleReturnVehicleRow {
+  return {
+    rowKey: `ret-row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    vehicleId: "",
+    chassisNumber: "",
+    engineNumber: "",
+    modelName: "",
+    colorName: "",
+  };
+}
+
+function toPopulatedVehicleRow(
+  veh: VehicleRecord,
+  existingKey?: string
+): SingleReturnVehicleRow {
+  return {
+    rowKey:
+      existingKey ||
+      `ret-row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    vehicleId: veh.vehicleId,
+    chassisNumber: veh.chassisNumber || "",
+    engineNumber: veh.engineNumber || "",
+    modelName: veh.modelName
+      ? `${veh.modelName}${veh.modelCode ? ` (${veh.modelCode})` : ""}`
+      : "",
+    colorName: veh.colorName || "",
+  };
+}
 
 interface RecordReturnModalProps {
   isOpen: boolean;
@@ -38,6 +119,88 @@ const INPUT_CLASS =
 
 const LABEL_CLASS = "block text-[13px] font-medium text-slate-700 leading-snug mb-1.5";
 
+function parseReturnSheetRows(
+  headers: string[],
+  rows: Record<string, string>[]
+): {
+  vins: string[];
+  metaByVin: Map<string, ImportedReturnMeta>;
+  previewRows: ImportedReturnPreviewRow[];
+} {
+  const norm = (h: string) => h.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  const findCol = (matcher: (n: string) => boolean): string | undefined =>
+    headers.find((h) => matcher(norm(h)));
+
+  const chassisHeader =
+    findCol(
+      (n) =>
+        n === "chassisno" ||
+        n === "chassisnumber" ||
+        n === "chassisnovin" ||
+        n === "vin" ||
+        n === "chassis" ||
+        n === "frameno" ||
+        n.includes("chassis")
+    ) || headers[0];
+
+  const dcHeader = findCol(
+    (n) => n === "dcnumber" || n === "dcno" || n === "dc" || n.includes("challan")
+  );
+  const dateHeader = findCol((n) => n === "returndate" || n === "date" || n.includes("returndate"));
+  const dealerHeader = findCol((n) => n === "subdealer" || n === "dealer" || n.includes("dealer"));
+  const engineHeader = findCol((n) => n === "engineno" || n === "enginenumber" || n.includes("engine"));
+  const modelHeader = findCol((n) => n === "model" || n === "modelname" || n.includes("modelname"));
+  const colorHeader = findCol((n) => n === "color" || n === "colorname" || n === "colour" || n.includes("color"));
+  const reasonHeader = findCol((n) => n === "reason" || n === "returnreason");
+  const remarksHeader = findCol((n) => n === "remark" || n === "remarks" || n === "note" || n === "notes");
+
+  const metaByVin = new Map<string, ImportedReturnMeta>();
+  const previewRows: ImportedReturnPreviewRow[] = [];
+  if (!chassisHeader) return { vins: [], metaByVin, previewRows };
+
+  const vins: string[] = [];
+  rows.forEach((r, idx) => {
+    const vin = (r[chassisHeader] || "").toUpperCase().trim();
+    if (!vin) return;
+    vins.push(vin);
+    const rawDate = dateHeader ? (r[dateHeader] || "").trim() : "";
+    const isoDate = rawDate ? normalizeToIsoDate(rawDate, false) : "";
+    const dcNumber = dcHeader ? (r[dcHeader] || "").toUpperCase().trim() : "";
+    const subDealer = dealerHeader ? (r[dealerHeader] || "").trim() : "";
+    const engineNumber = engineHeader ? (r[engineHeader] || "").toUpperCase().trim() : "";
+    const modelName = modelHeader ? (r[modelHeader] || "").trim() : "";
+    const colorName = colorHeader ? (r[colorHeader] || "").trim() : "";
+    const reasonVal = reasonHeader ? (r[reasonHeader] || "").trim() : "";
+    const remarksVal = remarksHeader ? (r[remarksHeader] || "").trim() : "";
+
+    metaByVin.set(vin, {
+      dcNumber: dcNumber || undefined,
+      returnDate: isoDate || undefined,
+      subDealer: subDealer || undefined,
+      engineNumber: engineNumber || undefined,
+      modelName: modelName || undefined,
+      colorName: colorName || undefined,
+      reason: reasonVal || undefined,
+      remarks: remarksVal || undefined,
+    });
+
+    previewRows.push({
+      rowNo: idx + 1,
+      chassisNumber: vin,
+      dcNumber,
+      returnDate: isoDate || rawDate,
+      subDealer,
+      engineNumber,
+      modelName,
+      colorName,
+      reason: reasonVal || RETURN_REASONS[0],
+      matched: false,
+    });
+  });
+
+  return { vins, metaByVin, previewRows };
+}
+
 export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
   isOpen,
   dealers,
@@ -48,17 +211,27 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
   onClose,
   onSubmit,
 }) => {
-  const nonHqBranches = getLocalDealershipBranches().filter((b) => b.branchId !== "BR001");
-  const [sourceType, setSourceType] = useState<ReturnSourceType>("YBC_SUB_DEALER");
+  const [entryMode, setEntryMode] = useState<ReturnEntryMode>("single");
   const [fromSubDealerId, setFromSubDealerId] = useState(
     lockedSubDealerId || dealers[0]?.subDealerId || ""
   );
-  const [fromBranchId, setFromBranchId] = useState(nonHqBranches[0]?.branchId || "BR002");
   const [returnDate, setReturnDate] = useState(new Date().toISOString().slice(0, 10));
+  const [dcNumber, setDcNumber] = useState("");
+  const [dcError, setDcError] = useState("");
+  const [singleVehicleRows, setSingleVehicleRows] = useState<SingleReturnVehicleRow[]>(() => [
+    createEmptyVehicleRow(),
+  ]);
   const [reason, setReason] = useState(RETURN_REASONS[0]);
   const [remarks, setRemarks] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkVinInput, setBulkVinInput] = useState("");
+  const [importedFileName, setImportedFileName] = useState("");
+  const [importedRows, setImportedRows] = useState<ImportedReturnPreviewRow[]>([]);
+  const [importedMetaByVin, setImportedMetaByVin] = useState<Map<string, ImportedReturnMeta>>(
+    () => new Map()
+  );
+  const [unmatchedVins, setUnmatchedVins] = useState<string[]>([]);
   const [workspaceLeftOffset, setWorkspaceLeftOffset] = useState(0);
 
   useEffect(() => {
@@ -99,27 +272,155 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  const selectedDealer = dealers.find((d) => d.subDealerId === fromSubDealerId);
+  const dealerById = useMemo(() => {
+    const map = new Map<string, SubDealerRecord>();
+    dealers.forEach((d) => map.set(d.subDealerId, d));
+    return map;
+  }, [dealers]);
+
+  const activeSubDealerId = lockedSubDealerId || fromSubDealerId;
+  const selectedDealer = dealerById.get(activeSubDealerId);
+
+  // Single Entry restricts to activeSubDealerId; Bulk Import covers all YBC-held stock (or locked dealer)
+  const poolVehicles = useMemo(() => {
+    if (entryMode === "single") {
+      return vehicles.filter(
+        (v) => v.status === "WITH_DEALER" && v.currentSubDealerId === activeSubDealerId
+      );
+    }
+    return vehicles.filter(
+      (v) =>
+        v.status === "WITH_DEALER" &&
+        Boolean(v.currentSubDealerId) &&
+        (!lockedSubDealerId || v.currentSubDealerId === lockedSubDealerId)
+    );
+  }, [vehicles, entryMode, activeSubDealerId, lockedSubDealerId]);
 
   const eligibleVehicles = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return vehicles.filter((v) => {
-      if (sourceType !== "BRANCH") {
-        if (v.status !== "WITH_DEALER" || v.currentSubDealerId !== fromSubDealerId) return false;
-      } else {
-        if (v.status !== "AVAILABLE" || v.branchId !== fromBranchId) return false;
-      }
-      if (!q) return true;
+    if (!q) return poolVehicles;
+    return poolVehicles.filter((v) => {
+      const d = v.currentSubDealerId ? dealerById.get(v.currentSubDealerId) : undefined;
       return (
         v.chassisNumber.toLowerCase().includes(q) ||
         v.engineNumber.toLowerCase().includes(q) ||
         v.modelName.toLowerCase().includes(q) ||
-        (v.modelCode || "").toLowerCase().includes(q)
+        (v.modelCode || "").toLowerCase().includes(q) ||
+        (d?.dealerName || "").toLowerCase().includes(q)
       );
     });
-  }, [vehicles, sourceType, fromSubDealerId, fromBranchId, searchTerm]);
+  }, [poolVehicles, searchTerm, dealerById]);
+
+  const resetSingleVehicleRows = () => {
+    setSingleVehicleRows([createEmptyVehicleRow()]);
+  };
+
+  const handleAddSingleVehicleRow = () => {
+    setSingleVehicleRows((prev) => [...prev, createEmptyVehicleRow()]);
+  };
+
+  const handleRemoveSingleVehicleRow = (rowKey: string) => {
+    const target = singleVehicleRows.find((r) => r.rowKey === rowKey);
+    setSingleVehicleRows((prev) => {
+      const next = prev.filter((r) => r.rowKey !== rowKey);
+      return next.length > 0 ? next : [createEmptyVehicleRow()];
+    });
+    if (target?.vehicleId) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(target.vehicleId);
+        return next;
+      });
+    }
+  };
+
+  const updateSingleVehicleField = (
+    rowKey: string,
+    field: "chassisNumber" | "engineNumber" | "modelName" | "colorName",
+    value: string
+  ) => {
+    setSingleVehicleRows((prev) =>
+      prev.map((row) => (row.rowKey === rowKey ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const switchEntryMode = (nextMode: ReturnEntryMode) => {
+    setEntryMode(nextMode);
+    setSearchTerm("");
+    setUnmatchedVins([]);
+    if (nextMode === "single") {
+      const validVehicles = vehicles.filter(
+        (v) => v.status === "WITH_DEALER" && v.currentSubDealerId === activeSubDealerId
+      );
+      const validById = new Map(validVehicles.map((v) => [v.vehicleId, v]));
+      const keptIds = Array.from(selectedIds).filter((id) => validById.has(id));
+      if (keptIds.length === 0) {
+        setSelectedIds(new Set());
+        resetSingleVehicleRows();
+      } else {
+        setSelectedIds(new Set(keptIds));
+        setSingleVehicleRows(keptIds.map((id) => toPopulatedVehicleRow(validById.get(id)!)));
+      }
+    }
+  };
 
   const toggleVehicle = (id: string) => {
+    const veh = poolVehicles.find((v) => v.vehicleId === id);
+    if (entryMode === "single") {
+      const allowMultiSlots = singleVehicleRows.length > 1;
+      if (!allowMultiSlots) {
+        if (selectedIds.has(id)) {
+          setSelectedIds(new Set());
+          resetSingleVehicleRows();
+        } else {
+          setSelectedIds(new Set([id]));
+          setSingleVehicleRows([
+            veh
+              ? toPopulatedVehicleRow(veh, singleVehicleRows[0]?.rowKey)
+              : createEmptyVehicleRow(),
+          ]);
+        }
+        return;
+      }
+
+      if (selectedIds.has(id)) {
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setSingleVehicleRows((prev) =>
+          prev.map((r) =>
+            r.vehicleId === id ? { ...createEmptyVehicleRow(), rowKey: r.rowKey } : r
+          )
+        );
+      } else {
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.add(id);
+          return next;
+        });
+        if (veh) {
+          setSingleVehicleRows((prev) => {
+            const emptyIdx = prev.findIndex(
+              (r) =>
+                !r.vehicleId &&
+                !r.chassisNumber.trim() &&
+                !r.engineNumber.trim() &&
+                !r.modelName.trim()
+            );
+            if (emptyIdx >= 0) {
+              return prev.map((r, i) =>
+                i === emptyIdx ? toPopulatedVehicleRow(veh, r.rowKey) : r
+              );
+            }
+            return [...prev, toPopulatedVehicleRow(veh)];
+          });
+        }
+      }
+      return;
+    }
+
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -128,28 +429,346 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
     });
   };
 
+  const applyChassisListMatch = (rawList: string[], sourceLabel?: string) => {
+    const uniqueVins = Array.from(
+      new Set(rawList.map((v) => v.toUpperCase().trim()).filter(Boolean))
+    );
+    if (uniqueVins.length === 0) {
+      toast.error("No Chassis Numbers (VIN) found to match.");
+      return;
+    }
+
+    const byChassis = new Map<string, VehicleRecord>();
+    poolVehicles.forEach((v) => {
+      byChassis.set(v.chassisNumber.toUpperCase().trim(), v);
+    });
+
+    const matchedIds = new Set<string>();
+    const missing: string[] = [];
+
+    uniqueVins.forEach((vin) => {
+      const found = byChassis.get(vin);
+      if (found) matchedIds.add(found.vehicleId);
+      else missing.push(vin);
+    });
+
+    setSelectedIds(matchedIds);
+    setUnmatchedVins(missing);
+
+    if (matchedIds.size > 0) {
+      toast.success(
+        `${matchedIds.size} vehicle${matchedIds.size > 1 ? "s" : ""} matched${
+          sourceLabel ? ` from ${sourceLabel}` : ""
+        }${missing.length > 0 ? ` (${missing.length} not held by YBC dealers)` : ""}`
+      );
+    } else {
+      toast.error("None of those VINs are currently held by any eligible YBC sub-dealer.");
+    }
+  };
+
+  const handleBulkFileSelected = async (file: File) => {
+    try {
+      const buf = await file.arrayBuffer();
+      const isPdf = file.name.toLowerCase().trim().endsWith(".pdf");
+      const sheet = isPdf
+        ? await parsePdfInvoiceBuffer(buf, file.name)
+        : parseSpreadsheetBuffer(buf);
+      const { vins, metaByVin, previewRows } = parseReturnSheetRows(sheet.headers, sheet.rows);
+
+      const matchedSet = new Set(
+        poolVehicles.map((v) => v.chassisNumber.toUpperCase().trim())
+      );
+      setImportedFileName(file.name);
+      setImportedMetaByVin(metaByVin);
+      setImportedRows(
+        previewRows.map((row) => ({ ...row, matched: matchedSet.has(row.chassisNumber) }))
+      );
+      setBulkVinInput(vins.join("\n"));
+      applyChassisListMatch(vins, file.name);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to parse return sheet");
+    }
+  };
+
+  const handleMatchPastedVins = () => {
+    const tokens = bulkVinInput
+      .split(/[\s,;|\n\r]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    setImportedFileName("");
+    setImportedRows([]);
+    setImportedMetaByVin(new Map());
+    applyChassisListMatch(tokens);
+  };
+
+  const buildSampleRows = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (poolVehicles.length > 0) {
+      return poolVehicles.slice(0, 5).map((v, idx) => {
+        const dealer = v.currentSubDealerId ? dealerById.get(v.currentSubDealerId) : undefined;
+        return [
+          idx + 1,
+          `DC-00${idx + 1}`,
+          today,
+          dealer ? `${dealer.dealerName} (${dealer.dealerCode})` : "",
+          v.chassisNumber,
+          v.engineNumber || "",
+          v.modelName || "",
+          v.colorName || "",
+          RETURN_REASONS[0],
+          "",
+        ];
+      });
+    }
+    return [
+      [
+        1,
+        "DC-001",
+        today,
+        "Arakkonam Yamaha Center (ARAKK)",
+        "ME1RG66SAMPLE0001",
+        "G3N4ESAMPLE00001",
+        "YAMAHA MT-15",
+        "METALLIC BLACK",
+        "Unsold Stock Return",
+        "Sample entry",
+      ],
+      [
+        2,
+        "DC-001",
+        today,
+        "Arakkonam Yamaha Center (ARAKK)",
+        "ME1SELSAMPLE00002",
+        "E33SESAMPLE00002",
+        "YAMAHA RAYZR 125 FI",
+        "MATTE BLUE",
+        "Color / Model Swap",
+        "Sample entry",
+      ],
+    ];
+  };
+
+  const handleDownloadSampleExcel = () => {
+    const headers = [
+      "S.No",
+      "DC Number",
+      "Return Date",
+      "Sub-Dealer",
+      "Chassis No.",
+      "Engine No",
+      "Model",
+      "Color",
+      "Reason",
+      "Remark",
+    ];
+    const guideHeaders = ["Column Header", "Required", "Notes", "Example"];
+    const guideRows = [
+      ["S.No", "Optional", "Row number", "1"],
+      ["DC Number", "Recommended", "Delivery Challan number for return tracking", "DC-001"],
+      ["Return Date", "Recommended", "YYYY-MM-DD or DD/MM/YYYY (defaults to today)", "2026-12-23"],
+      ["Sub-Dealer", "Optional", "Auto-detected from Chassis No. in YBC stock", "Arakkonam Yamaha Center (ARAKK)"],
+      ["Chassis No.", "REQUIRED", "Exact VIN currently held by the YBC sub-dealer", "ME1RG66SAMPLE0001"],
+      ["Engine No", "Recommended", "Engine number for verification", "G3N4ESAMPLE00001"],
+      ["Model", "Recommended", "Vehicle model name", "YAMAHA MT-15"],
+      ["Color", "Recommended", "Vehicle color", "METALLIC BLACK"],
+      ["Reason", "Recommended", "Return reason", "Unsold Stock Return"],
+      ["Remark", "Optional", "Additional return remark", "Sample entry"],
+    ];
+
+    exportMultiSheetExcel("YBC_Bulk_Return_Sample.xlsx", [
+      { name: "Data", headers, rows: buildSampleRows() },
+      { name: "Column Guide", headers: guideHeaders, rows: guideRows },
+    ]);
+  };
+
+  const handleDownloadSampleCsv = () => {
+    const headers = [
+      "S.No",
+      "DC Number",
+      "Return Date",
+      "Sub-Dealer",
+      "Chassis No.",
+      "Engine No",
+      "Model",
+      "Color",
+      "Reason",
+      "Remark",
+    ];
+    const csv = buildSafeCsvContent(headers, buildSampleRows());
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "YBC_Bulk_Return_Sample.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadSamplePdf = async () => {
+    const sampleRows = buildSampleRows();
+    await exportTablePdf({
+      fileName: "YBC_Bulk_Return_Sample.pdf",
+      title: "Sample YBC Vehicle Return Sheet (Bulk Import Format)",
+      subtitle: "Sub-Dealer Return Challan Template",
+      orientation: "landscape",
+      meta: [
+        { label: "Sample DC No", value: "DC-001" },
+        { label: "Return Date", value: new Date().toISOString().slice(0, 10) },
+        { label: "Sample Units", value: `${sampleRows.length} Units` },
+        { label: "Source", value: "YBC / Sub-Dealer Return" },
+      ],
+      headers: [
+        "S.No",
+        "DC No",
+        "Return Date",
+        "Sub-Dealer",
+        "Chassis No.",
+        "Engine No",
+        "Model Name",
+        "Color",
+        "Reason",
+      ],
+      rows: sampleRows.map((r) => [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]]),
+      columnStyles: {
+        0: { cellWidth: 11, halign: "center" },
+        1: { cellWidth: 18 },
+        2: { cellWidth: 23 },
+        4: { cellWidth: 38 },
+        5: { cellWidth: 34 },
+      },
+    });
+  };
+
   const totalCreditPreview = useMemo(() => {
-    if (sourceType === "BRANCH") return 0;
     return roundInr(
-      eligibleVehicles
+      poolVehicles
         .filter((v) => selectedIds.has(v.vehicleId))
         .reduce((sum, v) => sum + resolveVehicleWholesaleRate(v, pricingModels), 0)
     );
-  }, [eligibleVehicles, selectedIds, sourceType, pricingModels]);
+  }, [poolVehicles, selectedIds, pricingModels]);
+
+  const allEligibleSelected =
+    eligibleVehicles.length > 0 &&
+    eligibleVehicles.every((v) => selectedIds.has(v.vehicleId));
+
+  const toggleAllEligible = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allEligibleSelected) {
+        eligibleVehicles.forEach((v) => next.delete(v.vehicleId));
+      } else {
+        eligibleVehicles.forEach((v) => next.add(v.vehicleId));
+      }
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await onSubmit({
-      sourceType,
-      fromSubDealerId: sourceType !== "BRANCH" ? fromSubDealerId : undefined,
-      fromBranchId: sourceType === "BRANCH" ? fromBranchId : undefined,
-      toBranchId: "BR001",
-      returnDate,
-      reason,
-      remarks: remarks.trim() || undefined,
-      vehicleIds: Array.from(selectedIds),
+
+    if (entryMode === "single") {
+      if (!dcNumber.trim()) {
+        setDcError("DC Number is required.");
+        toast.error("Please enter DC Number.");
+        return;
+      }
+
+      const finalVehicleIds = new Set(selectedIds);
+      const byChassis = new Map<string, VehicleRecord>();
+      poolVehicles.forEach((v) => {
+        byChassis.set(v.chassisNumber.toUpperCase().trim(), v);
+      });
+      singleVehicleRows.forEach((row) => {
+        const ch = row.chassisNumber.toUpperCase().trim();
+        if (ch && byChassis.has(ch)) {
+          finalVehicleIds.add(byChassis.get(ch)!.vehicleId);
+        }
+      });
+
+      const formattedDetails = singleVehicleRows
+        .map((row, idx) => {
+          const parts = [
+            row.modelName.trim(),
+            row.colorName.trim(),
+            row.chassisNumber.trim() ? `VIN: ${row.chassisNumber.trim().toUpperCase()}` : "",
+            row.engineNumber.trim() ? `Eng: ${row.engineNumber.trim().toUpperCase()}` : "",
+          ].filter(Boolean);
+          if (parts.length === 0) return "";
+          return singleVehicleRows.length > 1 ? `#${idx + 1} ${parts.join(" | ")}` : parts.join(" | ");
+        })
+        .filter(Boolean)
+        .join(" ; ");
+
+      const ok = await onSubmit({
+        sourceType: selectedDealer?.dealerType === "OTHER_DEALER" ? "OTHER_DEALER" : "YBC_SUB_DEALER",
+        fromSubDealerId: activeSubDealerId,
+        toBranchId: "BR001",
+        returnDate,
+        dcNumber: dcNumber.trim().toUpperCase(),
+        vehicleDetails: formattedDetails || undefined,
+        reason,
+        remarks: remarks.trim() || undefined,
+        vehicleIds: Array.from(finalVehicleIds),
+      });
+      if (ok) onClose();
+      return;
+    }
+
+    // Bulk Import mode: auto-group selected vehicles by their holding YBC / Sub-Dealer
+    const selectedVehicles = poolVehicles.filter((v) => selectedIds.has(v.vehicleId));
+    const groupedByDealer = new Map<string, VehicleRecord[]>();
+    selectedVehicles.forEach((v) => {
+      if (!v.currentSubDealerId) return;
+      const list = groupedByDealer.get(v.currentSubDealerId) || [];
+      list.push(v);
+      groupedByDealer.set(v.currentSubDealerId, list);
     });
-    if (ok) onClose();
+
+    if (groupedByDealer.size === 0) {
+      toast.error("Select or upload at least one sub-dealer held vehicle to return.");
+      return;
+    }
+
+    const fallbackDate = new Date().toISOString().slice(0, 10);
+    let allSucceeded = true;
+
+    for (const [dealerId, dealerVehicles] of groupedByDealer.entries()) {
+      const dealer = dealerById.get(dealerId);
+      const firstVinMeta = importedMetaByVin.get(
+        dealerVehicles[0]?.chassisNumber.toUpperCase().trim() || ""
+      );
+      const formattedBulkDetails = dealerVehicles
+        .map((v) => {
+          const meta = importedMetaByVin.get(v.chassisNumber.toUpperCase().trim());
+          return [
+            meta?.modelName || v.modelName,
+            meta?.colorName || v.colorName,
+            `VIN: ${v.chassisNumber}`,
+            meta?.engineNumber || v.engineNumber ? `Eng: ${meta?.engineNumber || v.engineNumber}` : "",
+          ]
+            .filter(Boolean)
+            .join(" | ");
+        })
+        .join(" ; ");
+
+      const ok = await onSubmit({
+        sourceType: dealer?.dealerType === "OTHER_DEALER" ? "OTHER_DEALER" : "YBC_SUB_DEALER",
+        fromSubDealerId: dealerId,
+        toBranchId: "BR001",
+        returnDate: firstVinMeta?.returnDate || fallbackDate,
+        dcNumber: firstVinMeta?.dcNumber,
+        vehicleDetails: formattedBulkDetails || undefined,
+        reason: firstVinMeta?.reason || RETURN_REASONS[0],
+        remarks: firstVinMeta?.remarks,
+        vehicleIds: dealerVehicles.map((v) => v.vehicleId),
+      });
+      if (!ok) {
+        allSucceeded = false;
+        break;
+      }
+    }
+
+    if (allSucceeded) onClose();
   };
 
   if (!isOpen || typeof document === "undefined") return null;
@@ -189,9 +808,13 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
               >
                 Record Vehicle Return
               </h2>
-              {sourceType !== "BRANCH" && selectedDealer && (
+              {entryMode === "single" && selectedDealer ? (
                 <p className="text-[12.5px] font-medium text-slate-500 leading-tight truncate mt-0.5">
                   {selectedDealer.dealerName} ({selectedDealer.dealerCode})
+                </p>
+              ) : (
+                <p className="text-[12.5px] font-medium text-slate-500 leading-tight truncate mt-0.5">
+                  Upload .xlsx / .csv sheet or match VINs directly ({poolVehicles.length} held by dealers)
                 </p>
               )}
             </div>
@@ -208,122 +831,388 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
 
         {/* Scrollable Form Body */}
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-4">
-          {!lockedSubDealerId && (
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceType("YBC_SUB_DEALER");
-                  setSelectedIds(new Set());
-                }}
-                className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors ${
-                  sourceType !== "BRANCH"
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-800"
-                }`}
-              >
-                Sub-Dealer / YBC Return
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceType("BRANCH");
-                  setSelectedIds(new Set());
-                }}
-                className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors ${
-                  sourceType === "BRANCH"
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-800"
-                }`}
-              >
-                Own Branch Return
-              </button>
-            </div>
-          )}
+          {/* Mode Switcher: Single Entry | Bulk Import */}
+          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => switchEntryMode("single")}
+              className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors ${
+                entryMode === "single"
+                  ? "bg-white text-blue-700 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-800"
+              }`}
+            >
+              Single Entry
+            </button>
+            <button
+              type="button"
+              onClick={() => switchEntryMode("bulk")}
+              className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors ${
+                entryMode === "bulk"
+                  ? "bg-white text-blue-700 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-800"
+              }`}
+            >
+              Bulk Import
+            </button>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-            {sourceType !== "BRANCH" ? (
+          {/* 4 Return Metadata Fields — shown only in Single Entry mode */}
+          {entryMode === "single" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
               <div className="min-w-0">
                 <label className={LABEL_CLASS}>
                   Returning Sub-Dealer <span className="text-rose-500">*</span>
                 </label>
-                <CustomDropdown
-                  value={fromSubDealerId}
-                  onChange={(v) => {
-                    setFromSubDealerId(v);
-                    setSelectedIds(new Set());
-                  }}
-                  options={dealers.map((d) => ({
-                    value: d.subDealerId,
-                    label: `${d.dealerName} (${d.dealerCode})`,
-                  }))}
-                  placeholder="Select Dealer"
-                />
+                {lockedSubDealerId ? (
+                  <div className="box-border w-full h-[42px] px-3.5 bg-slate-100 border border-slate-200 rounded-[10px] text-[14px] font-medium text-slate-600 flex items-center truncate">
+                    {selectedDealer
+                      ? `${selectedDealer.dealerName} (${selectedDealer.dealerCode})`
+                      : activeSubDealerId}
+                  </div>
+                ) : (
+                  <CustomDropdown
+                    value={fromSubDealerId}
+                    onChange={(v) => {
+                      setFromSubDealerId(v);
+                      setSelectedIds(new Set());
+                      resetSingleVehicleRows();
+                      setUnmatchedVins([]);
+                    }}
+                    options={dealers.map((d) => ({
+                      value: d.subDealerId,
+                      label: `${d.dealerName} (${d.dealerCode})`,
+                    }))}
+                    placeholder="Select Dealer"
+                  />
+                )}
               </div>
-            ) : (
+
               <div className="min-w-0">
                 <label className={LABEL_CLASS}>
-                  Returning Branch <span className="text-rose-500">*</span>
+                  Return Date <span className="text-rose-500">*</span>
+                </label>
+                <CustomDatePicker value={returnDate} onChange={setReturnDate} />
+              </div>
+
+              <div className="min-w-0">
+                <label className={LABEL_CLASS}>
+                  Reason <span className="text-rose-500">*</span>
                 </label>
                 <CustomDropdown
-                  value={fromBranchId}
-                  onChange={(v) => {
-                    setFromBranchId(v);
-                    setSelectedIds(new Set());
-                  }}
-                  options={nonHqBranches.map((b) => ({
-                    value: b.branchId,
-                    label: `${b.branchName} (${b.branchCode})`,
-                  }))}
+                  value={reason}
+                  onChange={setReason}
+                  options={RETURN_REASONS.map((r) => ({ value: r, label: r }))}
                 />
               </div>
-            )}
 
-            <div className="min-w-0">
-              <label className={LABEL_CLASS}>
-                Return Date <span className="text-rose-500">*</span>
-              </label>
-              <CustomDatePicker value={returnDate} onChange={setReturnDate} />
+              <div className="min-w-0">
+                <label className={LABEL_CLASS}>Note (Optional)</label>
+                <input
+                  type="text"
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  placeholder="Optional return remark..."
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label className={LABEL_CLASS}>
+                  DC Number <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={dcNumber}
+                  onChange={(e) => {
+                    setDcNumber(e.target.value);
+                    if (dcError) setDcError("");
+                  }}
+                  placeholder="Enter DC Number (e.g. DC-001)"
+                  aria-invalid={Boolean(dcError)}
+                  className={`${INPUT_CLASS} uppercase tabular-nums ${
+                    dcError ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20" : ""
+                  }`}
+                />
+                {dcError && (
+                  <p className="text-xs font-medium text-rose-600 mt-1">{dcError}</p>
+                )}
+              </div>
+
+              <div className="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Vehicle Details ({singleVehicleRows.length})
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Auto-filled when you pick a bike below · Editable
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  {singleVehicleRows.map((row, idx) => (
+                    <div
+                      key={row.rowKey}
+                      className="rounded-xl border border-slate-200 bg-white p-3 space-y-3"
+                    >
+                      {singleVehicleRows.length > 1 && (
+                        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                          <span className="text-xs font-bold text-slate-700">
+                            Return Vehicle #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSingleVehicleRow(row.rowKey)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
+                        <div className="min-w-0">
+                          <label className={LABEL_CLASS}>Chassis No (VIN)</label>
+                          <input
+                            type="text"
+                            value={row.chassisNumber}
+                            onChange={(e) =>
+                              updateSingleVehicleField(
+                                row.rowKey,
+                                "chassisNumber",
+                                e.target.value
+                              )
+                            }
+                            placeholder="Enter or select Chassis No..."
+                            className={`${INPUT_CLASS} uppercase font-mono tabular-nums`}
+                          />
+                        </div>
+
+                        <div className="min-w-0">
+                          <label className={LABEL_CLASS}>Engine No</label>
+                          <input
+                            type="text"
+                            value={row.engineNumber}
+                            onChange={(e) =>
+                              updateSingleVehicleField(
+                                row.rowKey,
+                                "engineNumber",
+                                e.target.value
+                              )
+                            }
+                            placeholder="Enter or select Engine No..."
+                            className={`${INPUT_CLASS} uppercase font-mono tabular-nums`}
+                          />
+                        </div>
+
+                        <div className="min-w-0">
+                          <label className={LABEL_CLASS}>Model</label>
+                          <input
+                            type="text"
+                            value={row.modelName}
+                            onChange={(e) =>
+                              updateSingleVehicleField(
+                                row.rowKey,
+                                "modelName",
+                                e.target.value
+                              )
+                            }
+                            placeholder="Enter or select Model..."
+                            className={INPUT_CLASS}
+                          />
+                        </div>
+
+                        <div className="min-w-0">
+                          <label className={LABEL_CLASS}>Color</label>
+                          <input
+                            type="text"
+                            value={row.colorName}
+                            onChange={(e) =>
+                              updateSingleVehicleField(
+                                row.rowKey,
+                                "colorName",
+                                e.target.value
+                              )
+                            }
+                            placeholder="Enter or select Color..."
+                            className={INPUT_CLASS}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleAddSingleVehicleRow}
+                    className={`${BUTTON_VARIANTS.secondary} h-9 px-3.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 border-dashed border-blue-300 text-blue-700 hover:bg-blue-50 hover:border-blue-400`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Return</span>
+                  </button>
+                </div>
+              </div>
             </div>
+          )}
 
-            <div className="min-w-0">
-              <label className={LABEL_CLASS}>
-                Reason <span className="text-rose-500">*</span>
-              </label>
-              <CustomDropdown
-                value={reason}
-                onChange={setReason}
-                options={RETURN_REASONS.map((r) => ({ value: r, label: r }))}
-              />
+          {/* Bulk Import Panel */}
+          {entryMode === "bulk" && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                  <FileSpreadsheet className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>Bulk Import Return Sheet (.xlsx / .pdf / .csv) or Paste VINs</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ExportDropdown
+                    label="Sample Format"
+                    excelLabel="Sample Excel (.xlsx)"
+                    pdfLabel="Sample PDF (.pdf)"
+                    csvLabel="Sample CSV (.csv)"
+                    title="Download sample return sheet in Excel, PDF, or CSV"
+                    triggerClassName="px-2.5 py-1.5 text-xs font-semibold rounded-lg"
+                    onExportExcel={handleDownloadSampleExcel}
+                    onExportPdf={() => void handleDownloadSamplePdf()}
+                    onExportCsv={handleDownloadSampleCsv}
+                  />
+                  <label
+                    className={`${BUTTON_VARIANTS.primary} px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer`}
+                  >
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    <span>Upload Excel / PDF / CSV</span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.csv,.txt,.pdf"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleBulkFileSelected(file);
+                        e.target.value = "";
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {importedRows.length > 0 && (
+                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-40">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase">
+                      <tr>
+                        <th className="py-2 px-2.5">#</th>
+                        <th className="py-2 px-2.5">DC No</th>
+                        <th className="py-2 px-2.5">Chassis No (VIN)</th>
+                        <th className="py-2 px-2.5">Engine No</th>
+                        <th className="py-2 px-2.5">Model / Color</th>
+                        <th className="py-2 px-2.5">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {importedRows.map((row) => (
+                        <tr key={`${row.rowNo}-${row.chassisNumber}`}>
+                          <td className="py-1.5 px-2.5 text-slate-400 tabular-nums">{row.rowNo}</td>
+                          <td className="py-1.5 px-2.5 font-mono text-slate-700">{row.dcNumber || "—"}</td>
+                          <td className="py-1.5 px-2.5 font-mono font-semibold text-slate-900">{row.chassisNumber}</td>
+                          <td className="py-1.5 px-2.5 font-mono text-slate-600">{row.engineNumber || "—"}</td>
+                          <td className="py-1.5 px-2.5 text-slate-700 truncate max-w-[160px]">
+                            {[row.modelName, row.colorName].filter(Boolean).join(" · ") || "—"}
+                          </td>
+                          <td className="py-1.5 px-2.5 whitespace-nowrap">
+                            {row.matched ? (
+                              <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                                Ready
+                              </span>
+                            ) : (
+                              <span className="inline-flex px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
+                                Not in YBC Stock
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <textarea
+                  rows={2}
+                  value={bulkVinInput}
+                  onChange={(e) => setBulkVinInput(e.target.value)}
+                  placeholder="Paste Chassis Numbers (VIN) separated by comma or new line..."
+                  className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-[10px] text-xs font-mono text-slate-800 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleMatchPastedVins}
+                  disabled={!bulkVinInput.trim()}
+                  className={`${BUTTON_VARIANTS.secondary} px-3.5 py-2 text-xs font-semibold rounded-[10px] shrink-0 self-stretch sm:self-center`}
+                >
+                  Match VINs
+                </button>
+              </div>
+
+              {(importedFileName || unmatchedVins.length > 0 || selectedIds.size > 0) && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {importedFileName && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">
+                      File: {importedFileName}
+                    </span>
+                  )}
+                  {selectedIds.size > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {selectedIds.size} vehicle{selectedIds.size > 1 ? "s" : ""} selected for return
+                    </span>
+                  )}
+                  {unmatchedVins.length > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium"
+                      title={unmatchedVins.join(", ")}
+                    >
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      {unmatchedVins.length} unmatched ({unmatchedVins.slice(0, 2).join(", ")}
+                      {unmatchedVins.length > 2 ? "..." : ""})
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
+          )}
 
-            <div className="min-w-0">
-              <label className={LABEL_CLASS}>Note (Optional)</label>
-              <input
-                type="text"
-                value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
-                placeholder="Optional return remark..."
-                className={INPUT_CLASS}
-              />
-            </div>
-          </div>
-
+          {/* Vehicle Picker */}
           <div className="space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <label className="text-[13px] font-medium text-slate-700 leading-snug">
-                Select Vehicle(s) to Return{" "}
-                <span className="text-slate-500 font-normal">
-                  ({selectedIds.size} selected / {eligibleVehicles.length} available)
-                </span>
-              </label>
-              <div className="relative w-full sm:w-56 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="text-[13px] font-medium text-slate-700 leading-snug">
+                  {entryMode === "single"
+                    ? "Select Vehicle to Return"
+                    : "Select Vehicle(s) to Return"}{" "}
+                  <span className="text-slate-500 font-normal">
+                    ({selectedIds.size} selected / {eligibleVehicles.length} available)
+                  </span>
+                </label>
+                {entryMode === "bulk" && eligibleVehicles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={toggleAllEligible}
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                  >
+                    {allEligibleSelected ? "Clear All" : "Select All"}
+                  </button>
+                )}
+              </div>
+              <div className="relative w-full sm:w-64 shrink-0">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search VIN / model..."
+                  placeholder={entryMode === "bulk" ? "Search VIN / dealer / model..." : "Search VIN / model..."}
                   className="box-border w-full h-9 pl-9 pr-3 rounded-[10px] border border-slate-300 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 />
               </div>
@@ -332,12 +1221,14 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
             <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
               {eligibleVehicles.length === 0 ? (
                 <div className="p-6 text-center text-[13px] text-slate-500">
-                  No vehicles currently held by this{" "}
-                  {sourceType === "BRANCH" ? "branch" : "sub-dealer"}.
+                  {entryMode === "single"
+                    ? "No vehicles currently held by this sub-dealer."
+                    : "No vehicles currently held by any YBC sub-dealer."}
                 </div>
               ) : (
                 eligibleVehicles.map((v) => {
                   const checked = selectedIds.has(v.vehicleId);
+                  const dealer = v.currentSubDealerId ? dealerById.get(v.currentSubDealerId) : undefined;
                   return (
                     <label
                       key={v.vehicleId}
@@ -347,25 +1238,39 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <input
-                          type="checkbox"
+                          type={
+                            entryMode === "single" && singleVehicleRows.length === 1
+                              ? "radio"
+                              : "checkbox"
+                          }
+                          name={
+                            entryMode === "single" && singleVehicleRows.length === 1
+                              ? "singleReturnVehicle"
+                              : undefined
+                          }
                           checked={checked}
                           onChange={() => toggleVehicle(v.vehicleId)}
                           className="w-4 h-4 rounded border-slate-300 accent-blue-600 cursor-pointer shrink-0"
                         />
                         <div className="min-w-0">
-                          <div className="font-semibold text-slate-900 tabular-nums truncate">
-                            {v.chassisNumber}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-slate-900 tabular-nums truncate">
+                              {v.chassisNumber}
+                            </span>
+                            {entryMode === "bulk" && dealer && (
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 truncate">
+                                {dealer.dealerName}
+                              </span>
+                            )}
                           </div>
                           <div className="text-[12px] text-slate-500 truncate">
                             {v.modelName} ({v.modelCode}) &bull; {v.colorName}
                           </div>
                         </div>
                       </div>
-                      {sourceType !== "BRANCH" && (
-                        <div className="text-[12.5px] font-semibold text-emerald-700 whitespace-nowrap tabular-nums shrink-0">
-                          CR ₹{formatInr(resolveVehicleWholesaleRate(v, pricingModels))}
-                        </div>
-                      )}
+                      <div className="text-[12.5px] font-semibold text-emerald-700 whitespace-nowrap tabular-nums shrink-0">
+                        CR ₹{formatInr(resolveVehicleWholesaleRate(v, pricingModels))}
+                      </div>
                     </label>
                   );
                 })
@@ -378,7 +1283,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
               Returns selected vehicle(s) to <strong>Tirupattur Inventory (AVAILABLE)</strong> and
               removes them from the dealer&apos;s vehicle list.
             </span>
-            {sourceType !== "BRANCH" && totalCreditPreview > 0 && (
+            {totalCreditPreview > 0 && (
               <span className="font-semibold text-emerald-700 whitespace-nowrap tabular-nums">
                 Auto Ledger Credit: ₹{formatInr(totalCreditPreview)}
               </span>
@@ -409,4 +1314,3 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
     document.body
   );
 };
-

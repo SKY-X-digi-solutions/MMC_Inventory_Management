@@ -1,3 +1,4 @@
+import { SupplierPlantLocation } from "@/core/config";
 import { exportMultiSheetExcel } from "@/shared/utils/excelExport";
 import { PurchaseVoucher } from "@/types/inventory";
 import { SprintVoucherRecord } from "./purchaseVouchers.schema";
@@ -16,7 +17,14 @@ export function mapLegacyToSprintVoucher(v: PurchaseVoucher): SprintVoucherRecor
     entryMode: (v.totalQuantity || 0) > 1 ? "BULK_DISPATCH" : "SINGLE_ENTRY",
     supplierId: v.supplierId,
     supplierName: v.supplierName,
-    plantLocation: v.supplierName.toLowerCase().includes("chennai") ? "Chennai" : "Surajpur",
+    plantLocation: ((): SupplierPlantLocation => {
+      const lower = v.supplierName.toLowerCase();
+      if (lower.includes("tiruvannamalai") || lower.includes("thiruvannamalai")) {
+        return "Tiruvannamalai";
+      }
+      if (lower.includes("chennai")) return "Chennai";
+      return "Surajpur";
+    })(),
     partyCode: "",
     supplierInvoiceNo: v.supplierInvoiceNo,
     invoiceDate: v.purchaseDate,

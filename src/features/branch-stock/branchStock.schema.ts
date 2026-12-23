@@ -1,3 +1,4 @@
+import { SupplierPlantLocation } from "@/core/config";
 import { CanonicalRecord } from "@/core/db/firestore.helper";
 import { VehicleRecord } from "@/types/inventory";
 
@@ -14,7 +15,7 @@ export interface BranchVehicleDoc extends VehicleRecord, CanonicalRecord {
   currentSubDealerId: string | null;
   lastTransferId: string | null;
   specCode?: string;
-  plantLocation: "Surajpur" | "Chennai";
+  plantLocation: SupplierPlantLocation;
   invoiceDocumentUrl?: string;
   inwardDate: string;
   mmcDealerId: string;

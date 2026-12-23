@@ -57,7 +57,7 @@ export function validateSingleInwardFields(
   }
 
   if (APP_CONFIG.features.enableSupplierPlantSelector && !values.plantId.trim()) {
-    errors.plantId = "Select dispatch plant (Surajpur or Chennai).";
+    errors.plantId = "Select dispatch plant (Surajpur, Chennai, or Tiruvannamalai).";
   }
 
   const inv = values.supplierInvoiceNo.trim();

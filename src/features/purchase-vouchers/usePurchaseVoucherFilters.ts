@@ -25,7 +25,7 @@ export function usePurchaseVoucherFilters(records: SprintVoucherRecord[]) {
   const [dateTo, setDateTo] = useState("");
 
   const plantOptions = useMemo(() => {
-    const set = new Set<string>(["Surajpur", "Chennai"]);
+    const set = new Set<string>(["Surajpur", "Chennai", "Tiruvannamalai"]);
     records.forEach((r) => {
       if (r.plantLocation) set.add(r.plantLocation);
     });

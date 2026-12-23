@@ -45,6 +45,7 @@ export interface PurchaseGstSummary {
   totalUnits: number;
   surajpurUnits: number;
   chennaiUnits: number;
+  tiruvannamalaiUnits: number;
   grossTaxable: number;
   totalGst: number;
   totalCess: number;

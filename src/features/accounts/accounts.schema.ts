@@ -28,6 +28,8 @@ export interface VehicleReturnRecord extends CanonicalRecord {
   toBranchId: string;
   toBranchName: string;
   returnDate: string; // YYYY-MM-DD
+  dcNumber?: string;
+  vehicleDetails?: string;
   reason: string;
   remarks?: string;
   items: ReturnedVehicleItem[];
@@ -43,6 +45,8 @@ export interface RecordVehicleReturnInput {
   fromBranchId?: string;
   toBranchId?: string; // defaults to BR001 Tirupattur
   returnDate: string;
+  dcNumber?: string;
+  vehicleDetails?: string;
   reason: string;
   remarks?: string;
   vehicleIds: string[];

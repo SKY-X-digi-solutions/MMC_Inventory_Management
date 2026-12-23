@@ -12,10 +12,12 @@ import { getInwardReceivingBranches } from "@/core/config";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { HEADER_TAB_BUTTON, HEADER_TAB_GROUP } from "@/shared/ui/buttonStyles";
+import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { FileUploadZone } from "@/shared/ui/FileUploadZone";
 import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { OfficialVoucherPrint } from "@/features/purchase-vouchers";
+import { InwardService } from "../inward.service";
 import { InwardWorkspaceMode, useInward } from "../useInward";
 import { BulkStagingPreview } from "./BulkStagingPreview";
 import { InwardCombinedDashboard } from "./InwardCombinedDashboard";
@@ -225,6 +227,19 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
                 onDropUpload={handleDroppedFile}
                 onDropComplete={completeDroppedFile}
                 onDropError={handleDropError}
+                secondaryAction={
+                  <ExportDropdown
+                    label="Sample Format"
+                    excelLabel="Sample Excel (.xlsx)"
+                    pdfLabel="Sample PDF (.pdf)"
+                    csvLabel="Sample CSV (.csv)"
+                    title="Download sample dispatch sheet in Excel, PDF, or CSV"
+                    triggerClassName="px-4 py-2.5 text-sm font-semibold rounded-xl"
+                    onExportExcel={() => InwardService.downloadSampleDispatchExcel()}
+                    onExportPdf={() => void InwardService.downloadSampleDispatchPdf()}
+                    onExportCsv={() => InwardService.downloadSampleDispatchCsv()}
+                  />
+                }
               />
             ) : (
               <BulkStagingPreview

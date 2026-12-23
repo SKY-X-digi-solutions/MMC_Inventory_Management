@@ -1,3 +1,4 @@
+import { SupplierPlantLocation } from "@/core/config";
 import { PurchaseVoucher, VehicleRecord, StockMovement } from "@/types/inventory";
 import { CanonicalRecord } from "@/core/db/firestore.helper";
 
@@ -56,7 +57,7 @@ export interface SprintVoucherRecord extends CanonicalRecord {
   entryMode: "BULK_DISPATCH" | "SINGLE_ENTRY";
   supplierId: string;
   supplierName: string;
-  plantLocation: "Surajpur" | "Chennai";
+  plantLocation: SupplierPlantLocation;
   partyCode: string;
   supplierInvoiceNo: string;
   invoiceDate: string;

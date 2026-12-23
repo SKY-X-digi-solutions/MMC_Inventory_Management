@@ -41,6 +41,47 @@ export function buildSequentialChallanNumber(
 }
 
 /**
+ * Builds uppercase lookup keys for models with both Retail On-Road Price and
+ * Sub-Dealer Wholesale Rate configured (`> 0`). Only vehicles matching these keys
+ * are eligible for dispatch in Bulk Transfer & `Ready for Dispatch` KPI counts.
+ */
+export function buildTransferableModelKeys(
+  pricingModels: PricingModelRecord[]
+): Set<string> {
+  const keys = new Set<string>();
+  pricingModels.forEach((m) => {
+    if (m.totalOnRoadPrice > 0 && m.subDealerWholesaleRate > 0) {
+      keys.add(`${m.modelCode.toUpperCase().trim()}_${m.specCode.toUpperCase().trim()}`);
+      keys.add(m.modelCode.toUpperCase().trim());
+      keys.add(m.modelName.toUpperCase().trim());
+    }
+  });
+  return keys;
+}
+
+/**
+ * Filters `AVAILABLE` vehicles at `fromBranchId` that also have pricing configured.
+ */
+export function filterTransferReadyVehicles<T extends VehicleRecord>(
+  vehicles: T[],
+  fromBranchId: string,
+  pricingModels: PricingModelRecord[]
+): T[] {
+  const keys = buildTransferableModelKeys(pricingModels);
+  return vehicles.filter((v) => {
+    if (v.branchId !== fromBranchId || v.status !== "AVAILABLE") return false;
+    const code = (v.modelCode || "").toUpperCase().trim();
+    const spec = (v.specCode || "STD").toUpperCase().trim();
+    const name = (v.modelName || "").toUpperCase().trim();
+    return (
+      keys.has(`${code}_${spec}`) ||
+      keys.has(code) ||
+      keys.has(name)
+    );
+  });
+}
+
+/**
  * Resolves live `subDealerWholesaleRate` from Firestore `pricingModels`,
  * falling back cleanly to the vehicle's purchaseRate when uncataloged.
  */

@@ -28,7 +28,10 @@ import { formatInr, roundInr } from "@/shared/utils/currency";
 import { matchesFlexibleQuery } from "@/shared/utils/search";
 import { VehicleRecord } from "@/types/inventory";
 import { DispatchBatchTransferInput, TransferDestinationKind } from "../transfers.schema";
-import { resolveVehicleWholesaleRate } from "../transfers.service";
+import {
+  filterTransferReadyVehicles,
+  resolveVehicleWholesaleRate,
+} from "../transfers.service";
 import {
   createEmptyDealerDraft,
   InlineDealerDraft,
@@ -112,32 +115,9 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   const [bulkVinInput, setBulkVinInput] = useState("");
   const [showVinPaste, setShowVinPaste] = useState(false);
 
-  const transferableModelKeys = useMemo(() => {
-    const keys = new Set<string>();
-    pricingModels.forEach((m) => {
-      if (m.totalOnRoadPrice > 0 && m.subDealerWholesaleRate > 0) {
-        keys.add(`${m.modelCode.toUpperCase().trim()}_${m.specCode.toUpperCase().trim()}`);
-        keys.add(m.modelCode.toUpperCase().trim());
-        keys.add(m.modelName.toUpperCase().trim());
-      }
-    });
-    return keys;
-  }, [pricingModels]);
-
   const availableAtSource = useMemo(
-    () =>
-      vehicles.filter((v) => {
-        if (v.branchId !== fromBranchId || v.status !== "AVAILABLE") return false;
-        const code = (v.modelCode || "").toUpperCase().trim();
-        const spec = (v.specCode || "STD").toUpperCase().trim();
-        const name = (v.modelName || "").toUpperCase().trim();
-        return (
-          transferableModelKeys.has(`${code}_${spec}`) ||
-          transferableModelKeys.has(code) ||
-          transferableModelKeys.has(name)
-        );
-      }),
-    [vehicles, fromBranchId, transferableModelKeys]
+    () => filterTransferReadyVehicles(vehicles, fromBranchId, pricingModels),
+    [vehicles, fromBranchId, pricingModels]
   );
 
   const modelOptions = useMemo(() => {
