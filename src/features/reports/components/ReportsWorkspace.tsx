@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -37,7 +37,7 @@ import {
   SEARCH_BAR_INPUT,
   SEARCH_BAR_WRAPPER,
 } from "@/shared/ui/buttonStyles";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
@@ -121,48 +121,11 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
   const localBranches = getLocalDealershipBranches();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [loaderRect, setLoaderRect] = useState<{
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-  } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [activeReport, datePreset, customStart, customEnd, branchId, searchTerm]);
-
-  useEffect(() => {
-    if (!isLoading) {
-      setLoaderRect(null);
-      return;
-    }
-    const mainEl = document.querySelector("main");
-    if (!mainEl) return;
-
-    const updateRect = () => {
-      const r = mainEl.getBoundingClientRect();
-      setLoaderRect({
-        top: r.top,
-        left: r.left,
-        width: r.width,
-        height: r.height,
-      });
-    };
-
-    const prevOverflow = mainEl.style.overflowY;
-    mainEl.style.overflowY = "hidden";
-    updateRect();
-
-    const ro = new ResizeObserver(updateRect);
-    ro.observe(mainEl);
-    window.addEventListener("resize", updateRect);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", updateRect);
-      mainEl.style.overflowY = prevOverflow;
-    };
-  }, [isLoading]);
 
   const totalReportItems = useMemo(() => {
     switch (activeReport) {
@@ -472,7 +435,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
   })();
 
   return (
-    <div className="relative space-y-3 sm:space-y-4" aria-busy={isLoading}>
+    <div ref={rootRef} className="relative space-y-3 sm:space-y-4" aria-busy={isLoading}>
       <div
         className={`space-y-3 sm:space-y-4 transition-[filter] duration-200 ${
           isLoading ? "workspace-loading-content pointer-events-none select-none" : ""
@@ -729,32 +692,11 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
       </div>
       </div>
 
-      {isLoading && (
-        <div
-          aria-hidden="true"
-          style={
-            loaderRect
-              ? {
-                  position: "fixed",
-                  top: loaderRect.top,
-                  left: loaderRect.left,
-                  width: loaderRect.width,
-                  height: loaderRect.height,
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
-                }
-              : {
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
-                }
-          }
-          className={`${
-            loaderRect ? "z-50" : "absolute inset-0 z-50"
-          } flex items-center justify-center bg-white/40 touch-none overscroll-none`}
-        >
-          <CircleSegmentLoader fillContainer label="Compiling live reports..." />
-        </div>
-      )}
+      <ScopedContentLoader
+        containerRef={rootRef}
+        isLoading={isLoading}
+        label="Compiling live reports..."
+      />
     </div>
   );
 };

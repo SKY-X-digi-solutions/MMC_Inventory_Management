@@ -157,10 +157,10 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm print:border-0 print:shadow-none">
-        {/* Dark Navy Header */}
-        <div className="bg-[#0f172a] text-white px-5 py-4 sm:px-7 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Theme-Matched Light-Blue Header */}
+        <div className="bg-gradient-to-r from-[#eff6ff] via-[#f5f9ff] to-[#e0edff] border-b border-blue-200/80 text-[var(--foreground)] px-5 py-4 sm:px-7 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
           <div className="flex items-center gap-3.5">
-            <div className="bg-white rounded-xl px-2.5 py-1.5 shrink-0">
+            <div className="bg-white border border-blue-100/90 shadow-2xs rounded-xl px-2.5 py-1.5 shrink-0">
               <Image
                 src="/logo.png"
                 alt="Maruthi Motors Yamaha"
@@ -170,17 +170,17 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
               />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold tracking-wide text-white">
+              <h2 className="text-base sm:text-lg font-bold tracking-wide text-[var(--foreground)]">
                 MARUTHI MOTORS YAMAHA
               </h2>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs font-medium text-slate-600">
                 Official Purchase Voucher — {voucher.voucherNumber}
               </p>
             </div>
           </div>
-          <div className="text-left sm:text-right text-xs text-slate-300 space-y-0.5 tabular-nums">
+          <div className="text-left sm:text-right text-xs text-slate-600 space-y-0.5 tabular-nums">
             <div>Date: {voucher.invoiceDate || "—"}</div>
-            <div className="font-semibold text-white">
+            <div className="font-semibold text-[var(--foreground)]">
               Invoice: {voucher.supplierInvoiceNo}
             </div>
           </div>
@@ -343,7 +343,7 @@ export const OfficialVoucherPrint: React.FC<OfficialVoucherPrintProps> = ({
           {/* Grand Tax Totals Summary Strip */}
           <div className="overflow-x-auto border border-slate-200 rounded-xl">
             <table className="w-full min-w-[540px] text-right text-xs border-collapse">
-              <thead className="bg-[#0f172a] text-white text-[11px] font-semibold">
+              <thead className="bg-gradient-to-r from-[#eff6ff] via-[#f5f9ff] to-[#e0edff] border-b border-blue-200/80 text-blue-900 text-[11px] font-semibold [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
                 <tr>
                   <th className="py-2.5 px-4">Gross Taxable Value</th>
                   <th className="py-2.5 px-4">Total GST Amount</th>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -18,7 +18,7 @@ import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { formatInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
@@ -67,6 +67,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
     createDealer,
     dispatchBatch,
   } = useTransfers(selectedBranch, onRefresh);
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   const {
     filteredTransfers,
@@ -279,7 +280,7 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
   }
 
   return (
-    <div className="relative space-y-4 font-sans" aria-busy={isLoading}>
+    <div ref={workspaceRef} className="relative space-y-4 font-sans" aria-busy={isLoading}>
       <div
         className={
           isLoading
@@ -762,11 +763,11 @@ export const TransfersWorkspace: React.FC<TransfersWorkspaceProps> = ({
       </div>
       </div>
 
-      {isLoading && (
-        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
-          <CircleSegmentLoader fillContainer label="Loading..." />
-        </div>
-      )}
+      <ScopedContentLoader
+        containerRef={workspaceRef}
+        isLoading={isLoading}
+        label="Loading..."
+      />
     </div>
   );
 };

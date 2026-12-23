@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Building2, IndianRupee, Layers3, RotateCcw, Search, Warehouse } from "lucide-react";
 import toast from "react-hot-toast";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
@@ -92,8 +92,17 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
   const safePage = Math.min(currentPage, totalPages);
   const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className="relative space-y-4">
+    <div ref={workspaceRef} className="relative space-y-4" aria-busy={isLoading}>
+      <div
+        className={
+          isLoading
+            ? "workspace-loading-content space-y-4 pointer-events-none select-none"
+            : "space-y-4"
+        }
+      >
       <div className="dashboard-page-header mobile-single-row-header bg-white min-h-0 sm:min-h-[72px] px-3 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
         <PageHeading
           icon={DASHBOARD_PAGE_ICONS["vehicle-returns"]}
@@ -362,11 +371,13 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
         />
       )}
 
-      {isLoading && (
-        <div className="absolute inset-0 z-50 bg-white/40">
-          <CircleSegmentLoader fillContainer label="Loading returns..." />
-        </div>
-      )}
+      </div>
+
+      <ScopedContentLoader
+        containerRef={workspaceRef}
+        isLoading={isLoading}
+        label="Loading returns..."
+      />
     </div>
   );
 };

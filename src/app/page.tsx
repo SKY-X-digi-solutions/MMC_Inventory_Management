@@ -9,7 +9,7 @@ import { InventoryService } from "@/services/inventory.service";
 import { ExportService } from "@/services/export.service";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { AuthService } from "@/services/auth.service";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { RefreshLoadingOverlay } from "@/shared/ui/RefreshLoadingOverlay";
 import {
   STOCK_YARD_DETAILS_MOBILE_SOURCES,
@@ -38,6 +38,7 @@ import toast from "react-hot-toast";
 export default function InventoryDashboardPage() {
   const router = useRouter();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [hasCompletedInitialLoad, setHasCompletedInitialLoad] = useState(false);
   const [suppressInitialStockLoader, setSuppressInitialStockLoader] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("stock-yard");
@@ -45,6 +46,7 @@ export default function InventoryDashboardPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const stockYardRef = useRef<HTMLDivElement>(null);
   const [kpiStatusFilter, setKpiStatusFilter] = useState<string>("ALL");
   const [ybcSubView, setYbcSubView] = useState<"registry" | "ledger">("registry");
   const [inwardInitialMode, setInwardInitialMode] = useState<"dashboard" | "bulk" | "single">("dashboard");
@@ -76,6 +78,14 @@ export default function InventoryDashboardPage() {
       setIsCheckingAuth(false);
     }
   }, [router]);
+
+  // Keep the single full-screen RefreshLoadingOverlay continuous across auth check
+  // and initial stock load on page refresh so the gears never jump or restart.
+  useEffect(() => {
+    if (!isCheckingAuth && !isStockLoading) {
+      setHasCompletedInitialLoad(true);
+    }
+  }, [isCheckingAuth, isStockLoading]);
 
   const loadInTransitCount = useCallback(async () => {
     try {
@@ -207,7 +217,11 @@ export default function InventoryDashboardPage() {
     setActiveTab("model-masters");
   };
 
-  if (isCheckingAuth) {
+  const showInitialRefreshOverlay =
+    isCheckingAuth ||
+    (!hasCompletedInitialLoad && isStockLoading && !suppressInitialStockLoader);
+
+  if (showInitialRefreshOverlay) {
     let continuing = false;
     try {
       continuing =
@@ -286,7 +300,7 @@ export default function InventoryDashboardPage() {
         <main className="relative flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] px-3 py-3 sm:px-6 sm:py-3.5 md:px-4 md:py-4 lg:px-8 min-w-0">
           <div className="max-w-7xl mx-auto space-y-4 min-w-0">
             {activeTab === "stock-yard" && (
-              <div className="relative" aria-busy={isStockLoading}>
+              <div ref={stockYardRef} className="relative" aria-busy={isStockLoading}>
                 <div
                   className={
                     isStockLoading
@@ -315,14 +329,11 @@ export default function InventoryDashboardPage() {
                     onExportStockPdf={() => void handleExportStockPdf()}
                   />
                 </div>
-                {isStockLoading && !isCheckingAuth && (
-                  <div
-                    aria-hidden="true"
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-50/35"
-                  >
-                    <CircleSegmentLoader fullScreen label="Loading..." />
-                  </div>
-                )}
+                <ScopedContentLoader
+                  containerRef={stockYardRef}
+                  isLoading={hasCompletedInitialLoad && isStockLoading}
+                  label="Loading..."
+                />
               </div>
             )}
 

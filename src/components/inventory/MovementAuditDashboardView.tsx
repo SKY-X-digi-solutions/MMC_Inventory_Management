@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
+import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import {
   DateRangeFilterPopover,
@@ -41,11 +42,8 @@ import {
 import {
   BUTTON_VARIANTS,
   FILTER_TAB_BUTTON,
-  FILTER_TAB_GROUP,
-  SEARCH_BAR_INPUT_CLEARABLE,
-  SEARCH_BAR_WRAPPER,
 } from "@/shared/ui/buttonStyles";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { matchesFlexibleQuery } from "@/shared/utils/search";
@@ -79,6 +77,44 @@ type EventTypeFilter =
   | "SALE_ALL"
   | "REGISTRATION_DONE"
   | "ADJUSTMENT";
+
+type TimelineOptionalField = "MODEL_COLOR" | "ENGINE_NO" | "HOLDER" | "STEPS_UPDATED";
+type EventOptionalField = "MODEL_COLOR" | "ENGINE_NO" | "REFERENCE" | "NOTES" | "OPERATOR";
+
+const TIMELINE_FIELD_OPTIONS: { value: TimelineOptionalField; label: string }[] = [
+  { value: "MODEL_COLOR", label: "Model & Color" },
+  { value: "ENGINE_NO", label: "Engine No" },
+  { value: "HOLDER", label: "Holder / Location" },
+  { value: "STEPS_UPDATED", label: "Steps / Updated" },
+];
+
+const EVENT_FIELD_OPTIONS: { value: EventOptionalField; label: string }[] = [
+  { value: "MODEL_COLOR", label: "Model & Color" },
+  { value: "ENGINE_NO", label: "Engine No" },
+  { value: "REFERENCE", label: "Reference" },
+  { value: "NOTES", label: "Notes / Reason" },
+  { value: "OPERATOR", label: "Operator" },
+];
+
+function buildAuditSearchPlaceholder(
+  viewMode: AuditViewMode,
+  timelineFields: TimelineOptionalField[],
+  eventFields: EventOptionalField[]
+): string {
+  if (viewMode === "timeline" && timelineFields.length > 0) {
+    const labels = timelineFields.map(
+      (f) => TIMELINE_FIELD_OPTIONS.find((opt) => opt.value === f)?.label || f
+    );
+    return `Search by ${labels.join(", ")}...`;
+  }
+  if (viewMode === "events" && eventFields.length > 0) {
+    const labels = eventFields.map(
+      (f) => EVENT_FIELD_OPTIONS.find((opt) => opt.value === f)?.label || f
+    );
+    return `Search by ${labels.join(", ")}...`;
+  }
+  return "Search Chassis No (VIN), Engine, Model, Challan, Dealer, Customer...";
+}
 
 function matchesDateRange(
   dateKey: string,
@@ -146,43 +182,12 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
   const [endDate, setEndDate] = useState<string>("");
   const [lifecycleFilter, setLifecycleFilter] = useState<LifecycleStageFilter>("ALL");
   const [eventTypeFilter, setEventTypeFilter] = useState<EventTypeFilter>("ALL");
+  const [timelineFields, setTimelineFields] = useState<TimelineOptionalField[]>([]);
+  const [eventFields, setEventFields] = useState<EventOptionalField[]>([]);
   const [selectedChassisKey, setSelectedChassisKey] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [loaderRect, setLoaderRect] = useState<{
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    if (!isLoading) {
-      setLoaderRect(null);
-      return;
-    }
-    const mainEl = rootRef.current?.closest("main");
-    if (!mainEl) return;
-
-    const prevOverflow = mainEl.style.overflowY;
-    mainEl.style.overflowY = "hidden";
-
-    const updateRect = () => {
-      const r = mainEl.getBoundingClientRect();
-      setLoaderRect({ top: r.top, left: r.left, width: r.width, height: r.height });
-    };
-    updateRect();
-
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateRect) : null;
-    ro?.observe(mainEl);
-    window.addEventListener("resize", updateRect);
-    return () => {
-      mainEl.style.overflowY = prevOverflow;
-      ro?.disconnect();
-      window.removeEventListener("resize", updateRect);
-    };
-  }, [isLoading]);
 
   const lifecycleByChassis = useMemo(() => {
     const map = new Map<string, VehicleLifecycleRecord>();
@@ -282,6 +287,28 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
       }
 
       if (!searchTerm.trim()) return true;
+
+      if (timelineFields.length > 0) {
+        const selectedValues: (string | number | undefined | null)[] = [];
+        if (timelineFields.includes("MODEL_COLOR")) {
+          selectedValues.push(lc.modelName, lc.modelCode, lc.colorName);
+        }
+        if (timelineFields.includes("ENGINE_NO")) {
+          selectedValues.push(lc.engineNumber);
+        }
+        if (timelineFields.includes("HOLDER")) {
+          selectedValues.push(lc.currentHolderLabel);
+        }
+        if (timelineFields.includes("STEPS_UPDATED")) {
+          selectedValues.push(
+            `${lc.events.length} step`,
+            `${lc.events.length} steps`,
+            formatAuditTimestamp(lc.lastActivityAt)
+          );
+        }
+        return matchesFlexibleQuery(searchTerm, ...selectedValues);
+      }
+
       const eventText = lc.events
         .map((e) => `${e.shortLabel} ${e.fromLabel} ${e.toLabel} ${e.documentRefLabel} ${e.notes}`)
         .join(" ");
@@ -300,7 +327,7 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
         eventText
       );
     });
-  }, [lifecycles, lifecycleFilter, datePreset, startDate, endDate, searchTerm]);
+  }, [lifecycles, lifecycleFilter, datePreset, startDate, endDate, searchTerm, timelineFields]);
 
   // Filtered Flat Event Ledger
   const filteredEvents = useMemo(() => {
@@ -338,6 +365,27 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
       if (!matchesDateRange(ev.dateKey, datePreset, startDate, endDate)) return false;
 
       if (!searchTerm.trim()) return true;
+
+      if (eventFields.length > 0) {
+        const selectedValues: (string | number | undefined | null)[] = [];
+        if (eventFields.includes("MODEL_COLOR")) {
+          selectedValues.push(ev.modelName, ev.modelCode, ev.colorName);
+        }
+        if (eventFields.includes("ENGINE_NO")) {
+          selectedValues.push(ev.engineNumber);
+        }
+        if (eventFields.includes("REFERENCE")) {
+          selectedValues.push(ev.documentRefLabel, ev.referenceId);
+        }
+        if (eventFields.includes("NOTES")) {
+          selectedValues.push(ev.notes);
+        }
+        if (eventFields.includes("OPERATOR")) {
+          selectedValues.push(ev.operator);
+        }
+        return matchesFlexibleQuery(searchTerm, ...selectedValues);
+      }
+
       return matchesFlexibleQuery(
         searchTerm,
         ev.chassisNumber,
@@ -355,11 +403,21 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
         ev.operator
       );
     });
-  }, [events, eventTypeFilter, datePreset, startDate, endDate, searchTerm]);
+  }, [events, eventTypeFilter, datePreset, startDate, endDate, searchTerm, eventFields]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [viewMode, searchTerm, datePreset, startDate, endDate, lifecycleFilter, eventTypeFilter]);
+  }, [
+    viewMode,
+    searchTerm,
+    datePreset,
+    startDate,
+    endDate,
+    lifecycleFilter,
+    eventTypeFilter,
+    timelineFields,
+    eventFields,
+  ]);
 
   const activeItemsLength =
     viewMode === "timeline" ? filteredLifecycles.length : filteredEvents.length;
@@ -378,9 +436,12 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
   );
 
   const isDateAll = datePreset === "all" && !startDate && !endDate;
+  const activeFieldCount =
+    viewMode === "timeline" ? timelineFields.length : eventFields.length;
   const isAnyFilterActive =
     searchTerm.trim() !== "" ||
     !isDateAll ||
+    activeFieldCount > 0 ||
     (viewMode === "timeline" ? lifecycleFilter !== "ALL" : eventTypeFilter !== "ALL");
 
   const resetFilters = () => {
@@ -390,7 +451,33 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
     setEndDate("");
     setLifecycleFilter("ALL");
     setEventTypeFilter("ALL");
+    setTimelineFields([]);
+    setEventFields([]);
   };
+
+  const showModelColorCol = timelineFields.includes("MODEL_COLOR");
+  const showEngineNoCol = timelineFields.includes("ENGINE_NO");
+  const showHolderCol = timelineFields.includes("HOLDER");
+  const showStepsUpdatedCol = timelineFields.includes("STEPS_UPDATED");
+  const timelineVisibleColCount =
+    5 +
+    (showModelColorCol ? 1 : 0) +
+    (showEngineNoCol ? 1 : 0) +
+    (showHolderCol ? 1 : 0) +
+    (showStepsUpdatedCol ? 1 : 0);
+
+  const showEventModelColorCol = eventFields.includes("MODEL_COLOR");
+  const showEventEngineNoCol = eventFields.includes("ENGINE_NO");
+  const showEventRefCol = eventFields.includes("REFERENCE");
+  const showEventNotesCol = eventFields.includes("NOTES");
+  const showEventOperatorCol = eventFields.includes("OPERATOR");
+  const eventVisibleColCount =
+    5 +
+    (showEventModelColorCol ? 1 : 0) +
+    (showEventEngineNoCol ? 1 : 0) +
+    (showEventRefCol ? 1 : 0) +
+    (showEventNotesCol ? 1 : 0) +
+    (showEventOperatorCol ? 1 : 0);
 
   const openTimelineForChassis = (chassisNumber?: string) => {
     const key = normalizeChassisKey(chassisNumber);
@@ -401,16 +488,16 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
 
   const stageDropdownOptions = useMemo(
     () => [
-      { value: "ALL", label: "All Lifecycle Stages" },
-      { value: "IN_YARD", label: `At Showroom Yard (${kpiStats.inYardCount})` },
+      { value: "ALL", label: `All Bikes (${kpiStats.totalVehicles})` },
+      { value: "IN_YARD", label: `In Yard (${kpiStats.inYardCount})` },
       {
         value: "PIPELINE",
         label: `In Transit & YBC (${kpiStats.inTransitCount + kpiStats.withDealerCount})`,
       },
-      { value: "IN_TRANSIT", label: `In Transit Only (${kpiStats.inTransitCount})` },
-      { value: "WITH_DEALER", label: `With YBC Sub-Dealer (${kpiStats.withDealerCount})` },
-      { value: "DELIVERED", label: `Sold & Delivered (${kpiStats.deliveredCount})` },
-      { value: "RTO_DONE", label: `RTO Completed (${kpiStats.rtoDoneCount})` },
+      { value: "IN_TRANSIT", label: `In Transit (${kpiStats.inTransitCount})` },
+      { value: "WITH_DEALER", label: `With YBC (${kpiStats.withDealerCount})` },
+      { value: "DELIVERED", label: `Delivered (${kpiStats.deliveredCount})` },
+      { value: "RTO_DONE", label: `RTO Done (${kpiStats.rtoDoneCount})` },
       {
         value: "RTO_PENDING",
         label: `RTO Pending (${Math.max(0, kpiStats.deliveredCount - kpiStats.rtoDoneCount)})`,
@@ -421,23 +508,24 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
 
   const eventDropdownOptions = useMemo(
     () => [
-      { value: "ALL", label: `All Event Types (${eventCounts.all})` },
-      { value: "PURCHASE", label: `Purchase — Yamaha Inward (${eventCounts.purchase})` },
+      { value: "ALL", label: `All Events (${eventCounts.all})` },
+      { value: "PURCHASE", label: `Purchases (${eventCounts.purchase})` },
       {
         value: "TRANSFER_AND_RETURN",
         label: `Transfers & Returns (${eventCounts.transfer + eventCounts.returns})`,
       },
-      { value: "TRANSFER_OUT", label: "Transfer Out (Branch Dispatch)" },
-      { value: "TRANSFER_IN", label: "Transfer In (Branch Receipt)" },
-      { value: "DEALER_TRANSFER", label: "Dealer Transfer (YBC Dispatch)" },
-      { value: "RETURN", label: `Returns — YBC / Branch (${eventCounts.returns})` },
+      { value: "TRANSFER", label: `Transfers (${eventCounts.transfer})` },
+      { value: "TRANSFER_OUT", label: "Transfer Out" },
+      { value: "TRANSFER_IN", label: "Transfer In" },
+      { value: "DEALER_TRANSFER", label: "Dealer Transfer" },
+      { value: "RETURN", label: `Returns (${eventCounts.returns})` },
       {
         value: "SALE_AND_CLOSURE",
         label: `Sales, RTO & Adj. (${eventCounts.sale + eventCounts.rto + eventCounts.adjustment})`,
       },
-      { value: "SALE_ALL", label: `Sale / Delivery (${eventCounts.sale})` },
-      { value: "REGISTRATION_DONE", label: `Registration Done — RTO (${eventCounts.rto})` },
-      { value: "ADJUSTMENT", label: `Adjustment (${eventCounts.adjustment})` },
+      { value: "SALE_ALL", label: `Sales (${eventCounts.sale})` },
+      { value: "REGISTRATION_DONE", label: `RTO Done (${eventCounts.rto})` },
+      { value: "ADJUSTMENT", label: `Adjustments (${eventCounts.adjustment})` },
     ],
     [eventCounts]
   );
@@ -832,11 +920,33 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
           </div>
         )}
 
-        {/* 4. Filters, Date Filter Popover & Search Bar */}
-        <div className="relative z-20 bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center gap-2.5 sm:gap-3">
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+        {/* 4. Filter Bar (Matching Purchase Voucher Single-Row Layout) */}
+        <div className="movement-audit-filter-layout relative z-20 bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
+          {/* Primary Dropdowns: Status & Date Filter */}
+          <div className="movement-audit-filter-primary-row grid grid-cols-2 gap-1.5 sm:gap-2">
+            {viewMode === "timeline" ? (
+              <CustomDropdown
+                value={lifecycleFilter}
+                onChange={(v) => setLifecycleFilter(v as LifecycleStageFilter)}
+                options={stageDropdownOptions}
+                searchable={false}
+                placement="down"
+                ariaLabel="Filter by vehicle status"
+              />
+            ) : (
+              <CustomDropdown
+                value={eventTypeFilter}
+                onChange={(v) => setEventTypeFilter(v as EventTypeFilter)}
+                options={eventDropdownOptions}
+                searchable={false}
+                placement="down"
+                ariaLabel="Filter by event type"
+              />
+            )}
+
+            <div className="w-full min-w-0">
               <DateRangeFilterPopover
+                fullWidth
                 isAllSelected={isDateAll}
                 startDate={startDate}
                 endDate={endDate}
@@ -849,40 +959,52 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                 matchingLabel={`${activeItemsLength} ${
                   viewMode === "timeline" ? "vehicles" : "events"
                 } matching`}
-                fullWidth
               />
-
-              <div className="w-full sm:w-52 shrink-0">
-                {viewMode === "timeline" ? (
-                  <CustomDropdown
-                    value={lifecycleFilter}
-                    onChange={(v) => setLifecycleFilter(v as LifecycleStageFilter)}
-                    options={stageDropdownOptions}
-                    searchable={false}
-                    placement="down"
-                    ariaLabel="Filter by lifecycle stage"
-                  />
-                ) : (
-                  <CustomDropdown
-                    value={eventTypeFilter}
-                    onChange={(v) => setEventTypeFilter(v as EventTypeFilter)}
-                    options={eventDropdownOptions}
-                    searchable={false}
-                    placement="down"
-                    ariaLabel="Filter by event type"
-                  />
-                )}
-              </div>
             </div>
+          </div>
 
-            <div className={SEARCH_BAR_WRAPPER}>
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          {/* Field Filters, Search Bar & Reset */}
+          <div
+            className={`movement-audit-filter-search-row pt-2 border-t border-slate-100 grid items-center gap-1.5 sm:flex sm:gap-2 ${
+              isAnyFilterActive
+                ? "grid-cols-[124px_minmax(0,1fr)_40px]"
+                : "grid-cols-[124px_minmax(0,1fr)]"
+            }`}
+          >
+            {viewMode === "timeline" ? (
+              <CheckboxDropdown
+                selectedValues={timelineFields}
+                onChange={(next) =>
+                  setTimelineFields(next as TimelineOptionalField[])
+                }
+                options={TIMELINE_FIELD_OPTIONS}
+                placeholder="Field Filters"
+                className="movement-audit-field-filter w-[124px] sm:w-48 shrink-0"
+              />
+            ) : (
+              <CheckboxDropdown
+                selectedValues={eventFields}
+                onChange={(next) =>
+                  setEventFields(next as EventOptionalField[])
+                }
+                options={EVENT_FIELD_OPTIONS}
+                placeholder="Field Filters"
+                className="movement-audit-field-filter w-[124px] sm:w-48 shrink-0"
+              />
+            )}
+
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search Chassis No (VIN), Engine, Model, Challan, Dealer, Customer..."
-                className={SEARCH_BAR_INPUT_CLEARABLE}
+                placeholder={buildAuditSearchPlaceholder(
+                  viewMode,
+                  timelineFields,
+                  eventFields
+                )}
+                className="w-full h-10 pl-8.5 pr-8 bg-slate-50 focus:bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
               />
               {searchTerm && (
                 <button
@@ -895,121 +1017,96 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                 </button>
               )}
             </div>
-          </div>
 
-          {/* Quick Filter Buttons (3×2 mobile grid, shared dashboard button style) */}
-          <div className={FILTER_TAB_GROUP}>
-            {viewMode === "timeline"
-              ? (
-                  [
-                    { id: "ALL", label: "All Bikes", count: kpiStats.totalVehicles },
-                    { id: "IN_YARD", label: "In Yard", count: kpiStats.inYardCount },
-                    { id: "IN_TRANSIT", label: "In Transit", count: kpiStats.inTransitCount },
-                    { id: "WITH_DEALER", label: "With YBC", count: kpiStats.withDealerCount },
-                    { id: "DELIVERED", label: "Delivered", count: kpiStats.deliveredCount },
-                    {
-                      id: "RTO_PENDING",
-                      label: "RTO Pending",
-                      count: Math.max(0, kpiStats.deliveredCount - kpiStats.rtoDoneCount),
-                    },
-                  ] as { id: LifecycleStageFilter; label: string; count: number }[]
-                ).map((chip) => {
-                  const active = lifecycleFilter === chip.id;
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => setLifecycleFilter(chip.id)}
-                      aria-pressed={active}
-                      className={`${FILTER_TAB_BUTTON.base} ${
-                        active ? FILTER_TAB_BUTTON.active : FILTER_TAB_BUTTON.inactive
-                      }`}
-                    >
-                      <span>{chip.label}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums leading-none ${
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {chip.count}
-                      </span>
-                    </button>
-                  );
-                })
-              : (
-                  [
-                    { id: "ALL", label: "All Events", count: eventCounts.all },
-                    { id: "PURCHASE", label: "Purchases", count: eventCounts.purchase },
-                    { id: "TRANSFER", label: "Transfers", count: eventCounts.transfer },
-                    { id: "RETURN", label: "Returns", count: eventCounts.returns },
-                    { id: "SALE_ALL", label: "Sales", count: eventCounts.sale },
-                    { id: "REGISTRATION_DONE", label: "RTO Done", count: eventCounts.rto },
-                    { id: "ADJUSTMENT", label: "Adjustments", count: eventCounts.adjustment },
-                  ] as { id: EventTypeFilter; label: string; count: number }[]
-                ).map((chip) => {
-                  const active = eventTypeFilter === chip.id;
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => setEventTypeFilter(chip.id)}
-                      aria-pressed={active}
-                      className={`${FILTER_TAB_BUTTON.base} ${
-                        active ? FILTER_TAB_BUTTON.active : FILTER_TAB_BUTTON.inactive
-                      }`}
-                    >
-                      <span>{chip.label}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold tabular-nums leading-none ${
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {chip.count}
-                      </span>
-                    </button>
-                  );
-                })}
-          </div>
-
-          {isAnyFilterActive && (
-            <div className="flex justify-end">
+            {isAnyFilterActive && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[9px] text-[13px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer w-full sm:w-auto"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer sm:w-auto sm:px-3 whitespace-nowrap"
+                aria-label="Reset filters"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Reset</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* 5. Main Content Table */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div className="px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50">
+            <h3 className="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2 min-w-0">
+              {viewMode === "timeline" ? (
+                <GitBranch className="w-4 h-4 text-blue-600 shrink-0" />
+              ) : (
+                <History className="w-4 h-4 text-blue-600 shrink-0" />
+              )}
+              <span className="truncate">
+                {viewMode === "timeline" ? (
+                  <>
+                    <span className="sm:hidden">Movement Audit ({filteredLifecycles.length})</span>
+                    <span className="hidden sm:inline">
+                      Movement Audit ({filteredLifecycles.length}
+                      {isAnyFilterActive ? ` of ${lifecycles.length}` : ""})
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="sm:hidden">Movement Events ({filteredEvents.length})</span>
+                    <span className="hidden sm:inline">
+                      Movement Events ({filteredEvents.length}
+                      {isAnyFilterActive ? ` of ${events.length}` : ""})
+                    </span>
+                  </>
+                )}
+              </span>
+            </h3>
+          </div>
           {viewMode === "timeline" ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1060px] text-left border-collapse text-xs sm:text-[13px]">
+              <table
+                className={`w-full text-left border-collapse text-xs sm:text-[13px] ${
+                  timelineFields.length === 0
+                    ? "min-w-[860px]"
+                    : timelineFields.length === 1
+                    ? "min-w-[1020px]"
+                    : timelineFields.length === 2
+                    ? "min-w-[1180px]"
+                    : timelineFields.length === 3
+                    ? "min-w-[1340px]"
+                    : "min-w-[1500px]"
+                }`}
+              >
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 whitespace-nowrap">
                     <th className="py-3 px-3 text-center w-14 min-w-[52px]">S.No</th>
-                    <th className="py-3 px-4 min-w-[230px]">Chassis No (VIN) &amp; Model</th>
-                    <th className="py-3 px-4 min-w-[420px]">
+                    <th className="py-3 px-4">Chassis No (VIN)</th>
+                    {showModelColorCol && (
+                      <th className="py-3 px-4">Model &amp; Color</th>
+                    )}
+                    {showEngineNoCol && (
+                      <th className="py-3 px-4">Engine No</th>
+                    )}
+                    <th className="py-3 px-4">
                       Journey Timeline (Purchase &rarr; Transfers / YBC &rarr; Delivery &amp; RTO)
                     </th>
-                    <th className="py-3 px-4 min-w-[170px]">Current Status &amp; Holder</th>
-                    <th className="py-3 px-4 min-w-[140px]">Steps / Updated</th>
-                    <th className="py-3 px-4 min-w-[140px] text-right">Timeline</th>
+                    <th className="py-3 px-4">Current Status</th>
+                    {showHolderCol && (
+                      <th className="py-3 px-4">Holder / Location</th>
+                    )}
+                    {showStepsUpdatedCol && (
+                      <th className="py-3 px-4">Steps / Updated</th>
+                    )}
+                    <th className="py-3 px-4 text-right">Timeline</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {paginatedLifecycles.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-sm text-slate-500">
+                      <td
+                        colSpan={timelineVisibleColCount}
+                        className="py-12 text-center text-sm text-slate-500"
+                      >
                         No vehicles match the active search or stage filter.
                       </td>
                     </tr>
@@ -1017,130 +1114,131 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                     paginatedLifecycles.map((lc, idx) => {
                       const rowNo = (safePage - 1) * pageSize + idx + 1;
                       const badge = getLifecycleStatusBadge(lc);
+                      const modelColorLabel = `${lc.modelName}${
+                        lc.colorName ? ` · ${lc.colorName}` : ""
+                      }`;
                       return (
                         <tr
                           key={lc.vehicleKey}
                           onClick={() => setSelectedChassisKey(lc.vehicleKey)}
-                          className="hover:bg-blue-50/40 transition-colors cursor-pointer group"
+                          className="hover:bg-blue-50/40 transition-colors cursor-pointer group whitespace-nowrap"
                         >
-                          <td className="py-3.5 px-3 text-center text-slate-500 font-medium tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-3 text-center text-slate-500 font-medium tabular-nums whitespace-nowrap">
                             {rowNo}
                           </td>
 
-                          {/* Identity */}
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <div className="font-semibold text-slate-900 text-[13px] tabular-nums group-hover:text-blue-700 transition-colors">
-                              {lc.chassisNumber}
-                            </div>
-                            <div className="text-xs font-medium text-slate-700 mt-0.5 truncate max-w-[230px]">
-                              {lc.modelName}
-                              {lc.colorName ? ` · ${lc.colorName}` : ""}
-                            </div>
-                            <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
-                              {lc.engineNumber
-                                ? `Eng: ${lc.engineNumber}`
-                                : lc.purchaseVoucherNo || "Yamaha Unit"}
-                            </div>
+                          {/* Chassis No (VIN) — Single Line */}
+                          <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-900 text-[13px] tabular-nums group-hover:text-blue-700 transition-colors">
+                            {lc.chassisNumber}
                           </td>
 
-                          {/* Compact Horizontal Start-to-End Timeline Track */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-1.5 min-w-[400px]">
-                              {/* Node 1: Purchase */}
-                              <div className="flex-1 min-w-0 bg-amber-50/80 border border-amber-200/80 rounded-xl px-2.5 py-1.5">
-                                <div className="flex items-center gap-1 text-[11px] font-semibold text-amber-900">
-                                  <Factory className="w-3 h-3 text-amber-600 shrink-0" />
-                                  <span className="truncate">Purchase</span>
-                                </div>
-                                <div className="text-[11px] text-amber-800/90 truncate mt-0.5">
-                                  {lc.purchaseDate || "Inwarded"} · {lc.purchaseMilestone.sublabel}
-                                </div>
-                              </div>
+                          {/* Model & Color (Optional Field Filter — Single Line) */}
+                          {showModelColorCol && (
+                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-700">
+                              {modelColorLabel}
+                            </td>
+                          )}
 
-                              <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          {/* Engine No (Optional Field Filter — Single Line) */}
+                          {showEngineNoCol && (
+                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 tabular-nums">
+                              {lc.engineNumber || "—"}
+                            </td>
+                          )}
+
+                          {/* Single-Line Horizontal Start-to-End Timeline Track */}
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                              {/* Node 1: Purchase */}
+                              <span
+                                title={`Purchase · ${lc.purchaseDate || "Inwarded"} · ${lc.purchaseMilestone.sublabel}`}
+                                className="inline-flex items-center gap-1.5 bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1 text-[11px] whitespace-nowrap"
+                              >
+                                <Factory className="w-3 h-3 text-amber-600 shrink-0" />
+                                <span className="font-semibold text-amber-900">Purchase</span>
+                                <span className="text-amber-800/80 tabular-nums">
+                                  · {lc.purchaseDate || "Inwarded"}
+                                </span>
+                              </span>
+
+                              <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
 
                               {/* Node 2: Moves / YBC */}
-                              <div
-                                className={`flex-1 min-w-0 rounded-xl px-2.5 py-1.5 border ${
+                              <span
+                                title={`${lc.movementMilestone.label} · ${lc.movementMilestone.sublabel}`}
+                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[11px] whitespace-nowrap ${
                                   lc.transferCount > 0 || lc.returnCount > 0
-                                    ? "bg-indigo-50/80 border-indigo-200/80"
-                                    : "bg-slate-50 border-slate-200/80"
+                                    ? "bg-indigo-50/80 border-indigo-200/80 text-indigo-900"
+                                    : "bg-slate-50 border-slate-200/80 text-slate-700"
                                 }`}
                               >
-                                <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-800">
-                                  <Building2 className="w-3 h-3 text-indigo-600 shrink-0" />
-                                  <span className="truncate">{lc.movementMilestone.label}</span>
-                                </div>
-                                <div className="text-[11px] text-slate-600 truncate mt-0.5">
-                                  {lc.movementMilestone.sublabel}
-                                </div>
-                              </div>
+                                <Building2 className="w-3 h-3 text-indigo-600 shrink-0" />
+                                <span className="font-semibold">{lc.movementMilestone.label}</span>
+                              </span>
 
-                              <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
 
                               {/* Node 3: Sale / Delivery & RTO */}
-                              <div
-                                className={`flex-1 min-w-0 rounded-xl px-2.5 py-1.5 border ${
+                              <span
+                                title={
                                   lc.isDelivered
-                                    ? "bg-emerald-50/80 border-emerald-200/80"
-                                    : "bg-slate-50 border-dashed border-slate-300"
+                                    ? `${lc.deliveredDate || "Sold"} · ${lc.saleMilestone.sublabel}`
+                                    : lc.deliveryRtoMilestone.sublabel
+                                }
+                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[11px] whitespace-nowrap ${
+                                  lc.isDelivered
+                                    ? "bg-emerald-50/80 border-emerald-200/80 text-emerald-900"
+                                    : "bg-slate-50 border-dashed border-slate-300 text-slate-600"
                                 }`}
                               >
-                                <div
-                                  className={`flex items-center gap-1 text-[11px] font-semibold ${
-                                    lc.isDelivered ? "text-emerald-900" : "text-slate-600"
-                                  }`}
-                                >
-                                  {lc.isDelivered ? (
-                                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                                  ) : (
-                                    <Clock className="w-3 h-3 text-slate-400 shrink-0" />
-                                  )}
-                                  <span className="truncate">
-                                    {lc.isRtoDone
-                                      ? "Delivered · RTO"
-                                      : lc.isDelivered
-                                      ? "Sold / Delivered"
-                                      : "Pending Sale"}
-                                  </span>
-                                </div>
-                                <div
-                                  className={`text-[11px] truncate mt-0.5 ${
-                                    lc.isDelivered ? "text-emerald-800" : "text-slate-500"
-                                  }`}
-                                >
-                                  {lc.isDelivered
-                                    ? `${lc.deliveredDate || "Sold"} · ${lc.saleMilestone.sublabel}`
-                                    : lc.deliveryRtoMilestone.sublabel}
-                                </div>
-                              </div>
+                                {lc.isDelivered ? (
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                ) : (
+                                  <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                                )}
+                                <span className="font-semibold">
+                                  {lc.isRtoDone
+                                    ? "Delivered · RTO"
+                                    : lc.isDelivered
+                                    ? "Sold / Delivered"
+                                    : "Pending Sale"}
+                                </span>
+                              </span>
                             </div>
                           </td>
 
-                          {/* Current Status */}
-                          <td className="py-3.5 px-4 whitespace-nowrap">
+                          {/* Current Status (Always Visible — Single Line) */}
+                          <td className="py-3 px-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badge.className}`}
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${badge.className}`}
                             >
                               {badge.label}
                             </span>
-                            <div className="text-xs text-slate-600 font-medium mt-1 truncate max-w-[180px]">
-                              {lc.currentHolderLabel}
-                            </div>
                           </td>
 
-                          {/* Events & Latest Timestamp */}
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px] tabular-nums">
-                              {lc.events.length} Step{lc.events.length > 1 ? "s" : ""}
-                            </span>
-                            <div className="text-[11px] text-slate-500 tabular-nums mt-1">
-                              {formatAuditTimestamp(lc.lastActivityAt)}
-                            </div>
-                          </td>
+                          {/* Holder / Location (Optional Field Filter — Single Line) */}
+                          {showHolderCol && (
+                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600">
+                              {lc.currentHolderLabel || "—"}
+                            </td>
+                          )}
+
+                          {/* Steps / Updated (Optional Field Filter — Single Line) */}
+                          {showStepsUpdatedCol && (
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <div className="inline-flex items-center gap-2 whitespace-nowrap">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px] tabular-nums whitespace-nowrap">
+                                  {lc.events.length} Step{lc.events.length > 1 ? "s" : ""}
+                                </span>
+                                <span className="text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+                                  {formatAuditTimestamp(lc.lastActivityAt)}
+                                </span>
+                              </div>
+                            </td>
+                          )}
 
                           {/* Open Drawer Button */}
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -1162,23 +1260,48 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1040px] text-left border-collapse text-xs sm:text-[13px]">
+              <table
+                className={`w-full text-left border-collapse text-xs sm:text-[13px] ${
+                  eventFields.length === 0
+                    ? "min-w-[780px]"
+                    : eventFields.length === 1
+                    ? "min-w-[960px]"
+                    : eventFields.length === 2
+                    ? "min-w-[1120px]"
+                    : "min-w-[1280px]"
+                }`}
+              >
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 whitespace-nowrap">
                     <th className="py-3 px-3 text-center w-14 min-w-[52px]">S.No</th>
-                    <th className="py-3 px-4 min-w-[140px]">Event Type</th>
-                    <th className="py-3 px-4 min-w-[190px]">Chassis No (VIN)</th>
-                    <th className="py-3 px-4 min-w-[200px]">Movement Trail</th>
-                    <th className="py-3 px-4 min-w-[140px]">Reference</th>
-                    <th className="py-3 px-4 min-w-[220px]">Notes / Reason</th>
-                    <th className="py-3 px-4 min-w-[120px]">Operator</th>
-                    <th className="py-3 px-4 min-w-[145px]">Timestamp</th>
+                    <th className="py-3 px-4">Event Type</th>
+                    <th className="py-3 px-4">Chassis No (VIN)</th>
+                    {showEventModelColorCol && (
+                      <th className="py-3 px-4">Model &amp; Color</th>
+                    )}
+                    {showEventEngineNoCol && (
+                      <th className="py-3 px-4">Engine No</th>
+                    )}
+                    <th className="py-3 px-4">Movement Trail</th>
+                    {showEventRefCol && (
+                      <th className="py-3 px-4">Reference</th>
+                    )}
+                    {showEventNotesCol && (
+                      <th className="py-3 px-4">Notes / Reason</th>
+                    )}
+                    {showEventOperatorCol && (
+                      <th className="py-3 px-4">Operator</th>
+                    )}
+                    <th className="py-3 px-4">Timestamp</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {paginatedEvents.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-sm text-slate-500">
+                      <td
+                        colSpan={eventVisibleColCount}
+                        className="py-12 text-center text-sm text-slate-500"
+                      >
                         No stock movement events match your current filters.
                       </td>
                     </tr>
@@ -1190,47 +1313,56 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                         <tr
                           key={ev.movementId}
                           onClick={() => openTimelineForChassis(ev.chassisNumber)}
-                          className="hover:bg-blue-50/40 transition-colors cursor-pointer group"
+                          className="hover:bg-blue-50/40 transition-colors cursor-pointer group whitespace-nowrap"
                         >
-                          <td className="py-3.5 px-3 text-center text-slate-500 font-medium tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-3 text-center text-slate-500 font-medium tabular-nums whitespace-nowrap">
                             {rowNo}
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
+                          <td className="py-3 px-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${style.badgeClass}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${style.badgeClass}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${style.dotClass}`} />
                               {ev.shortLabel}
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <div className="font-semibold text-slate-900 tabular-nums group-hover:text-blue-700 transition-colors">
-                              {ev.chassisNumber}
-                            </div>
-                            <div className="text-[11px] text-slate-500 truncate max-w-[180px]">
+                          <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-900 tabular-nums group-hover:text-blue-700 transition-colors">
+                            {ev.chassisNumber}
+                          </td>
+                          {showEventModelColorCol && (
+                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-700">
                               {ev.modelName}
                               {ev.colorName ? ` · ${ev.colorName}` : ""}
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5 text-xs">
+                            </td>
+                          )}
+                          {showEventEngineNoCol && (
+                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 tabular-nums">
+                              {ev.engineNumber || "—"}
+                            </td>
+                          )}
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
                               <span className="font-medium text-slate-600">{ev.fromLabel}</span>
                               <ArrowRight className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                               <span className="font-semibold text-slate-900">{ev.toLabel}</span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap font-semibold text-blue-700 tabular-nums">
-                            {ev.documentRefLabel}
-                          </td>
-                          <td className="py-3.5 px-4 max-w-[260px]">
-                            <p className="text-slate-600 truncate" title={ev.notes}>
+                          {showEventRefCol && (
+                            <td className="py-3 px-4 whitespace-nowrap font-semibold text-blue-700 tabular-nums">
+                              {ev.documentRefLabel}
+                            </td>
+                          )}
+                          {showEventNotesCol && (
+                            <td className="py-3 px-4 whitespace-nowrap text-slate-600" title={ev.notes}>
                               {ev.notes}
-                            </p>
-                          </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 font-medium">
-                            {ev.operator}
-                          </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap text-slate-500 tabular-nums">
+                            </td>
+                          )}
+                          {showEventOperatorCol && (
+                            <td className="py-3 px-4 whitespace-nowrap text-slate-700 font-medium">
+                              {ev.operator}
+                            </td>
+                          )}
+                          <td className="py-3 px-4 whitespace-nowrap text-slate-500 tabular-nums">
                             {formatAuditTimestamp(ev.timestamp)}
                           </td>
                         </tr>
@@ -1257,33 +1389,12 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
         </div>
       </div>
 
-      {/* 8. Scoped Content-Area Circular Loader Overlay (Sidebar & Header remain clear) */}
-      {isLoading && (
-        <div
-          aria-hidden="true"
-          style={
-            loaderRect
-              ? {
-                  position: "fixed",
-                  top: loaderRect.top,
-                  left: loaderRect.left,
-                  width: loaderRect.width,
-                  height: loaderRect.height,
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
-                }
-              : {
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
-                }
-          }
-          className={`${
-            loaderRect ? "z-50" : "absolute inset-0 z-50"
-          } flex items-center justify-center bg-white/40 touch-none overscroll-none`}
-        >
-          <CircleSegmentLoader fillContainer label="Loading live audit trail..." />
-        </div>
-      )}
+      {/* 8. Scoped Content-Area Gear Loader Overlay (Sidebar & Header remain clear) */}
+      <ScopedContentLoader
+        containerRef={rootRef}
+        isLoading={isLoading}
+        label="Loading live audit trail..."
+      />
 
       {/* Start-to-End Chronological Bike Journey Drawer */}
       <VehicleLifecycleDrawer

@@ -5,6 +5,7 @@ import {
   exportTablePdf,
   formatPdfInr,
   getLastPdfY,
+  MMC_PDF_THEME,
   stampPdfFooters,
 } from "@/shared/utils/pdfExport";
 import { SprintVoucherRecord } from "./purchaseVouchers.schema";
@@ -163,8 +164,24 @@ export async function downloadOfficialVoucherPdf(
       ],
     ],
     margin: { left: 12, right: 12, bottom: 14 },
-    styles: { fontSize: 8.5, cellPadding: 2.5, halign: "right", valign: "middle", fontStyle: "bold" },
-    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], halign: "right", valign: "middle" },
+    styles: {
+      fontSize: 8.5,
+      cellPadding: 2.5,
+      halign: "right",
+      valign: "middle",
+      fontStyle: "bold",
+      textColor: MMC_PDF_THEME.headingText,
+      lineColor: MMC_PDF_THEME.surfaceBorder,
+      lineWidth: 0.15,
+    },
+    headStyles: {
+      fillColor: MMC_PDF_THEME.summaryHeadFill,
+      textColor: MMC_PDF_THEME.summaryHeadText,
+      lineColor: MMC_PDF_THEME.headerBorder,
+      lineWidth: 0.2,
+      halign: "right",
+      valign: "middle",
+    },
     columnStyles: {
       0: { cellWidth: 68.25 },
       1: { cellWidth: 68.25 },

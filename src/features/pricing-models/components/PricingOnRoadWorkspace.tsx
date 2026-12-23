@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bike,
   CheckCircle2,
@@ -20,7 +20,7 @@ import {
 import toast from "react-hot-toast";
 import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
 import { useBranchStock } from "@/features/branch-stock";
-import { CircleSegmentLoader } from "@/shared/ui/CircleSegmentLoader";
+import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
@@ -375,8 +375,10 @@ export const PricingOnRoadWorkspace: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className="relative space-y-4 font-sans" aria-busy={isLoading}>
+    <div ref={workspaceRef} className="relative space-y-4 font-sans" aria-busy={isLoading}>
       <div
         className={
           isLoading
@@ -870,11 +872,11 @@ export const PricingOnRoadWorkspace: React.FC = () => {
       )}
       </div>
 
-      {isLoading && (
-        <div aria-hidden="true" className="absolute inset-0 z-[100] bg-white/35">
-          <CircleSegmentLoader fillContainer label="Loading..." />
-        </div>
-      )}
+      <ScopedContentLoader
+        containerRef={workspaceRef}
+        isLoading={isLoading}
+        label="Loading..."
+      />
     </div>
   );
 };

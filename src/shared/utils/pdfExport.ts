@@ -1,6 +1,71 @@
 import { jsPDF } from "jspdf";
 import autoTable, { Styles } from "jspdf-autotable";
 
+export type PdfRgb = [number, number, number];
+
+/**
+ * Shared MMC website light-blue theme palette used across all downloadable PDFs
+ * and print headers (matches globals.css --foreground / --background and dashboard header gradient).
+ */
+export const MMC_PDF_THEME = {
+  headerGradientStart: [239, 246, 255] as PdfRgb, // #eff6ff
+  headerGradientMid: [245, 249, 255] as PdfRgb,   // #f5f9ff
+  headerGradientEnd: [224, 237, 255] as PdfRgb,   // #e0edff
+  headerBorder: [191, 219, 254] as PdfRgb,        // #bfdbfe
+  logoCardFill: [255, 255, 255] as PdfRgb,        // #ffffff
+  logoCardBorder: [219, 234, 254] as PdfRgb,      // #dbeafe
+  headingText: [15, 23, 42] as PdfRgb,            // var(--foreground) #0f172a
+  subtitleText: [71, 85, 105] as PdfRgb,          // #475569
+  mutedText: [100, 116, 139] as PdfRgb,           // #64748b
+  bodyText: [30, 41, 59] as PdfRgb,               // #1e293b
+  brandBlue: [30, 64, 175] as PdfRgb,             // #1e40af
+  surfaceFill: [248, 250, 252] as PdfRgb,         // var(--background) #f8fafc
+  surfaceBorder: [226, 232, 240] as PdfRgb,       // #e2e8f0
+  summaryHeadFill: [239, 246, 255] as PdfRgb,     // #eff6ff
+  summaryHeadText: [30, 58, 138] as PdfRgb,       // #1e3a8a
+} as const;
+
+function parseCssHexOrRgb(raw: string, fallback: PdfRgb): PdfRgb {
+  const val = raw.trim();
+  if (val.startsWith("#")) {
+    const hex = val.slice(1);
+    if (hex.length === 6) {
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      if ([r, g, b].every(Number.isFinite)) return [r, g, b];
+    }
+  }
+  const rgbMatch = val.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgbMatch) {
+    return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+  }
+  return fallback;
+}
+
+function readThemeVarRgb(varName: string, fallback: PdfRgb): PdfRgb {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return fallback;
+  }
+  try {
+    const raw = window
+      .getComputedStyle(document.documentElement)
+      .getPropertyValue(varName);
+    return raw ? parseCssHexOrRgb(raw, fallback) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function interpolateRgb(start: PdfRgb, end: PdfRgb, t: number): PdfRgb {
+  const clamped = Math.max(0, Math.min(1, t));
+  return [
+    Math.round(start[0] + (end[0] - start[0]) * clamped),
+    Math.round(start[1] + (end[1] - start[1]) * clamped),
+    Math.round(start[2] + (end[2] - start[2]) * clamped),
+  ];
+}
+
 export interface PdfMetaPair {
   label: string;
   value: string;
@@ -68,16 +133,36 @@ export async function drawMmcPdfHeader(
 ): Promise<number> {
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 12;
+  const headerHeight = 24;
 
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, pageWidth, 24, "F");
+  const headingRgb = readThemeVarRgb("--foreground", MMC_PDF_THEME.headingText);
+  const surfaceRgb = readThemeVarRgb("--background", MMC_PDF_THEME.surfaceFill);
+
+  // Subtle light-blue horizontal gradient matching the website dashboard & voucher header
+  const gradientSteps = 96;
+  const stripWidth = pageWidth / gradientSteps;
+  for (let i = 0; i < gradientSteps; i++) {
+    const t = i / (gradientSteps - 1);
+    const [r, g, b] = interpolateRgb(
+      MMC_PDF_THEME.headerGradientStart,
+      MMC_PDF_THEME.headerGradientEnd,
+      t
+    );
+    doc.setFillColor(r, g, b);
+    doc.rect(i * stripWidth, 0, stripWidth + 0.15, headerHeight, "F");
+  }
+  doc.setDrawColor(...MMC_PDF_THEME.headerBorder);
+  doc.setLineWidth(0.35);
+  doc.line(0, headerHeight, pageWidth, headerHeight);
 
   const logoUrl = await loadImageAsDataUrl("/logo.png");
   let titleX = margin;
   if (logoUrl) {
     try {
-      doc.setFillColor(255, 255, 255);
-      doc.roundedRect(margin, 4.5, 36, 14.5, 2, 2, "F");
+      doc.setFillColor(...MMC_PDF_THEME.logoCardFill);
+      doc.setDrawColor(...MMC_PDF_THEME.logoCardBorder);
+      doc.setLineWidth(0.25);
+      doc.roundedRect(margin, 4.5, 36, 14.5, 2, 2, "FD");
       doc.addImage(logoUrl, "PNG", margin + 2, 6, 32, 11.5);
       titleX = margin + 41;
     } catch {
@@ -85,20 +170,24 @@ export async function drawMmcPdfHeader(
     }
   }
 
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(...headingRgb);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.text("MARUTHI MOTORS YAMAHA", titleX, 11);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  doc.setTextColor(203, 213, 225);
+  doc.setTextColor(...MMC_PDF_THEME.subtitleText);
   doc.text(title, titleX, 17.5);
 
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
+  doc.setTextColor(...MMC_PDF_THEME.subtitleText);
   const stamp = `Generated: ${new Date().toLocaleString("en-IN")}`;
   doc.text(stamp, pageWidth - margin, 11, { align: "right" });
   if (subtitle) {
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...headingRgb);
     doc.text(subtitle, pageWidth - margin, 17.5, { align: "right" });
   }
 
@@ -115,16 +204,17 @@ export async function drawMmcPdfHeader(
         if (!item) continue;
         const x = margin + c * (boxW + gap);
         const y = cursorY + r * 14;
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(226, 232, 240);
+        doc.setFillColor(...surfaceRgb);
+        doc.setDrawColor(...MMC_PDF_THEME.surfaceBorder);
+        doc.setLineWidth(0.2);
         doc.roundedRect(x, y, boxW, 12, 1.5, 1.5, "FD");
         doc.setFont("helvetica", "bold");
         doc.setFontSize(7);
-        doc.setTextColor(100, 116, 139);
+        doc.setTextColor(...MMC_PDF_THEME.mutedText);
         doc.text(item.label.toUpperCase(), x + 3, y + 4.5);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
-        doc.setTextColor(15, 23, 42);
+        doc.setTextColor(...headingRgb);
         doc.text(String(item.value || "-").slice(0, 42), x + 3, y + 9.5);
       }
     }
@@ -143,7 +233,7 @@ export function stampPdfFooters(doc: jsPDF): void {
     doc.setPage(i);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(...MMC_PDF_THEME.mutedText);
     doc.text(
       "Maruthi Motors (Authorized Yamaha Main Dealer) - System Generated Report",
       12,
@@ -181,19 +271,19 @@ export async function exportTablePdf(options: TablePdfOptions): Promise<void> {
       fontSize: 7.5,
       cellPadding: 1.8,
       valign: "middle",
-      textColor: [30, 41, 59],
-      lineColor: [226, 232, 240],
+      textColor: MMC_PDF_THEME.bodyText,
+      lineColor: MMC_PDF_THEME.surfaceBorder,
       lineWidth: 0.1,
     },
     headStyles: {
-      fillColor: [30, 64, 175],
+      fillColor: MMC_PDF_THEME.brandBlue,
       textColor: [255, 255, 255],
       fontStyle: "bold",
       fontSize: 7.5,
       valign: "middle",
     },
     alternateRowStyles: {
-      fillColor: [248, 250, 252],
+      fillColor: MMC_PDF_THEME.surfaceFill,
     },
     columnStyles: options.columnStyles,
     didParseCell: (hookData) => {

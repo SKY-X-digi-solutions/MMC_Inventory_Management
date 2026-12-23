@@ -54,11 +54,11 @@ function measureYbcContentBounds(rootEl: HTMLElement | null): OverlayBounds | nu
  * visible `<main>` area below the YBC tab switcher, outside both the blurred
  * workspace wrapper and the transformed `.ybc-panel-enter` container.
  */
-export const YbcTabLoader: React.FC<YbcTabLoaderProps> = ({
+export const YbcTabLoader: React.FC<YbcTabLoaderProps> = React.memo(function YbcTabLoader({
   containerRef,
   isLoading,
   label = "Loading...",
-}) => {
+}) {
   const [bounds, setBounds] = useState<OverlayBounds | null>(null);
 
   useLayoutEffect(() => {
@@ -70,13 +70,14 @@ export const YbcTabLoader: React.FC<YbcTabLoaderProps> = ({
     const rootEl = containerRef.current;
     const mainEl = rootEl?.closest("main") ?? document.querySelector("main");
     let prevMainOverflow: string | null = null;
+    let rafId: number | null = null;
 
     if (mainEl) {
       prevMainOverflow = mainEl.style.overflowY;
       mainEl.style.overflowY = "hidden";
     }
 
-    const updateBounds = () => {
+    const measureNow = () => {
       const next = measureYbcContentBounds(containerRef.current);
       if (!next) return;
       setBounds((prev) =>
@@ -90,20 +91,28 @@ export const YbcTabLoader: React.FC<YbcTabLoaderProps> = ({
       );
     };
 
-    updateBounds();
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        measureNow();
+      });
+    };
+
+    measureNow();
 
     const ro =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateBounds) : null;
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleMeasure) : null;
     if (mainEl) ro?.observe(mainEl);
-    if (rootEl) ro?.observe(rootEl);
-    window.addEventListener("resize", updateBounds);
+    window.addEventListener("resize", scheduleMeasure);
 
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (mainEl && prevMainOverflow !== null) {
         mainEl.style.overflowY = prevMainOverflow;
       }
       ro?.disconnect();
-      window.removeEventListener("resize", updateBounds);
+      window.removeEventListener("resize", scheduleMeasure);
     };
   }, [containerRef, isLoading]);
 
@@ -136,4 +145,4 @@ export const YbcTabLoader: React.FC<YbcTabLoaderProps> = ({
     </div>,
     document.body
   );
-};
+});

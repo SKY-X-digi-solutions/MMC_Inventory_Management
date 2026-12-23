@@ -134,6 +134,41 @@ select {
   }
 }
 
+@media screen and (min-width: 1120px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .movement-audit-filter-layout {
+    display: grid;
+    grid-template-columns:
+      minmax(155px, 195px)
+      minmax(130px, 155px)
+      minmax(125px, auto)
+      minmax(220px, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .movement-audit-filter-layout:has(button[aria-label="Reset filters"]) {
+    grid-template-columns:
+      minmax(155px, 195px)
+      minmax(130px, 155px)
+      minmax(125px, auto)
+      minmax(220px, 1fr)
+      auto;
+  }
+
+  .movement-audit-filter-layout > * {
+    margin-top: 0 !important;
+  }
+
+  .movement-audit-filter-primary-row,
+  .movement-audit-filter-search-row {
+    display: contents;
+  }
+
+  .movement-audit-field-filter {
+    width: 100% !important;
+  }
+}
+
 /* Tablet touch layouts for iPads and Surface-sized devices; phone and desktop rules stay unchanged. */
 @media screen and (min-width: 700px) and (max-width: 1600px) and (min-height: 650px) and (any-pointer: coarse) {
   html {
@@ -2353,26 +2388,47 @@ select:not(.appearance-none) {
     padding: 0 !important;
     margin: 0 !important;
     overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }
 
-/* Loading circle: anti-clockwise rotation */
-@keyframes loading-circle-rotate {
+/* Synchronized two-gear loader: GPU-composited HTML layers (large 16T CW 4.8s + small 12T CCW 3.6s at 0.75x speed) */
+@keyframes loading-gear-cw {
   from {
-    transform: rotate(0deg);
+    transform: rotate(0deg) translateZ(0);
   }
 
   to {
-    transform: rotate(-360deg);
+    transform: rotate(360deg) translateZ(0);
   }
 }
 
-.loading-circle-rotate {
-  animation: loading-circle-rotate 0.72s linear infinite;
-  transform-box: border-box;
-  transform-origin: center center;
+@keyframes loading-gear-ccw {
+  from {
+    transform: rotate(0deg) translateZ(0);
+  }
+
+  to {
+    transform: rotate(-360deg) translateZ(0);
+  }
+}
+
+.loading-gear-layer {
+  position: absolute;
+  transform-origin: 50% 50%;
   will-change: transform;
   backface-visibility: hidden;
+  contain: layout style paint;
+  pointer-events: none;
+}
+
+.loading-gear-cw {
+  animation: loading-gear-cw 4.8s linear infinite;
+}
+
+.loading-gear-ccw {
+  animation: loading-gear-ccw 3.6s linear infinite;
 }
 
 @media (max-width: 640px), (pointer: coarse) {
@@ -2416,30 +2472,35 @@ select:not(.appearance-none) {
 .purchase-voucher-loading-content {
   filter: blur(5.6px);
   transform: translateZ(0);
+  contain: layout style;
   user-select: none;
 }
 
 .stock-yard-loading-content {
   filter: blur(5.6px);
   transform: translateZ(0);
+  contain: layout style;
   user-select: none;
 }
 
 .transfer-loading-content {
   filter: blur(5.6px);
   transform: translateZ(0);
+  contain: layout style;
   user-select: none;
 }
 
 .workspace-loading-content {
   filter: blur(5.6px);
   transform: translateZ(0);
+  contain: layout style;
   user-select: none;
 }
 
 .inward-loading-content {
   filter: blur(5.6px);
   transform: translateZ(0);
+  contain: layout style;
   user-select: none;
 }
 
@@ -2483,9 +2544,10 @@ select:not(.appearance-none) {
   }
 }
 
-/* Keep the circle still if reduced motion is enabled */
+/* Keep the gears still if reduced motion is enabled */
 @media (prefers-reduced-motion: reduce) {
-  .loading-circle-rotate {
+  .loading-gear-cw,
+  .loading-gear-ccw {
     animation: none;
   }
 }
