@@ -18,6 +18,40 @@ html {
   scrollbar-gutter: stable;
 }
 
+body,
+button,
+input,
+select,
+textarea,
+table,
+th,
+td {
+  font-family: var(--font-sans);
+}
+
+/* Uniform Google Poppins typography across all dashboard tables */
+main table:not(.ybc-sheet-table) thead th {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+main table:not(.ybc-sheet-table) tbody td,
+main table:not(.ybc-sheet-table) tfoot td {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+@media (max-width: 639px) {
+  main table:not(.ybc-sheet-table) thead th,
+  main table:not(.ybc-sheet-table) tbody td,
+  main table:not(.ybc-sheet-table) tfoot td {
+    font-size: 12px;
+  }
+}
+
 main {
   background-color: #f8fafc;
   background-image: linear-gradient(180deg, #f8fbff 0%, #f8fafc 18rem);
@@ -1238,6 +1272,16 @@ button:disabled,
   min-height: 42px !important;
   border-radius: 10px !important;
   font-size: 14px !important;
+}
+
+.ybc-dealer-modal .app-dropdown-menu {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
 }
 
 .ybc-dealer-modal label {

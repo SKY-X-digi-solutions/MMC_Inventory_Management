@@ -115,7 +115,7 @@ const RETURN_REASONS = [
 ];
 
 const INPUT_CLASS =
-  "box-border w-full h-[42px] px-3.5 bg-white border border-slate-300 hover:border-slate-400 rounded-[10px] text-[14px] font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-[border-color,box-shadow,background-color] duration-150 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed";
+  "box-border w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-[10px] text-[13.5px] font-medium text-slate-800 placeholder:font-normal placeholder:normal-case placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-[border-color,box-shadow,background-color] duration-150 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed";
 
 const LABEL_CLASS = "block text-[13px] font-medium text-slate-700 leading-snug mb-1.5";
 
@@ -790,7 +790,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="ybc-dealer-modal ybc-modal-panel mx-auto w-[94vw] sm:w-full sm:max-w-[820px] max-h-[90dvh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+        className="ybc-dealer-modal ybc-modal-panel mx-auto w-[94vw] sm:w-[92vw] md:w-full md:max-w-[820px] max-h-[90dvh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden font-sans"
       >
         {/* Pinned Header */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-white shrink-0">
@@ -814,7 +814,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                 </p>
               ) : (
                 <p className="text-[12.5px] font-medium text-slate-500 leading-tight truncate mt-0.5">
-                  Upload .xlsx / .csv sheet or match VINs directly ({poolVehicles.length} held by dealers)
+                  Upload .xlsx or .csv return sheet ({poolVehicles.length} held by dealers)
                 </p>
               )}
             </div>
@@ -830,16 +830,16 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
         </div>
 
         {/* Scrollable Form Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4 sm:py-5 space-y-4">
           {/* Mode Switcher: Single Entry | Bulk Import */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
             <button
               type="button"
               onClick={() => switchEntryMode("single")}
-              className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors ${
+              className={`h-9 px-3 rounded-[9px] text-[13px] font-semibold cursor-pointer transition-colors outline-none focus:outline-none ${
                 entryMode === "single"
-                  ? "bg-white text-blue-700 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-800"
+                  ? "bg-white text-blue-700 shadow-xs border border-slate-200/80"
+                  : "text-slate-600 hover:text-slate-800 border border-transparent"
               }`}
             >
               Single Entry
@@ -847,117 +847,138 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
             <button
               type="button"
               onClick={() => switchEntryMode("bulk")}
-              className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[12px] sm:text-[13px] font-semibold cursor-pointer transition-colors ${
+              className={`h-9 px-3 rounded-[9px] text-[13px] font-semibold cursor-pointer transition-colors outline-none focus:outline-none ${
                 entryMode === "bulk"
-                  ? "bg-white text-blue-700 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-800"
+                  ? "bg-white text-blue-700 shadow-xs border border-slate-200/80"
+                  : "text-slate-600 hover:text-slate-800 border border-transparent"
               }`}
             >
               Bulk Import
             </button>
           </div>
 
-          {/* 4 Return Metadata Fields — shown only in Single Entry mode */}
+          {/* Return Metadata & Vehicle Details — Single Entry mode */}
           {entryMode === "single" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-              <div className="min-w-0">
-                <label className={LABEL_CLASS}>
-                  Returning Sub-Dealer <span className="text-rose-500">*</span>
-                </label>
-                {lockedSubDealerId ? (
-                  <div className="box-border w-full h-[42px] px-3.5 bg-slate-100 border border-slate-200 rounded-[10px] text-[14px] font-medium text-slate-600 flex items-center truncate">
-                    {selectedDealer
-                      ? `${selectedDealer.dealerName} (${selectedDealer.dealerCode})`
-                      : activeSubDealerId}
-                  </div>
-                ) : (
-                  <CustomDropdown
-                    value={fromSubDealerId}
-                    onChange={(v) => {
-                      setFromSubDealerId(v);
-                      setSelectedIds(new Set());
-                      resetSingleVehicleRows();
-                      setUnmatchedVins([]);
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 items-start">
+                <div className="min-w-0">
+                  <label className={LABEL_CLASS}>
+                    Returning Sub-Dealer <span className="text-rose-500">*</span>
+                  </label>
+                  {lockedSubDealerId ? (
+                    <div className="box-border w-full h-10 px-3 bg-slate-100 border border-slate-200 rounded-[10px] text-[13.5px] font-medium text-slate-600 flex items-center truncate">
+                      {selectedDealer
+                        ? `${selectedDealer.dealerName} (${selectedDealer.dealerCode})`
+                        : activeSubDealerId}
+                    </div>
+                  ) : (
+                    <CustomDropdown
+                      value={fromSubDealerId}
+                      onChange={(v) => {
+                        setFromSubDealerId(v);
+                        setSelectedIds(new Set());
+                        resetSingleVehicleRows();
+                        setUnmatchedVins([]);
+                      }}
+                      options={dealers.map((d) => ({
+                        value: d.subDealerId,
+                        label: `${d.dealerName} (${d.dealerCode})`,
+                      }))}
+                      placeholder="Select Dealer"
+                      placement="down"
+                      matchTriggerWidth
+                    />
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <label className={LABEL_CLASS}>
+                    Return Date <span className="text-rose-500">*</span>
+                  </label>
+                  <CustomDatePicker value={returnDate} onChange={setReturnDate} />
+                </div>
+
+                <div className="min-w-0">
+                  <label className={LABEL_CLASS}>
+                    DC Number <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={dcNumber}
+                    onChange={(e) => {
+                      setDcNumber(e.target.value);
+                      if (dcError) setDcError("");
                     }}
-                    options={dealers.map((d) => ({
-                      value: d.subDealerId,
-                      label: `${d.dealerName} (${d.dealerCode})`,
-                    }))}
-                    placeholder="Select Dealer"
+                    placeholder="Enter DC Number (e.g. DC-001)"
+                    aria-invalid={Boolean(dcError)}
+                    className={`${INPUT_CLASS} uppercase tabular-nums ${
+                      dcError ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20" : ""
+                    }`}
                   />
-                )}
+                  {dcError && (
+                    <p className="text-xs font-medium text-rose-600 mt-1">{dcError}</p>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <label className={LABEL_CLASS}>
+                    Reason <span className="text-rose-500">*</span>
+                  </label>
+                  <CustomDropdown
+                    value={reason}
+                    onChange={setReason}
+                    options={RETURN_REASONS.map((r) => ({ value: r, label: r }))}
+                    searchable={false}
+                    placement="down"
+                    matchTriggerWidth
+                  />
+                </div>
+
+                <div className="sm:col-span-2 min-w-0">
+                  <label className={LABEL_CLASS}>Note (Optional)</label>
+                  <input
+                    type="text"
+                    value={remarks}
+                    onChange={(e) => setRemarks(e.target.value)}
+                    placeholder="Optional return remark..."
+                    className={INPUT_CLASS}
+                  />
+                </div>
               </div>
 
-              <div className="min-w-0">
-                <label className={LABEL_CLASS}>
-                  Return Date <span className="text-rose-500">*</span>
-                </label>
-                <CustomDatePicker value={returnDate} onChange={setReturnDate} />
-              </div>
-
-              <div className="min-w-0">
-                <label className={LABEL_CLASS}>
-                  Reason <span className="text-rose-500">*</span>
-                </label>
-                <CustomDropdown
-                  value={reason}
-                  onChange={setReason}
-                  options={RETURN_REASONS.map((r) => ({ value: r, label: r }))}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <label className={LABEL_CLASS}>Note (Optional)</label>
-                <input
-                  type="text"
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Optional return remark..."
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <label className={LABEL_CLASS}>
-                  DC Number <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={dcNumber}
-                  onChange={(e) => {
-                    setDcNumber(e.target.value);
-                    if (dcError) setDcError("");
-                  }}
-                  placeholder="Enter DC Number (e.g. DC-001)"
-                  aria-invalid={Boolean(dcError)}
-                  className={`${INPUT_CLASS} uppercase tabular-nums ${
-                    dcError ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20" : ""
-                  }`}
-                />
-                {dcError && (
-                  <p className="text-xs font-medium text-rose-600 mt-1">{dcError}</p>
-                )}
-              </div>
-
-              <div className="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Vehicle Details ({singleVehicleRows.length})
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    Auto-filled when you pick a bike below · Editable
-                  </span>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+                  <div className="min-w-0">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 block">
+                      Vehicle Details ({singleVehicleRows.length})
+                    </span>
+                    <span className="text-[11.5px] text-slate-500">
+                      Auto-filled when you select a bike below · Editable
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddSingleVehicleRow}
+                    className={`${BUTTON_VARIANTS.secondary} h-9 px-3 rounded-[9px] text-xs font-semibold inline-flex items-center gap-1.5 border-dashed border-blue-300 text-blue-700 hover:bg-blue-50 hover:border-blue-400 shrink-0`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Return</span>
+                  </button>
                 </div>
 
                 <div className="space-y-3">
                   {singleVehicleRows.map((row, idx) => (
                     <div
                       key={row.rowKey}
-                      className="rounded-xl border border-slate-200 bg-white p-3 space-y-3"
+                      className={
+                        singleVehicleRows.length > 1
+                          ? "rounded-xl border border-slate-200 bg-white p-3.5 space-y-3"
+                          : "space-y-3"
+                      }
                     >
                       {singleVehicleRows.length > 1 && (
                         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                          <span className="text-xs font-bold text-slate-700">
+                          <span className="text-xs font-semibold text-slate-700">
                             Return Vehicle #{idx + 1}
                           </span>
                           <button
@@ -985,7 +1006,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                               )
                             }
                             placeholder="Enter or select Chassis No..."
-                            className={`${INPUT_CLASS} uppercase font-mono tabular-nums`}
+                            className={`${INPUT_CLASS} uppercase tabular-nums`}
                           />
                         </div>
 
@@ -1002,7 +1023,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                               )
                             }
                             placeholder="Enter or select Engine No..."
-                            className={`${INPUT_CLASS} uppercase font-mono tabular-nums`}
+                            className={`${INPUT_CLASS} uppercase tabular-nums`}
                           />
                         </div>
 
@@ -1043,49 +1064,52 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                     </div>
                   ))}
                 </div>
-
-                <div className="pt-1 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={handleAddSingleVehicleRow}
-                    className={`${BUTTON_VARIANTS.secondary} h-9 px-3.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 border-dashed border-blue-300 text-blue-700 hover:bg-blue-50 hover:border-blue-400`}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Return</span>
-                  </button>
-                </div>
               </div>
             </div>
           )}
 
           {/* Bulk Import Panel */}
           {entryMode === "bulk" && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                  <FileSpreadsheet className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>Bulk Import Return Sheet (.xlsx / .pdf / .csv) or Paste VINs</span>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3">
+              <div
+                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  importedRows.length > 0 || importedFileName || unmatchedVins.length > 0 || selectedIds.size > 0
+                    ? "pb-3 border-b border-slate-200/80"
+                    : ""
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-[10px] bg-blue-50 border border-blue-100 text-blue-600 inline-flex items-center justify-center shrink-0">
+                    <FileSpreadsheet className="w-[18px] h-[18px]" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold text-slate-900 leading-snug">
+                      Bulk Import Return Sheet
+                    </div>
+                    <div className="text-[12px] font-normal text-slate-500 leading-snug mt-0.5">
+                      Upload .xlsx or .csv return sheet
+                    </div>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 shrink-0 w-full sm:w-auto">
                   <ExportDropdown
                     label="Sample Format"
                     excelLabel="Sample Excel (.xlsx)"
-                    pdfLabel="Sample PDF (.pdf)"
                     csvLabel="Sample CSV (.csv)"
-                    title="Download sample return sheet in Excel, PDF, or CSV"
-                    triggerClassName="px-2.5 py-1.5 text-xs font-semibold rounded-lg"
+                    title="Download sample return sheet in Excel or CSV"
+                    triggerClassName="w-full sm:w-auto !px-3.5 !text-[13px] !font-semibold !rounded-[10px] justify-center"
                     onExportExcel={handleDownloadSampleExcel}
-                    onExportPdf={() => void handleDownloadSamplePdf()}
                     onExportCsv={handleDownloadSampleCsv}
                   />
                   <label
-                    className={`${BUTTON_VARIANTS.primary} px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer`}
+                    className={`${BUTTON_VARIANTS.primary} w-full sm:w-auto h-[42px] px-3.5 !text-[13px] font-semibold rounded-[10px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap leading-none`}
                   >
-                    <UploadCloud className="w-3.5 h-3.5" />
-                    <span>Upload Excel / PDF / CSV</span>
+                    <UploadCloud className="w-4 h-4 shrink-0" />
+                    <span className="sm:hidden">Upload File</span>
+                    <span className="hidden sm:inline">Upload Excel / CSV</span>
                     <input
                       type="file"
-                      accept=".xlsx,.xls,.csv,.txt,.pdf"
+                      accept=".xlsx,.xls,.csv"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) void handleBulkFileSelected(file);
@@ -1098,35 +1122,35 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
               </div>
 
               {importedRows.length > 0 && (
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-40">
-                  <table className="w-full text-left text-[11px]">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-44">
+                  <table className="w-full min-w-[600px] text-left text-xs whitespace-nowrap border-collapse">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                       <tr>
-                        <th className="py-2 px-2.5">#</th>
-                        <th className="py-2 px-2.5">DC No</th>
-                        <th className="py-2 px-2.5">Chassis No (VIN)</th>
-                        <th className="py-2 px-2.5">Engine No</th>
-                        <th className="py-2 px-2.5">Model / Color</th>
-                        <th className="py-2 px-2.5">Status</th>
+                        <th className="py-2 px-2.5 text-center w-10">S.No</th>
+                        <th className="py-2 px-3">DC No</th>
+                        <th className="py-2 px-3">Chassis No (VIN)</th>
+                        <th className="py-2 px-3">Engine No</th>
+                        <th className="py-2 px-3">Model / Color</th>
+                        <th className="py-2 px-3">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {importedRows.map((row) => (
                         <tr key={`${row.rowNo}-${row.chassisNumber}`}>
-                          <td className="py-1.5 px-2.5 text-slate-400 tabular-nums">{row.rowNo}</td>
-                          <td className="py-1.5 px-2.5 font-mono text-slate-700">{row.dcNumber || "—"}</td>
-                          <td className="py-1.5 px-2.5 font-mono font-semibold text-slate-900">{row.chassisNumber}</td>
-                          <td className="py-1.5 px-2.5 font-mono text-slate-600">{row.engineNumber || "—"}</td>
-                          <td className="py-1.5 px-2.5 text-slate-700 truncate max-w-[160px]">
+                          <td className="py-2 px-2.5 text-center text-slate-500 tabular-nums">{row.rowNo}</td>
+                          <td className="py-2 px-3 text-slate-700 tabular-nums">{row.dcNumber || "—"}</td>
+                          <td className="py-2 px-3 font-semibold text-slate-900 tabular-nums">{row.chassisNumber}</td>
+                          <td className="py-2 px-3 text-slate-600 tabular-nums">{row.engineNumber || "—"}</td>
+                          <td className="py-2 px-3 text-slate-700">
                             {[row.modelName, row.colorName].filter(Boolean).join(" · ") || "—"}
                           </td>
-                          <td className="py-1.5 px-2.5 whitespace-nowrap">
+                          <td className="py-2 px-3">
                             {row.matched ? (
-                              <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                              <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
                                 Ready
                               </span>
                             ) : (
-                              <span className="inline-flex px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
+                              <span className="inline-flex px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
                                 Not in YBC Stock
                               </span>
                             )}
@@ -1138,40 +1162,22 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-2">
-                <textarea
-                  rows={2}
-                  value={bulkVinInput}
-                  onChange={(e) => setBulkVinInput(e.target.value)}
-                  placeholder="Paste Chassis Numbers (VIN) separated by comma or new line..."
-                  className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-[10px] text-xs font-mono text-slate-800 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                />
-                <button
-                  type="button"
-                  onClick={handleMatchPastedVins}
-                  disabled={!bulkVinInput.trim()}
-                  className={`${BUTTON_VARIANTS.secondary} px-3.5 py-2 text-xs font-semibold rounded-[10px] shrink-0 self-stretch sm:self-center`}
-                >
-                  Match VINs
-                </button>
-              </div>
-
               {(importedFileName || unmatchedVins.length > 0 || selectedIds.size > 0) && (
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {importedFileName && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">
                       File: {importedFileName}
                     </span>
                   )}
                   {selectedIds.size > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {selectedIds.size} vehicle{selectedIds.size > 1 ? "s" : ""} selected for return
                     </span>
                   )}
                   {unmatchedVins.length > 0 && (
                     <span
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium"
                       title={unmatchedVins.join(", ")}
                     >
                       <AlertCircle className="w-3.5 h-3.5" />
@@ -1185,42 +1191,42 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
           )}
 
           {/* Vehicle Picker */}
-          <div className="space-y-2.5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="text-[13px] font-medium text-slate-700 leading-snug">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <span className="text-[13.5px] font-semibold text-slate-800 leading-snug whitespace-nowrap">
                   {entryMode === "single"
                     ? "Select Vehicle to Return"
-                    : "Select Vehicle(s) to Return"}{" "}
-                  <span className="text-slate-500 font-normal">
-                    ({selectedIds.size} selected / {eligibleVehicles.length} available)
-                  </span>
-                </label>
+                    : "Select Vehicle(s) to Return"}
+                </span>
+                <span className="text-[12px] font-medium text-slate-500 tabular-nums whitespace-nowrap">
+                  ({selectedIds.size} selected / {eligibleVehicles.length} available)
+                </span>
                 {entryMode === "bulk" && eligibleVehicles.length > 0 && (
                   <button
                     type="button"
                     onClick={toggleAllEligible}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                    className="text-[12.5px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer whitespace-nowrap"
                   >
                     {allEligibleSelected ? "Clear All" : "Select All"}
                   </button>
                 )}
               </div>
-              <div className="relative w-full sm:w-64 shrink-0">
+              <div className="relative flex-1 min-w-0 w-full">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder={entryMode === "bulk" ? "Search VIN / dealer / model..." : "Search VIN / model..."}
-                  className="box-border w-full h-9 pl-9 pr-3 rounded-[10px] border border-slate-300 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  placeholder={entryMode === "bulk" ? "Search VIN, dealer, model..." : "Search VIN or model..."}
+                  className="box-border w-full h-[40px] pl-9 pr-3.5 rounded-[10px] bg-white border border-slate-300 hover:border-slate-400 text-[13px] font-normal text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors"
                 />
               </div>
             </div>
 
-            <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+            <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
               {eligibleVehicles.length === 0 ? (
-                <div className="p-6 text-center text-[13px] text-slate-500">
+                <div className="px-4 py-5 text-center text-[13px] font-normal text-slate-500">
                   {entryMode === "single"
                     ? "No vehicles currently held by this sub-dealer."
                     : "No vehicles currently held by any YBC sub-dealer."}
@@ -1278,7 +1284,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3 text-[12.5px] text-blue-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3 text-[13px] leading-snug text-blue-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
             <span>
               Returns selected vehicle(s) to <strong>Tirupattur Inventory (AVAILABLE)</strong> and
               removes them from the dealer&apos;s vehicle list.
@@ -1296,14 +1302,14 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className={`flex-1 sm:flex-initial h-[40px] px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center cursor-pointer ${BUTTON_VARIANTS.secondary}`}
+            className={`flex-1 sm:flex-initial h-[40px] px-3 sm:px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.secondary}`}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isSubmitting || selectedIds.size === 0}
-            className={`flex-1 sm:flex-initial h-[40px] px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${BUTTON_VARIANTS.primary}`}
+            className={`flex-1 sm:flex-initial h-[40px] px-3 sm:px-4 rounded-[10px] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${BUTTON_VARIANTS.primary}`}
           >
             <RotateCcw className="w-4 h-4 shrink-0" />
             <span>{isSubmitting ? "Recording..." : `Confirm Return (${selectedIds.size})`}</span>

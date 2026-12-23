@@ -1078,7 +1078,7 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                 }`}
               >
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 whitespace-nowrap">
                     <th className="py-3 px-3 text-center w-14 min-w-[52px]">S.No</th>
                     <th className="py-3 px-4">Chassis No (VIN)</th>
                     {showModelColorCol && (
@@ -1100,12 +1100,12 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                     <th className="py-3 px-4 text-right">Timeline</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-slate-100 text-[13px]">
                   {paginatedLifecycles.length === 0 ? (
                     <tr>
                       <td
                         colSpan={timelineVisibleColCount}
-                        className="py-12 text-center text-sm text-slate-500"
+                        className="py-12 text-center text-[13px] text-slate-500"
                       >
                         No vehicles match the active search or stage filter.
                       </td>
@@ -1128,20 +1128,20 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                           </td>
 
                           {/* Chassis No (VIN) — Single Line */}
-                          <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-900 text-[13px] tabular-nums group-hover:text-blue-700 transition-colors">
+                          <td className="py-3 px-4 whitespace-nowrap font-semibold text-slate-900 tabular-nums group-hover:text-blue-700 transition-colors">
                             {lc.chassisNumber}
                           </td>
 
                           {/* Model & Color (Optional Field Filter — Single Line) */}
                           {showModelColorCol && (
-                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-700">
+                            <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-700">
                               {modelColorLabel}
                             </td>
                           )}
 
                           {/* Engine No (Optional Field Filter — Single Line) */}
                           {showEngineNoCol && (
-                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 tabular-nums">
+                            <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-600 tabular-nums">
                               {lc.engineNumber || "—"}
                             </td>
                           )}
@@ -1152,31 +1152,31 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                               {/* Node 1: Purchase */}
                               <span
                                 title={`Purchase · ${lc.purchaseDate || "Inwarded"} · ${lc.purchaseMilestone.sublabel}`}
-                                className="inline-flex items-center gap-1.5 bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1 text-[11px] whitespace-nowrap"
+                                className="inline-flex items-center gap-1.5 bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1 text-[12px] whitespace-nowrap"
                               >
-                                <Factory className="w-3 h-3 text-amber-600 shrink-0" />
+                                <Factory className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                                 <span className="font-semibold text-amber-900">Purchase</span>
                                 <span className="text-amber-800/80 tabular-nums">
                                   · {lc.purchaseDate || "Inwarded"}
                                 </span>
                               </span>
 
-                              <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
+                              <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
 
                               {/* Node 2: Moves / YBC */}
                               <span
                                 title={`${lc.movementMilestone.label} · ${lc.movementMilestone.sublabel}`}
-                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[11px] whitespace-nowrap ${
+                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[12px] whitespace-nowrap ${
                                   lc.transferCount > 0 || lc.returnCount > 0
                                     ? "bg-indigo-50/80 border-indigo-200/80 text-indigo-900"
                                     : "bg-slate-50 border-slate-200/80 text-slate-700"
                                 }`}
                               >
-                                <Building2 className="w-3 h-3 text-indigo-600 shrink-0" />
+                                <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                                 <span className="font-semibold">{lc.movementMilestone.label}</span>
                               </span>
 
-                              <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
+                              <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
 
                               {/* Node 3: Sale / Delivery & RTO */}
                               <span
@@ -1185,16 +1185,16 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                                     ? `${lc.deliveredDate || "Sold"} · ${lc.saleMilestone.sublabel}`
                                     : lc.deliveryRtoMilestone.sublabel
                                 }
-                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[11px] whitespace-nowrap ${
+                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 border text-[12px] whitespace-nowrap ${
                                   lc.isDelivered
                                     ? "bg-emerald-50/80 border-emerald-200/80 text-emerald-900"
                                     : "bg-slate-50 border-dashed border-slate-300 text-slate-600"
                                 }`}
                               >
                                 {lc.isDelivered ? (
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                                 ) : (
-                                  <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                 )}
                                 <span className="font-semibold">
                                   {lc.isRtoDone
@@ -1210,7 +1210,7 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                           {/* Current Status (Always Visible — Single Line) */}
                           <td className="py-3 px-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${badge.className}`}
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold border whitespace-nowrap ${badge.className}`}
                             >
                               {badge.label}
                             </span>
@@ -1218,7 +1218,7 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
 
                           {/* Holder / Location (Optional Field Filter — Single Line) */}
                           {showHolderCol && (
-                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600">
+                            <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-600">
                               {lc.currentHolderLabel || "—"}
                             </td>
                           )}
@@ -1227,10 +1227,10 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                           {showStepsUpdatedCol && (
                             <td className="py-3 px-4 whitespace-nowrap">
                               <div className="inline-flex items-center gap-2 whitespace-nowrap">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px] tabular-nums whitespace-nowrap">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[12px] tabular-nums whitespace-nowrap">
                                   {lc.events.length} Step{lc.events.length > 1 ? "s" : ""}
                                 </span>
-                                <span className="text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+                                <span className="text-[13px] text-slate-500 tabular-nums whitespace-nowrap">
                                   {formatAuditTimestamp(lc.lastActivityAt)}
                                 </span>
                               </div>
@@ -1245,7 +1245,7 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                                 e.stopPropagation();
                                 setSelectedChassisKey(lc.vehicleKey);
                               }}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[9px] bg-[#EFF6FF] hover:bg-blue-600 text-[#2563EB] hover:text-white border border-blue-200/90 hover:border-blue-600 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[9px] bg-[#EFF6FF] hover:bg-blue-600 text-[#2563EB] hover:text-white border border-blue-200/90 hover:border-blue-600 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <span>Full Timeline</span>
                               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -1272,7 +1272,7 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                 }`}
               >
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 whitespace-nowrap">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-600 whitespace-nowrap">
                     <th className="py-3 px-3 text-center w-14 min-w-[52px]">S.No</th>
                     <th className="py-3 px-4">Event Type</th>
                     <th className="py-3 px-4">Chassis No (VIN)</th>
@@ -1295,12 +1295,12 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                     <th className="py-3 px-4">Timestamp</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-slate-100 text-[13px]">
                   {paginatedEvents.length === 0 ? (
                     <tr>
                       <td
                         colSpan={eventVisibleColCount}
-                        className="py-12 text-center text-sm text-slate-500"
+                        className="py-12 text-center text-[13px] text-slate-500"
                       >
                         No stock movement events match your current filters.
                       </td>
@@ -1320,7 +1320,7 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${style.badgeClass}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold border whitespace-nowrap ${style.badgeClass}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${style.dotClass}`} />
                               {ev.shortLabel}
@@ -1330,18 +1330,18 @@ export const MovementAuditDashboardView: React.FC<MovementAuditDashboardViewProp
                             {ev.chassisNumber}
                           </td>
                           {showEventModelColorCol && (
-                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-700">
+                            <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-700">
                               {ev.modelName}
                               {ev.colorName ? ` · ${ev.colorName}` : ""}
                             </td>
                           )}
                           {showEventEngineNoCol && (
-                            <td className="py-3 px-4 whitespace-nowrap text-xs font-medium text-slate-600 tabular-nums">
+                            <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-600 tabular-nums">
                               {ev.engineNumber || "—"}
                             </td>
                           )}
                           <td className="py-3 px-4 whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                               <span className="font-medium text-slate-600">{ev.fromLabel}</span>
                               <ArrowRight className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                               <span className="font-semibold text-slate-900">{ev.toLabel}</span>

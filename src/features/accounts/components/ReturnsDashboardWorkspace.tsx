@@ -280,6 +280,7 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
           <table className="w-full text-left text-xs sm:text-[13px]">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
               <tr>
+                <th className="py-3 px-3 text-center w-14 min-w-[52px] whitespace-nowrap">S.No</th>
                 <th className="py-3 px-4">Return Note / Date</th>
                 <th className="py-3 px-3">Returned From</th>
                 <th className="py-3 px-3">Vehicles Returned</th>
@@ -291,14 +292,17 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
             <tbody className="divide-y divide-slate-100">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
+                  <td colSpan={7} className="py-10 text-center text-slate-500">
                     No vehicle returns registered yet. Click <strong>Record Return</strong> when a
                     sub-dealer returns a vehicle.
                   </td>
                 </tr>
               ) : (
-                paginated.map((r) => (
+                paginated.map((r, idx) => (
                   <tr key={r.returnId} className="hover:bg-blue-50/30 transition-colors">
+                    <td className="py-3 px-3 text-center text-slate-500 font-medium tabular-nums whitespace-nowrap">
+                      {(safePage - 1) * pageSize + idx + 1}
+                    </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="font-mono font-bold text-blue-700">{r.returnNoteNo}</div>
                       {r.dcNumber && (

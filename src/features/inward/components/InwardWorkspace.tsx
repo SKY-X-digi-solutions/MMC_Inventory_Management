@@ -120,8 +120,7 @@ export const InwardWorkspace: React.FC<InwardWorkspaceProps> = ({
           className="w-full lg:w-auto"
           headingClassName="text-[14px] sm:text-xl font-bold leading-snug text-slate-900 tracking-tight truncate"
         >
-          <span className="xl:hidden">Vehicle Inward Dashboard</span>
-          <span className="hidden xl:inline">Vehicle Inward Dashboard (Bulk &amp; Single-Unit)</span>
+          Vehicle Inward Dashboard
         </PageHeading>
 
         <div data-dashboard-actions className={`${HEADER_TAB_GROUP} mobile-tab-grid-3`}>

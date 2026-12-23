@@ -25,6 +25,7 @@ interface CustomDropdownProps {
   icon?: React.ReactNode;
   triggerClassName?: string;
   fitMenuContentOnDesktop?: boolean;
+  matchTriggerWidth?: boolean;
   menuAlign?: "left" | "right";
   placement?: "auto" | "down";
   ariaLabel?: string;
@@ -45,6 +46,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   icon,
   triggerClassName = "",
   fitMenuContentOnDesktop = false,
+  matchTriggerWidth = false,
   menuAlign = "left",
   placement = "auto",
   ariaLabel,
@@ -69,6 +71,11 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       const spaceBelow = window.innerHeight - rect.bottom;
       const spaceAbove = rect.top;
       setOpenUpward(placement === "down" ? false : spaceBelow < 240 && spaceAbove > spaceBelow);
+
+      if (matchTriggerWidth) {
+        setMenuShiftX(0);
+        return;
+      }
 
       const menuEl = menuRef.current;
       if (menuEl) {
@@ -116,7 +123,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       window.removeEventListener("resize", updatePlacement);
       window.removeEventListener("scroll", updatePlacement, true);
     };
-  }, [isOpen, menuAlign, placement, searchQuery]);
+  }, [isOpen, menuAlign, placement, searchQuery, matchTriggerWidth]);
 
   useEffect(() => {
     if (isOpen && searchable) {
@@ -250,12 +257,21 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         <div
           ref={menuRef}
           role="listbox"
-          style={menuShiftX !== 0 ? { marginLeft: menuAlign === "right" ? undefined : `${menuShiftX}px`, marginRight: menuAlign === "right" ? `${-menuShiftX}px` : undefined } : undefined}
+          style={
+            !matchTriggerWidth && menuShiftX !== 0
+              ? {
+                  marginLeft: menuAlign === "right" ? undefined : `${menuShiftX}px`,
+                  marginRight: menuAlign === "right" ? `${-menuShiftX}px` : undefined,
+                }
+              : undefined
+          }
           className={`app-dropdown-menu absolute ${menuAlign === "right" ? "right-0" : "left-0"} ${
             openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
           } z-50 ${
-            fitMenuContentOnDesktop ? "desktop-fit-dropdown-menu" : ""
-          } min-w-full w-max max-w-[calc(100vw-24px)] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden animate-in fade-in duration-100`}
+            matchTriggerWidth
+              ? "w-full max-w-full"
+              : `${fitMenuContentOnDesktop ? "desktop-fit-dropdown-menu" : ""} min-w-full w-max max-w-[calc(100vw-24px)]`
+          } bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden animate-in fade-in duration-100`}
         >
           {searchable && (
             <div className="p-1.5 border-b border-slate-100 bg-slate-50/70">
@@ -319,6 +335,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                     aria-selected={isSelected}
                     onMouseEnter={() => setHighlightedIndex(idx)}
                     onClick={() => handleSelectOption(opt)}
+                    title={opt.subLabel ? `${opt.label} (${opt.subLabel})` : opt.label}
                     className={`box-border w-full min-h-[34px] flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-[13px] whitespace-nowrap transition-colors duration-150 cursor-pointer text-left ${
                       isSelected
                         ? "bg-blue-50 text-blue-700 font-semibold"
@@ -327,13 +344,13 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                         : "text-slate-700 hover:bg-blue-50/70 hover:text-slate-900 font-medium"
                     }`}
                   >
-                    <div className="flex items-center gap-2 whitespace-nowrap">
+                    <div className={`flex items-center gap-2 whitespace-nowrap ${matchTriggerWidth ? "min-w-0 flex-1 overflow-hidden" : ""}`}>
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           isSelected ? "bg-blue-600" : "bg-slate-300"
                         }`}
                       />
-                      <span className="whitespace-nowrap leading-snug">{opt.label}</span>
+                      <span className={`whitespace-nowrap leading-snug ${matchTriggerWidth ? "truncate" : ""}`}>{opt.label}</span>
                       {opt.subLabel && (
                         <span className="shrink-0 text-[10.5px] text-slate-400 font-normal whitespace-nowrap">
                           ({opt.subLabel})
