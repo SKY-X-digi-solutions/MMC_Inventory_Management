@@ -70,13 +70,20 @@ export default function InventoryDashboardPage() {
   const [preSelectedVehicleForAction, setPreSelectedVehicleForAction] = useState<VehicleRecord | null>(null);
   const [selectedModelIdForDetails, setSelectedModelIdForDetails] = useState<string | null>(null);
 
-  // Authenticate session on client
+  // Verify live Firebase Auth session & `(default)/users/{uid}` profile on client
   useEffect(() => {
-    if (!AuthService.isAuthenticated()) {
-      router.replace("/login");
-    } else {
-      setIsCheckingAuth(false);
-    }
+    let active = true;
+    void AuthService.verifySession().then((user) => {
+      if (!active) return;
+      if (!user) {
+        router.replace("/login");
+      } else {
+        setIsCheckingAuth(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   // Keep the single full-screen RefreshLoadingOverlay continuous across auth check

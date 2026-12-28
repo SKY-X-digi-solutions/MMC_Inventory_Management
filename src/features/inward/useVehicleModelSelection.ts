@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ColorVariant, VehicleModel } from "@/types/inventory";
+import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { AuthService } from "@/services/auth.service";
 import { InventoryService } from "@/services/inventory.service";
 import { DEFAULT_VEHICLE_MODELS } from "@/services/modelCatalog.service";
@@ -25,7 +26,7 @@ const EMPTY_DRAFT: CustomModelDraft = {
 };
 
 /**
- * Shared hook managing Yamaha model selection from Firestore `tests/pricingModels`
+ * Shared hook managing Yamaha model selection from Firestore `pricingModels`
  * + local cache, including inline "+ Other (Add New Model)" persistence.
  */
 export function useVehicleModelSelection() {
@@ -192,11 +193,11 @@ export function useVehicleModelSelection() {
 
       if (remoteResult.ok) {
         toast.success(
-          `Model "${newModel.modelName}" saved to Firebase (tests/pricingModels) & dropdown!`
+          `Model "${newModel.modelName}" saved to Firebase (${FIREBASE_DATABASE_ID}/pricingModels) & dropdown!`
         );
       } else {
         toast.error(
-          `Saved locally, but Firebase tests/pricingModels failed: ${remoteResult.error || "Unknown error"}`
+          `Saved locally, but Firebase ${FIREBASE_DATABASE_ID}/pricingModels failed: ${remoteResult.error || "Unknown error"}`
         );
       }
 

@@ -44,17 +44,17 @@ function uniqueSheetName(raw: string, used: Set<string>): string {
 
 const REPORT_HEADERS: [number, string][] = [
   [0, "S.NO"], [1, "DEALERS"], [2, "AMOUNT"],
-  [4, "LOC"], [5, "OPEN STO"], [6, "PUR"], [7, "TRA"], [8, "RET"], [9, "SALE"], [10, "STOCK"],
-  [12, "LOC"], [13, "OPE PEN"], [14, "SALE"], [15, "REG DONE"], [16, "CLOS"],
-  [18, "LOC"], [19, "PUR"], [20, "SAL"], [21, "TRA"], [22, "RET"], [23, "REG DON"],
+  [4, "LOC"], [5, "PUR"], [6, "TRA"], [7, "RET"], [8, "SALE"], [9, "STOCK"],
+  [11, "LOC"], [12, "OPE PEN"], [13, "SALE"], [14, "REG DONE"], [15, "CLOS"],
+  [17, "LOC"], [18, "PUR"], [19, "SAL"], [20, "TRA"], [21, "RET"], [22, "REG DON"],
 ];
 
-/** Sheet column index -> REPORT column (gap columns 3, 11, 17 are left unstyled, like the client sheet). */
+/** Sheet column index -> REPORT column (gap columns 3, 10, 16 are left unstyled, like the client sheet). */
 const SHEET_COLS: Record<number, YbcReportColumn> = {
   0: "sno", 1: "dealer", 2: "amount",
-  4: "loc", 5: "open", 6: "pur", 7: "tra", 8: "ret", 9: "sale", 10: "stock",
-  12: "loc", 13: "regOpen", 14: "regSale", 15: "regDone", 16: "regClos",
-  18: "loc", 19: "tPur", 20: "tSal", 21: "tTra", 22: "tRet", 23: "tReg",
+  4: "loc", 5: "pur", 6: "tra", 7: "ret", 8: "sale", 9: "stock",
+  11: "loc", 12: "regOpen", 13: "regSale", 14: "regDone", 15: "regClos",
+  17: "loc", 18: "tPur", 19: "tSal", 20: "tTra", 21: "tRet", 22: "tReg",
 };
 
 const FONT = "Times New Roman";
@@ -83,8 +83,8 @@ function styleCell(
 function applyReportStyles(ws: XLSX.WorkSheet, report: YbcMasterReport, totalR: number) {
   styleCell(ws, 0, 0, { bold: true, size: 18, border: false });
   styleCell(ws, 4, 0, { bold: true, size: 11, border: false });
-  styleCell(ws, 18, 0, { bold: true, size: 18, border: false, align: "right" });
-  [[0, 2], [4, 10], [12, 16], [18, 23]].forEach(([s, e]) => {
+  styleCell(ws, 17, 0, { bold: true, size: 18, border: false, align: "right" });
+  [[0, 2], [4, 9], [11, 15], [17, 22]].forEach(([s, e]) => {
     for (let c = s; c <= e; c++) styleCell(ws, c, 1, { bold: true, size: 13 });
   });
 
@@ -122,26 +122,24 @@ function writeReportRow(ws: XLSX.WorkSheet, r: number, row: YbcReportRow) {
   put(ws, 1, r, txt(row.name));
   put(ws, 2, r, num(row.amount, AMOUNT_FMT));
   put(ws, 4, r, txt(row.loc));
-  put(ws, 5, r, num(s.open));
-  put(ws, 6, r, num(s.pur));
-  put(ws, 7, r, num(s.tra));
-  put(ws, 8, r, num(s.ret));
-  put(ws, 9, r, num(s.sale));
-  const footed = s.open + s.pur + (s.tra || 0) - (s.ret || 0) - s.sale === s.stock;
-  put(ws, 10, r, !row.isHub && footed ? fx(`F${x}+G${x}+H${x}-I${x}-J${x}`, s.stock) : num(s.stock));
+  put(ws, 5, r, num(s.pur));
+  put(ws, 6, r, num(s.tra));
+  put(ws, 7, r, num(s.ret));
+  put(ws, 8, r, num(s.sale));
+  put(ws, 9, r, num(s.stock));
   const g = row.registration;
-  put(ws, 12, r, txt(row.loc));
-  put(ws, 13, r, num(g.openPending));
-  put(ws, 14, r, num(g.sale));
-  put(ws, 15, r, num(g.regDone));
-  put(ws, 16, r, fx(`N${x}+O${x}-P${x}`, g.closing));
+  put(ws, 11, r, txt(row.loc));
+  put(ws, 12, r, num(g.openPending));
+  put(ws, 13, r, num(g.sale));
+  put(ws, 14, r, num(g.regDone));
+  put(ws, 15, r, fx(`M${x}+N${x}-O${x}`, g.closing));
   const t = row.today;
-  put(ws, 18, r, txt(row.loc));
-  put(ws, 19, r, num(t.pur));
-  put(ws, 20, r, num(t.sale));
-  put(ws, 21, r, num(t.tra));
-  put(ws, 22, r, num(t.ret));
-  put(ws, 23, r, num(t.regDone));
+  put(ws, 17, r, txt(row.loc));
+  put(ws, 18, r, num(t.pur));
+  put(ws, 19, r, num(t.sale));
+  put(ws, 20, r, num(t.tra));
+  put(ws, 21, r, num(t.ret));
+  put(ws, 22, r, num(t.regDone));
 }
 
 export function buildYbcReportSheet(report: YbcMasterReport): XLSX.WorkSheet {
@@ -149,11 +147,11 @@ export function buildYbcReportSheet(report: YbcMasterReport): XLSX.WorkSheet {
   const { fromDate, asOfDate } = report.period;
   put(ws, 0, 0, txt("MARUTHI MOTORS YBC ACCOUNT"));
   put(ws, 4, 0, txt(`PERIOD: ${shortDate(fromDate)} TO ${shortDate(asOfDate)}`));
-  put(ws, 18, 0, txt(shortDate(asOfDate)));
+  put(ws, 17, 0, txt(shortDate(asOfDate)));
   put(ws, 0, 1, txt("BALANCE"));
   put(ws, 4, 1, txt("STOCK & SALES"));
-  put(ws, 12, 1, txt("REGISTRATION"));
-  put(ws, 18, 1, txt("TODAY"));
+  put(ws, 11, 1, txt("REGISTRATION"));
+  put(ws, 17, 1, txt("TODAY"));
   REPORT_HEADERS.forEach(([c, h]) => put(ws, c, 2, txt(h)));
 
   report.rows.forEach((row, i) => writeReportRow(ws, 3 + i, row));
@@ -167,38 +165,37 @@ export function buildYbcReportSheet(report: YbcMasterReport): XLSX.WorkSheet {
   put(ws, 1, totalR, txt("TOTAL"));
   put(ws, 2, totalR, sum("C", t.amount, AMOUNT_FMT));
   put(ws, 4, totalR, txt("TOTAL"));
-  put(ws, 5, totalR, sum("F", t.stock.open));
-  put(ws, 6, totalR, sum("G", t.stock.pur));
-  put(ws, 7, totalR, sum("H", t.stock.tra));
-  put(ws, 8, totalR, sum("I", t.stock.ret));
-  put(ws, 9, totalR, sum("J", t.stock.sale));
-  put(ws, 10, totalR, sum("K", t.stock.stock));
-  put(ws, 12, totalR, txt("TOTAL"));
-  put(ws, 13, totalR, sum("N", t.registration.openPending));
-  put(ws, 14, totalR, sum("O", t.registration.sale));
-  put(ws, 15, totalR, sum("P", t.registration.regDone));
-  put(ws, 16, totalR, sum("Q", t.registration.closing));
-  put(ws, 18, totalR, txt("TOTAL"));
-  put(ws, 19, totalR, sum("T", t.today.pur));
-  put(ws, 20, totalR, sum("U", t.today.sale));
-  put(ws, 21, totalR, sum("V", t.today.tra));
-  put(ws, 22, totalR, sum("W", t.today.ret));
-  put(ws, 23, totalR, sum("X", t.today.regDone));
+  put(ws, 5, totalR, sum("F", t.stock.pur));
+  put(ws, 6, totalR, sum("G", t.stock.tra));
+  put(ws, 7, totalR, sum("H", t.stock.ret));
+  put(ws, 8, totalR, sum("I", t.stock.sale));
+  put(ws, 9, totalR, sum("J", t.stock.stock));
+  put(ws, 11, totalR, txt("TOTAL"));
+  put(ws, 12, totalR, sum("M", t.registration.openPending));
+  put(ws, 13, totalR, sum("N", t.registration.sale));
+  put(ws, 14, totalR, sum("O", t.registration.regDone));
+  put(ws, 15, totalR, sum("P", t.registration.closing));
+  put(ws, 17, totalR, txt("TOTAL"));
+  put(ws, 18, totalR, sum("S", t.today.pur));
+  put(ws, 19, totalR, sum("T", t.today.sale));
+  put(ws, 20, totalR, sum("U", t.today.tra));
+  put(ws, 21, totalR, sum("V", t.today.ret));
+  put(ws, 22, totalR, sum("W", t.today.regDone));
 
-  ws["!ref"] = XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: 23, r: totalR } });
+  ws["!ref"] = XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: 22, r: totalR } });
   applyReportStyles(ws, report, totalR);
   ws["!merges"] = [
     { s: { c: 0, r: 0 }, e: { c: 2, r: 0 } },
     { s: { c: 0, r: 1 }, e: { c: 2, r: 1 } },
-    { s: { c: 4, r: 1 }, e: { c: 10, r: 1 } },
-    { s: { c: 12, r: 1 }, e: { c: 16, r: 1 } },
-    { s: { c: 18, r: 1 }, e: { c: 23, r: 1 } },
+    { s: { c: 4, r: 1 }, e: { c: 9, r: 1 } },
+    { s: { c: 11, r: 1 }, e: { c: 15, r: 1 } },
+    { s: { c: 17, r: 1 }, e: { c: 22, r: 1 } },
   ];
   const nameW = Math.min(40, Math.max(14, ...report.rows.map((r) => r.name.length + 2)));
   const locW = Math.min(18, Math.max(8, ...report.rows.map((r) => r.loc.length + 2)));
   ws["!cols"] = [
     { wch: 6 }, { wch: nameW }, { wch: 13 }, { wch: 2 },
-    { wch: locW }, ...Array(6).fill({ wch: 9 }), { wch: 2 },
+    { wch: locW }, ...Array(5).fill({ wch: 9 }), { wch: 2 },
     { wch: locW }, ...Array(4).fill({ wch: 9 }), { wch: 2 },
     { wch: locW }, ...Array(5).fill({ wch: 8 }),
   ];

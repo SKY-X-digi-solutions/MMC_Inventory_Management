@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowRight, RotateCcw, Search, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, ArrowRight, CheckCircle2, RotateCcw, Search, X } from "lucide-react";
+import toast from "react-hot-toast";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { getBranchById } from "@/core/config";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
@@ -42,6 +43,8 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
   const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [verifiedRowIndices, setVerifiedRowIndices] = useState<Set<number>>(() => new Set());
+  const pendingGoToPageRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSearchQuery("");
@@ -49,11 +52,20 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
     setModelFilter("ALL");
     setSelectedGroupKey(null);
     setCurrentPage(1);
+    setVerifiedRowIndices(new Set());
   }, [session]);
 
+  const unfilteredTotalPages = Math.max(1, Math.ceil(session.rows.length / pageSize));
+
   useEffect(() => {
+    if (pendingGoToPageRef.current !== null) {
+      const target = Math.min(Math.max(1, pendingGoToPageRef.current), unfilteredTotalPages);
+      pendingGoToPageRef.current = null;
+      setCurrentPage(target);
+      return;
+    }
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, modelFilter, selectedGroupKey]);
+  }, [searchQuery, statusFilter, modelFilter, selectedGroupKey, unfilteredTotalPages]);
 
   const modelOptions = useMemo(() => {
     const set = new Set<string>();
@@ -138,6 +150,77 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
   const safePage = Math.min(currentPage, totalPages);
   const paginatedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
+  // Mark every row visible on the current unfiltered page as reviewed.
+  // Switching Rows/page (e.g. 50) covers more rows per page so 100 units require only 2 pages.
+  useEffect(() => {
+    if (isFiltered || session.rows.length === 0) return;
+    const startIdx = (safePage - 1) * pageSize;
+    const endIdx = Math.min(startIdx + pageSize, session.rows.length);
+    setVerifiedRowIndices((prev) => {
+      let added = false;
+      for (let i = startIdx; i < endIdx; i++) {
+        if (!prev.has(i)) {
+          added = true;
+          break;
+        }
+      }
+      if (!added) return prev;
+      const next = new Set(prev);
+      for (let i = startIdx; i < endIdx; i++) {
+        next.add(i);
+      }
+      return next;
+    });
+  }, [isFiltered, session.rows.length, safePage, pageSize]);
+
+  const totalRowsCount = session.rows.length;
+  const verifiedCount = verifiedRowIndices.size;
+  const allRowsVerified = totalRowsCount > 0 && verifiedCount >= totalRowsCount;
+  const verifiedPct =
+    totalRowsCount > 0 ? Math.min(100, Math.round((verifiedCount / totalRowsCount) * 100)) : 0;
+
+  const unvisitedPages = useMemo(() => {
+    const pages: number[] = [];
+    for (let p = 1; p <= unfilteredTotalPages; p++) {
+      const start = (p - 1) * pageSize;
+      const end = Math.min(start + pageSize, totalRowsCount);
+      for (let i = start; i < end; i++) {
+        if (!verifiedRowIndices.has(i)) {
+          pages.push(p);
+          break;
+        }
+      }
+    }
+    return pages;
+  }, [unfilteredTotalPages, pageSize, totalRowsCount, verifiedRowIndices]);
+
+  const nextUnreviewedPage = unvisitedPages[0] ?? 1;
+  const remainingPagesLabel =
+    unvisitedPages.length <= 6
+      ? `Page${unvisitedPages.length > 1 ? "s" : ""} ${unvisitedPages.join(", ")}`
+      : `${unvisitedPages.length} pages left (next: Page ${nextUnreviewedPage})`;
+
+  const canPost = !isProcessing && session.validRows > 0 && allRowsVerified;
+
+  const handleGoToNextUnreviewed = () => {
+    if (isFiltered) {
+      pendingGoToPageRef.current = nextUnreviewedPage;
+      resetFilters();
+    } else {
+      setCurrentPage(nextUnreviewedPage);
+    }
+  };
+
+  const handleCommitClick = () => {
+    if (!allRowsVerified) {
+      toast.error(
+        `Please review all pages first (${verifiedCount}/${totalRowsCount} vehicles checked — next: Page ${nextUnreviewedPage}).`
+      );
+      return;
+    }
+    onCommit();
+  };
+
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
@@ -194,9 +277,14 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
         <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col justify-center gap-2">
           <button
             type="button"
-            onClick={onCommit}
-            disabled={isProcessing || session.validRows === 0}
-            className="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
+            onClick={handleCommitClick}
+            disabled={!canPost}
+            title={
+              !allRowsVerified && session.validRows > 0
+                ? `Review all pages to verify all vehicles (${verifiedCount}/${totalRowsCount} checked)`
+                : undefined
+            }
+            className="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
           >
             <span>
               {isProcessing
@@ -205,6 +293,15 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
             </span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
+          {!allRowsVerified && session.validRows > 0 && (
+            <button
+              type="button"
+              onClick={handleGoToNextUnreviewed}
+              className="w-full text-[11px] font-semibold text-amber-700 hover:text-amber-800 hover:underline text-center cursor-pointer tabular-nums"
+            >
+              {verifiedCount}/{totalRowsCount} reviewed &bull; Go to Page {nextUnreviewedPage}
+            </button>
+          )}
           <button
             type="button"
             onClick={onClear}
@@ -443,26 +540,84 @@ export const BulkStagingPreview: React.FC<BulkStagingPreviewProps> = ({
         />
       </div>
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
-        <div className="text-sm text-slate-600">
-          Ready to post <strong className="text-slate-900">{session.validRows} vehicles</strong> as{" "}
-          <strong className="text-emerald-700">AVAILABLE</strong> in{" "}
-          <strong className="text-blue-700">{branch.branchName}</strong> (Auto-generates{" "}
-          <strong>1</strong> consolidated Purchase Voucher &amp; syncs Firestore live)
+      <div
+        className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl border transition-colors ${
+          !allRowsVerified && session.validRows > 0
+            ? "bg-amber-50 border-amber-300"
+            : "bg-emerald-50/60 border-emerald-200"
+        }`}
+      >
+        <div className="text-sm text-slate-700 flex items-start gap-2.5 min-w-0 flex-1">
+          {!allRowsVerified && session.validRows > 0 ? (
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          )}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div>
+              {!allRowsVerified && session.validRows > 0 ? (
+                <>
+                  <strong className="text-amber-900">All-Pages Verification Required:</strong>{" "}
+                  Reviewed{" "}
+                  <strong className="text-slate-900 tabular-nums">
+                    {verifiedCount} / {totalRowsCount}
+                  </strong>{" "}
+                  vehicles ({remainingPagesLabel}). You can increase <strong>Rows</strong> (e.g.{" "}
+                  <strong>50</strong>) to review fewer pages.
+                </>
+              ) : (
+                <>
+                  <strong className="text-emerald-800">
+                    All {totalRowsCount} vehicles reviewed
+                  </strong>{" "}
+                  — ready to post{" "}
+                  <strong className="text-slate-900">{session.validRows} vehicles</strong> as{" "}
+                  <strong className="text-emerald-700">AVAILABLE</strong> in{" "}
+                  <strong className="text-blue-700">{branch.branchName}</strong> (Auto-generates{" "}
+                  <strong>1</strong> consolidated Purchase Voucher &amp; syncs Firestore live)
+                </>
+              )}
+            </div>
+            {!allRowsVerified && session.validRows > 0 && (
+              <div className="w-full max-w-md h-1.5 rounded-full bg-amber-200/80 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-amber-500 transition-[width] duration-200"
+                  style={{ width: `${verifiedPct}%` }}
+                />
+              </div>
+            )}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onCommit}
-          disabled={isProcessing || session.validRows === 0}
-          className="w-full sm:w-auto justify-center flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-sm font-medium rounded-xl cursor-pointer"
-        >
-          <span>
-            {isProcessing
-              ? "Posting to Firestore..."
-              : `Confirm & Post ${session.validRows} Vehicles`}
-          </span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
+        <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          {!allRowsVerified && session.validRows > 0 && (
+            <button
+              type="button"
+              onClick={handleGoToNextUnreviewed}
+              className="w-full sm:w-auto justify-center flex items-center gap-1.5 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-xl cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <span>Next Unreviewed Page ({nextUnreviewedPage})</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleCommitClick}
+            disabled={!canPost}
+            title={
+              !allRowsVerified && session.validRows > 0
+                ? `Review all pages to verify all vehicles (${verifiedCount}/${totalRowsCount} checked)`
+                : undefined
+            }
+            className="w-full sm:w-auto justify-center flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl cursor-pointer whitespace-nowrap"
+          >
+            <span>
+              {isProcessing
+                ? "Posting to Firestore..."
+                : `Confirm & Post ${session.validRows} Vehicles`}
+            </span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

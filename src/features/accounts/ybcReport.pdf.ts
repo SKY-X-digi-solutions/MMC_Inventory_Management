@@ -12,7 +12,7 @@ const GRID = hexToRgb(YBC_COLORS.border);
 /** PDF column order (LOC repeated in every block, exactly like the Excel REPORT). */
 const PDF_COLS: (YbcReportColumn | "locR" | "locT")[] = [
   "sno", "dealer", "amount",
-  "loc", "open", "pur", "tra", "ret", "sale", "stock",
+  "loc", "pur", "tra", "ret", "sale", "stock",
   "locR", "regOpen", "regSale", "regDone", "regClos",
   "locT", "tPur", "tSal", "tTra", "tRet", "tReg",
 ];
@@ -50,10 +50,10 @@ export async function downloadYbcReportPdf(report: YbcMasterReport): Promise<voi
   );
 
   const head: RowInput[] = [
-    [group("BALANCE", 3), group("STOCK & SALES", 7), group("REGISTRATION", 5), group(`TODAY ${shortDate(asOfDate)}`, 6)],
+    [group("BALANCE", 3), group("STOCK & SALES", 6), group("REGISTRATION", 5), group(`TODAY ${shortDate(asOfDate)}`, 6)],
     [
       "S.NO", "DEALERS", "AMOUNT",
-      "LOC", "OPEN STO", "PUR", "TRA", "RET", "SALE", "STOCK",
+      "LOC", "PUR", "TRA", "RET", "SALE", "STOCK",
       "LOC", "OPE PEN", "SALE", "REG DONE", "CLOS",
       "LOC", "PUR", "SAL", "TRA", "RET", "REG DON",
     ],
@@ -64,7 +64,7 @@ export async function downloadYbcReportPdf(report: YbcMasterReport): Promise<voi
     r.kind === "BRANCH" ? `${r.name} (MAIN BRANCH)` : r.name,
     amt(r.amount),
     r.loc,
-    qty(r.stock.open), qty(r.stock.pur), qty(r.stock.tra), qty(r.stock.ret), qty(r.stock.sale), String(r.stock.stock),
+    qty(r.stock.pur), qty(r.stock.tra), qty(r.stock.ret), qty(r.stock.sale), String(r.stock.stock),
     r.loc,
     qty(r.registration.openPending), String(r.registration.sale), qty(r.registration.regDone), String(r.registration.closing),
     r.loc,
@@ -74,7 +74,7 @@ export async function downloadYbcReportPdf(report: YbcMasterReport): Promise<voi
   const t = report.totals;
   const foot: RowInput[] = [[
     "", "TOTAL", amt(t.amount),
-    "TOTAL", String(t.stock.open), String(t.stock.pur), String(t.stock.tra), String(t.stock.ret), String(t.stock.sale), String(t.stock.stock),
+    "TOTAL", String(t.stock.pur), String(t.stock.tra), String(t.stock.ret), String(t.stock.sale), String(t.stock.stock),
     "TOTAL", String(t.registration.openPending), String(t.registration.sale), String(t.registration.regDone), String(t.registration.closing),
     "TOTAL", String(t.today.pur), String(t.today.sale), String(t.today.tra), String(t.today.ret), String(t.today.regDone),
   ]];
@@ -94,8 +94,8 @@ export async function downloadYbcReportPdf(report: YbcMasterReport): Promise<voi
       1: { halign: "center", cellWidth: 46, fontStyle: "bold" },
       2: { halign: "center", cellWidth: 17, fontStyle: "bold" },
       3: { halign: "center", cellWidth: 16 },
-      10: { halign: "center", cellWidth: 16 },
-      15: { halign: "center", cellWidth: 16 },
+      9: { halign: "center", cellWidth: 16 },
+      14: { halign: "center", cellWidth: 16 },
     },
     didParseCell: (h) => {
       const col = PDF_COLS[h.column.index];

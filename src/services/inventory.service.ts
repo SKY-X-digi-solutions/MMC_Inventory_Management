@@ -16,7 +16,7 @@ import {
   DEFAULT_VEHICLE_MODELS,
 } from "./modelCatalog.service";
 import { YbcLedgerService } from "./ybcLedger.service";
-import { db } from "@/lib/firebase/config";
+import { db, FIREBASE_DATABASE_ID } from "@/lib/firebase/config";
 import { doc, setDoc, writeBatch, collection, getDocs } from "firebase/firestore";
 
 const STORAGE_KEYS = {
@@ -25,528 +25,37 @@ const STORAGE_KEYS = {
   TRANSFERS: "mmc_inventory_transfers_v1",
   MOVEMENTS: "mmc_inventory_movements_v1",
   MODELS: "mmc_inventory_models_v1",
+  DB_ID: "mmc_inventory_db_id_v1",
 };
 
 export class InventoryService {
   /**
-   * Initial seed data for demonstration (12 realistic Yamaha units)
+   * Clears cached localStorage collections whenever the active Firestore database changes
+   * (e.g. switching from `tests` to `(default)`) so stale records never leak across databases.
    */
-  private static getInitialMockVehicles(): VehicleRecord[] {
-    const now = new Date();
-    const dStr = now.toISOString();
-
-    return [
-      {
-        vehicleId: "VEH-1001",
-        chassisNumber: "ME1RG431000101",
-        engineNumber: "EN1RG431000101",
-        modelId: "MOD001",
-        modelName: "Fascino 125 Fi Hybrid DLX",
-        modelCode: "DG51/BGP4",
-        colorId: "CLR001",
-        colorName: "Cyan Blue",
-        colorCode: "#00BCD4",
-        purchaseId: "PUR-101",
-        supplierId: "SUP001",
-        supplierInvoiceNo: "INV-YAM-2026-9921",
-        purchaseRate: 65590,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN001",
-        binCode: "YARD-A1",
-        keyNumber: "KY-901",
-        batteryNumber: "BAT-EX-101",
-        batteryNumber2: "BAT-AUX-001",
-        batteryMake: "Exide",
-        controllerNumber: "CTRL-YAM-8821",
-        chargerNumber: "CHG-YAM-4412",
-        manufacturingDate: "2026-10-15",
-        wheelType: "ALLOY",
-        disk: "Front Disc",
-        autoStart: true,
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1002",
-        chassisNumber: "ME1RG431000102",
-        engineNumber: "EN1RG431000102",
-        modelId: "MOD001",
-        modelName: "Fascino 125 Fi Hybrid DLX",
-        modelCode: "DG51/BGP4",
-        colorId: "CLR001",
-        colorName: "Cyan Blue",
-        colorCode: "#00BCD4",
-        purchaseId: "PUR-101",
-        supplierId: "SUP001",
-        supplierInvoiceNo: "INV-YAM-2026-9921",
-        purchaseRate: 65590,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC001",
-        locationName: "Main Showroom Floor",
-        storageBinId: "BIN003",
-        binCode: "SHOWROOM-DISP",
-        keyNumber: "KY-902",
-        batteryNumber: "BAT-EX-102",
-        batteryNumber2: "BAT-AUX-002",
-        batteryMake: "Exide",
-        controllerNumber: "CTRL-YAM-8822",
-        chargerNumber: "CHG-YAM-4412",
-        manufacturingDate: "2026-10-15",
-        wheelType: "ALLOY",
-        disk: "Front Disc",
-        autoStart: true,
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1003",
-        chassisNumber: "ME1RG431000103",
-        engineNumber: "EN1RG431000103",
-        modelId: "MOD001",
-        modelName: "Fascino 125 Fi Hybrid DLX",
-        modelCode: "DG51/BGP4",
-        colorId: "CLR002",
-        colorName: "Matte Black",
-        colorCode: "#1F2937",
-        purchaseId: "PUR-101",
-        supplierId: "SUP001",
-        supplierInvoiceNo: "INV-YAM-2026-9921",
-        purchaseRate: 65590,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN001",
-        binCode: "YARD-A1",
-        keyNumber: "KY-903",
-        batteryNumber: "BAT-EX-103",
-        batteryNumber2: "BAT-AUX-003",
-        batteryMake: "Exide",
-        controllerNumber: "CTRL-YAM-8823",
-        chargerNumber: "CHG-YAM-4412",
-        manufacturingDate: "2026-10-16",
-        wheelType: "ALLOY",
-        disk: "Front Disc",
-        autoStart: true,
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1004",
-        chassisNumber: "ME1RG431000104",
-        engineNumber: "EN1RG431000104",
-        modelId: "MOD002",
-        modelName: "RayZR 125 Fi Hybrid Disc",
-        modelCode: "BGPE/DG54",
-        colorId: "CLR005",
-        colorName: "Matte Copper",
-        colorCode: "#B45309",
-        purchaseId: "PUR-101",
-        purchaseRate: 64200,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN001",
-        binCode: "YARD-A1",
-        keyNumber: "KY-801",
-        batteryNumber: "BAT-AM-201",
-        batteryMake: "Amaron",
-        manufacturingDate: "2026-10-18",
-        wheelType: "ALLOY",
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1005",
-        chassisNumber: "ME1RG431000105",
-        engineNumber: "EN1RG431000105",
-        modelId: "MOD002",
-        modelName: "RayZR 125 Fi Hybrid Disc",
-        modelCode: "BGPE/DG54",
-        colorId: "CLR006",
-        colorName: "Racing Blue",
-        colorCode: "#2563EB",
-        purchaseId: "PUR-101",
-        purchaseRate: 64200,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN001",
-        binCode: "YARD-A1",
-        keyNumber: "KY-802",
-        batteryNumber: "BAT-AM-202",
-        status: "RESERVED",
-        customerId: "CUS-701",
-        customerName: "K. Vignesh",
-        customerPhone: "+91 98401 23456",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1006",
-        chassisNumber: "ME1RG431000106",
-        engineNumber: "EN1RG431000106",
-        modelId: "MOD003",
-        modelName: "FZ-S Fi Version 4.0 DLX",
-        modelCode: "B3P1",
-        colorId: "CLR006",
-        colorName: "Racing Blue",
-        colorCode: "#2563EB",
-        purchaseId: "PUR-101",
-        purchaseRate: 95400,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN002",
-        binCode: "YARD-A2",
-        keyNumber: "KY-701",
-        batteryNumber: "BAT-EX-301",
-        manufacturingDate: "2026-10-20",
-        wheelType: "ALLOY",
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1007",
-        chassisNumber: "ME1RG431000107",
-        engineNumber: "EN1RG431000107",
-        modelId: "MOD003",
-        modelName: "FZ-S Fi Version 4.0 DLX",
-        modelCode: "B3P1",
-        colorId: "CLR007",
-        colorName: "Metallic Grey",
-        colorCode: "#4B5563",
-        purchaseId: "PUR-101",
-        purchaseRate: 95400,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN002",
-        binCode: "YARD-A2",
-        keyNumber: "KY-702",
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1008",
-        chassisNumber: "ME1RG431000108",
-        engineNumber: "EN1RG431000108",
-        modelId: "MOD004",
-        modelName: "MT-15 V2 Deluxe",
-        modelCode: "B901",
-        colorId: "CLR009",
-        colorName: "Ice Fluo-Vermillion",
-        colorCode: "#E11D48",
-        purchaseId: "PUR-102",
-        purchaseRate: 121000,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC001",
-        locationName: "Main Showroom Floor",
-        storageBinId: "BIN003",
-        binCode: "SHOWROOM-DISP",
-        keyNumber: "KY-601",
-        batteryNumber: "BAT-YU-401",
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1009",
-        chassisNumber: "ME1RG431000109",
-        engineNumber: "EN1RG431000109",
-        modelId: "MOD004",
-        modelName: "MT-15 V2 Deluxe",
-        modelCode: "B901",
-        colorId: "CLR010",
-        colorName: "Cyber Green",
-        colorCode: "#10B981",
-        purchaseId: "PUR-102",
-        purchaseRate: 121000,
-        branchId: "BR002",
-        branchName: "Vaniyambadi Branch",
-        locationId: "LOC004",
-        locationName: "Vaniyambadi Showroom Yard",
-        storageBinId: "BIN005",
-        binCode: "VNB-BAY1",
-        keyNumber: "KY-602",
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1010",
-        chassisNumber: "ME1RG431000110",
-        engineNumber: "EN1RG431000110",
-        modelId: "MOD005",
-        modelName: "R15 V4 Racing Edition",
-        modelCode: "B741",
-        colorId: "CLR006",
-        colorName: "Racing Blue",
-        colorCode: "#2563EB",
-        purchaseId: "PUR-102",
-        purchaseRate: 135000,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN002",
-        binCode: "YARD-A2",
-        keyNumber: "KY-501",
-        status: "AVAILABLE",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1011",
-        chassisNumber: "ME1RG431000111",
-        engineNumber: "EN1RG431000111",
-        modelId: "MOD006",
-        modelName: "Aerox 155 Version S",
-        modelCode: "B651",
-        colorId: "CLR013",
-        colorName: "Silver Star",
-        colorCode: "#9CA3AF",
-        purchaseId: "PUR-102",
-        purchaseRate: 110500,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN001",
-        binCode: "YARD-A1",
-        keyNumber: "KY-401",
-        status: "IN_TRANSIT",
-        transferId: "TRF-901",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-      {
-        vehicleId: "VEH-1012",
-        chassisNumber: "ME1RG431000112",
-        engineNumber: "EN1RG431000112",
-        modelId: "MOD001",
-        modelName: "Fascino 125 Fi Hybrid DLX",
-        modelCode: "DG51/BGP4",
-        colorId: "CLR004",
-        colorName: "Metallic Red",
-        colorCode: "#DC2626",
-        purchaseId: "PUR-101",
-        supplierId: "SUP001",
-        supplierInvoiceNo: "INV-YAM-2026-9921",
-        purchaseRate: 65590,
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC001",
-        locationName: "Main Showroom Floor",
-        storageBinId: "BIN003",
-        binCode: "SHOWROOM-DISP",
-        keyNumber: "KY-904",
-        batteryNumber: "BAT-EX-104",
-        batteryNumber2: "BAT-AUX-004",
-        batteryMake: "Exide",
-        controllerNumber: "CTRL-YAM-8824",
-        chargerNumber: "CHG-YAM-4412",
-        manufacturingDate: "2026-10-18",
-        wheelType: "ALLOY",
-        disk: "Front Disc",
-        autoStart: true,
-        status: "SOLD",
-        customerId: "CUS-802",
-        customerName: "R. Anitha",
-        customerPhone: "+91 94432 99887",
-        salesInvoiceId: "SAL-501",
-        createdAt: dStr,
-        updatedAt: dStr,
-      },
-    ];
-  }
-
-  private static getInitialMovements(): StockMovement[] {
-    const dStr = new Date().toISOString();
-    return [
-      {
-        movementId: "MOV-001",
-        vehicleId: "VEH-1001",
-        chassisNumber: "ME1RG431000101",
-        movementType: "PURCHASE",
-        referenceType: "PURCHASE_VOUCHER",
-        referenceId: "PUR-101",
-        toBranchId: "BR001",
-        toBranchName: "Tirupattur Main Showroom (HQ)",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Inventory Manager",
-        notes: "Initial Yamaha load delivery",
-        createdAt: dStr,
-      },
-      {
-        movementId: "MOV-002",
-        vehicleId: "VEH-1011",
-        chassisNumber: "ME1RG431000111",
-        movementType: "TRANSFER_OUT",
-        referenceType: "TRANSFER",
-        referenceId: "TRF-901",
-        fromBranchId: "BR001",
-        fromBranchName: "Tirupattur Main Showroom (HQ)",
-        toBranchId: "BR002",
-        toBranchName: "Vaniyambadi Branch",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Transfer Manager",
-        notes: "Inter-branch stock transfer dispatched",
-        createdAt: dStr,
-      },
-      {
-        movementId: "MOV-003",
-        vehicleId: "VEH-1012",
-        chassisNumber: "ME1RG431000112",
-        movementType: "SALE",
-        referenceType: "SALES_INVOICE",
-        referenceId: "SAL-501",
-        fromBranchId: "BR001",
-        fromBranchName: "Tirupattur Main Showroom (HQ)",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Sales Executive",
-        notes: "Customer retail sale invoice generated",
-        createdAt: dStr,
-      },
-      {
-        movementId: "MOV-004",
-        vehicleId: "VEH-1004",
-        chassisNumber: "ME1RG431000104",
-        movementType: "PURCHASE",
-        referenceType: "PURCHASE_VOUCHER",
-        referenceId: "PUR-101",
-        toBranchId: "BR001",
-        toBranchName: "Tirupattur Main Showroom (HQ)",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Inventory Manager",
-        notes: "Inward consignment receipt Yard A1",
-        createdAt: dStr,
-      },
-      {
-        movementId: "MOV-005",
-        vehicleId: "VEH-1005",
-        chassisNumber: "ME1RG431000105",
-        movementType: "PURCHASE",
-        referenceType: "PURCHASE_VOUCHER",
-        referenceId: "PUR-101",
-        toBranchId: "BR001",
-        toBranchName: "Tirupattur Main Showroom (HQ)",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Inventory Manager",
-        notes: "Pre-booking allocation inspection completed",
-        createdAt: dStr,
-      },
-      {
-        movementId: "MOV-006",
-        vehicleId: "VEH-1006",
-        chassisNumber: "ME1RG431000106",
-        movementType: "PURCHASE",
-        referenceType: "PURCHASE_VOUCHER",
-        referenceId: "PUR-101",
-        toBranchId: "BR001",
-        toBranchName: "Tirupattur Main Showroom (HQ)",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Inventory Manager",
-        notes: "FZ-S series load delivery received in Yard A2",
-        createdAt: dStr,
-      },
-      {
-        movementId: "MOV-007",
-        vehicleId: "VEH-1008",
-        chassisNumber: "ME1RG431000108",
-        movementType: "TRANSFER_IN",
-        referenceType: "TRANSFER",
-        referenceId: "TRF-902",
-        fromBranchId: "BR002",
-        fromBranchName: "Vaniyambadi Branch",
-        toBranchId: "BR001",
-        toBranchName: "Tirupattur Main Showroom (HQ)",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Transfer Manager",
-        notes: "Inter-branch stock rebalance received into showroom floor",
-        createdAt: dStr,
-      },
-      {
-        movementId: "MOV-008",
-        vehicleId: "VEH-1010",
-        chassisNumber: "ME1RG431000110",
-        movementType: "ADJUSTMENT",
-        referenceType: "MANUAL",
-        referenceId: "ADJ-301",
-        toBranchId: "BR001",
-        toBranchName: "Tirupattur Main Showroom (HQ)",
-        quantity: 1,
-        movementDate: dStr,
-        createdBy: "Service Engineer",
-        notes: "PDI safety inspection & battery fitment adjustment",
-        createdAt: dStr,
-      },
-    ];
-  }
-
-  private static getInitialTransfers(): TransferRecord[] {
-    const dStr = new Date().toISOString();
-    return [
-      {
-        transferId: "TRF-901",
-        transferNumber: "TR-000001",
-        transferType: "BRANCH_TO_BRANCH",
-        destinationType: "BRANCH",
-        fromBranchId: "BR001",
-        fromBranchName: "Tirupattur Main Showroom (HQ)",
-        toBranchId: "BR002",
-        toBranchName: "Vaniyambadi Branch",
-        status: "IN_TRANSIT",
-        initiatedBy: "P. Rajan (Store Manager)",
-        initiatedAt: dStr,
-        dispatchedAt: dStr,
-        items: [
-          {
-            itemId: "ITEM-T1",
-            vehicleId: "VEH-1011",
-            modelName: "Aerox 155 Version S",
-            colorName: "Silver Star",
-            chassisNumber: "ME1RG431000111",
-            engineNumber: "EN1RG431000111",
-            fromLocationId: "LOC002",
-            toLocationId: "LOC004",
-            itemStatus: "IN_TRANSIT",
-            remarks: "Customer pre-booking requirement at Vaniyambadi",
-          },
-        ],
-      },
-    ];
+  private static ensureCacheMatchesActiveDb(): void {
+    if (typeof window === "undefined") return;
+    try {
+      const cachedDb = localStorage.getItem(STORAGE_KEYS.DB_ID);
+      if (cachedDb !== FIREBASE_DATABASE_ID) {
+        localStorage.removeItem(STORAGE_KEYS.VEHICLES);
+        localStorage.removeItem(STORAGE_KEYS.PURCHASES);
+        localStorage.removeItem(STORAGE_KEYS.TRANSFERS);
+        localStorage.removeItem(STORAGE_KEYS.MOVEMENTS);
+        localStorage.removeItem(STORAGE_KEYS.MODELS);
+        localStorage.setItem(STORAGE_KEYS.DB_ID, FIREBASE_DATABASE_ID);
+      }
+    } catch (_) {}
   }
 
   /**
-   * Helper to safely load data from browser localStorage with mock fallback
+   * Helper to safely load data from browser localStorage
    */
   private static load<T>(key: string, defaultFactory: () => T): T {
     if (typeof window === "undefined") {
       return defaultFactory();
     }
+    this.ensureCacheMatchesActiveDb();
     try {
       const saved = localStorage.getItem(key);
       if (saved) {
@@ -568,20 +77,7 @@ export class InventoryService {
   // ==================== PUBLIC API ====================
 
   public static getVehicles(branchId?: string): VehicleRecord[] {
-    const rawVehicles = this.load(STORAGE_KEYS.VEHICLES, () => this.getInitialMockVehicles());
-    const vehicles = rawVehicles.map((v) => {
-      return {
-        ...v,
-        supplierId: v.supplierId || "SUP001",
-        supplierInvoiceNo: v.supplierInvoiceNo || "INV-YAM-2026-9921",
-        batteryNumber2: v.batteryNumber2 || "BAT-AUX-001",
-        controllerNumber: v.controllerNumber || `CTRL-YAM-${v.vehicleId.replace(/\D/g, '') || "8821"}`,
-        chargerNumber: v.chargerNumber || "CHG-YAM-4412",
-        wheelType: v.wheelType || "ALLOY",
-        disk: v.disk || "Front Disc",
-        autoStart: v.autoStart ?? true,
-      };
-    });
+    const vehicles = this.load<VehicleRecord[]>(STORAGE_KEYS.VEHICLES, () => []);
     if (branchId && branchId !== "ALL") {
       return vehicles.filter((v) => v.branchId === branchId);
     }
@@ -642,15 +138,7 @@ export class InventoryService {
   }
 
   public static getMovements(vehicleId?: string): StockMovement[] {
-    const rawMovements = this.load(STORAGE_KEYS.MOVEMENTS, () => this.getInitialMovements());
-    const initial = this.getInitialMovements();
-    const existingIds = new Set(rawMovements.map((m) => m.movementId));
-    const movements = [...rawMovements];
-    initial.forEach((initM) => {
-      if (!existingIds.has(initM.movementId)) {
-        movements.push(initM);
-      }
-    });
+    const movements = this.load<StockMovement[]>(STORAGE_KEYS.MOVEMENTS, () => []);
     if (vehicleId) {
       return movements.filter((m) => m.vehicleId === vehicleId);
     }
@@ -658,7 +146,7 @@ export class InventoryService {
   }
 
   public static getTransfers(branchId?: string): TransferRecord[] {
-    const transfers = this.load(STORAGE_KEYS.TRANSFERS, () => this.getInitialTransfers());
+    const transfers = this.load<TransferRecord[]>(STORAGE_KEYS.TRANSFERS, () => []);
     if (branchId && branchId !== "ALL") {
       return transfers.filter((t) => t.fromBranchId === branchId || t.toBranchId === branchId);
     }
@@ -670,95 +158,7 @@ export class InventoryService {
   }
 
   public static getPurchaseVouchers(branchId?: string): PurchaseVoucher[] {
-    const vouchers = this.load<PurchaseVoucher[]>(STORAGE_KEYS.PURCHASES, () => [
-      {
-        purchaseId: "PUR-101",
-        voucherNumber: "PV-000101",
-        supplierId: "SUP001",
-        supplierName: "India Yamaha Motor Pvt. Ltd.",
-        supplierInvoiceNo: "YMH-INV-8891",
-        purchaseDate: "2026-10-15",
-        branchId: "BR001",
-        branchName: "Tirupattur Main Showroom (HQ)",
-        locationId: "LOC002",
-        locationName: "Yard A (New Arrivals & PDI)",
-        storageBinId: "BIN001",
-        binCode: "YARD-A1",
-        taxClassId: "GST001",
-        totalQuantity: 5,
-        subtotal: 327950,
-        discountTotal: 0,
-        taxAmount: 91826,
-        grandTotal: 419776,
-        status: "POSTED",
-        createdBy: "Inventory Head",
-        createdAt: "2026-10-15T10:30:00.000Z",
-        postedAt: "2026-10-15T10:35:00.000Z",
-        items: [
-          {
-            itemId: "ITM-01",
-            modelId: "MOD001",
-            modelName: "Fascino 125 Fi Hybrid DLX",
-            modelCode: "DG51/BGP4",
-            colorId: "COL001",
-            colorName: "Cyan Blue",
-            quantity: 3,
-            purchaseRate: 65590,
-            grossAmount: 196770,
-            chassisList: [
-              {
-                chassisNumber: "ME1RG431000849201",
-                engineNumber: "E3W104928120",
-                keyNumber: "KY-8821",
-                batteryNumber: "EX-9921",
-                manufacturingDate: "2026-10-01",
-              },
-              {
-                chassisNumber: "ME1RG431000849202",
-                engineNumber: "E3W104928121",
-                keyNumber: "KY-8822",
-                batteryNumber: "EX-9922",
-                manufacturingDate: "2026-10-01",
-              },
-              {
-                chassisNumber: "ME1RG431000849203",
-                engineNumber: "E3W104928122",
-                keyNumber: "KY-8823",
-                batteryNumber: "EX-9923",
-                manufacturingDate: "2026-10-01",
-              },
-            ],
-          },
-          {
-            itemId: "ITM-02",
-            modelId: "MOD002",
-            modelName: "RayZR 125 Fi Hybrid Disc",
-            modelCode: "BGPE/DG54",
-            colorId: "COL004",
-            colorName: "Matte Red",
-            quantity: 2,
-            purchaseRate: 64200,
-            grossAmount: 128400,
-            chassisList: [
-              {
-                chassisNumber: "ME1RG521000732101",
-                engineNumber: "E3W108421001",
-                keyNumber: "KY-9104",
-                batteryNumber: "AM-3011",
-                manufacturingDate: "2026-10-02",
-              },
-              {
-                chassisNumber: "ME1RG521000732102",
-                engineNumber: "E3W108421002",
-                keyNumber: "KY-9105",
-                batteryNumber: "AM-3012",
-                manufacturingDate: "2026-10-02",
-              },
-            ],
-          },
-        ],
-      },
-    ]);
+    const vouchers = this.load<PurchaseVoucher[]>(STORAGE_KEYS.PURCHASES, () => []);
     if (branchId && branchId !== "ALL") {
       return vouchers.filter((v) => v.branchId === branchId);
     }
@@ -798,11 +198,12 @@ export class InventoryService {
   }
 
   /**
-   * Hydrates local Stock Yard vehicles, movement audit logs, and custom models
-   * from the Firestore `tests` database so remote records appear automatically.
+   * Mirrors active Firestore collections into localStorage for legacy helpers.
+   * Replaces stale cache entries cleanly even when the active DB is empty.
    */
   public static async syncFromFirestore(): Promise<boolean> {
     if (typeof window === "undefined") return false;
+    this.ensureCacheMatchesActiveDb();
     let changed = false;
 
     try {
@@ -812,47 +213,28 @@ export class InventoryService {
         getDocs(collection(db, "pricingModels")),
       ]);
 
-      if (!vehSnap.empty) {
-        const localVehicles = this.getVehicles();
-        const vehMap = new Map<string, VehicleRecord>();
-        localVehicles.forEach((v) => vehMap.set(v.vehicleId, v));
-
-        vehSnap.docs.forEach((d) => {
-          const remote = d.data() as VehicleRecord & { isActive?: boolean };
-          if (!remote.vehicleId || remote.isActive === false) return;
-          const existing = vehMap.get(remote.vehicleId);
-          const remoteTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
-          const localTime = existing?.updatedAt ? Date.parse(existing.updatedAt) : 0;
-          if (!existing || remoteTime > localTime) {
-            vehMap.set(remote.vehicleId, remote);
-            changed = true;
-          }
-        });
-
-        if (changed) {
-          this.save(STORAGE_KEYS.VEHICLES, Array.from(vehMap.values()));
-        }
+      const remoteVehicles: VehicleRecord[] = [];
+      vehSnap.docs.forEach((d) => {
+        const remote = d.data() as VehicleRecord & { isActive?: boolean };
+        if (!remote.vehicleId || remote.isActive === false) return;
+        remoteVehicles.push(remote);
+      });
+      const prevVehiclesLen = this.getVehicles().length;
+      if (prevVehiclesLen !== remoteVehicles.length || remoteVehicles.length > 0) {
+        this.save(STORAGE_KEYS.VEHICLES, remoteVehicles);
+        if (prevVehiclesLen !== remoteVehicles.length) changed = true;
       }
 
-      if (!movSnap.empty) {
-        const localMovements = this.getMovements();
-        const movMap = new Map<string, StockMovement>();
-        localMovements.forEach((m) => movMap.set(m.movementId, m));
-        let movChanged = false;
-
-        movSnap.docs.forEach((d) => {
-          const remote = d.data() as StockMovement & { isActive?: boolean };
-          if (!remote.movementId || remote.isActive === false) return;
-          if (!movMap.has(remote.movementId)) {
-            movMap.set(remote.movementId, remote);
-            movChanged = true;
-          }
-        });
-
-        if (movChanged) {
-          this.save(STORAGE_KEYS.MOVEMENTS, Array.from(movMap.values()));
-          changed = true;
-        }
+      const remoteMovements: StockMovement[] = [];
+      movSnap.docs.forEach((d) => {
+        const remote = d.data() as StockMovement & { isActive?: boolean };
+        if (!remote.movementId || remote.isActive === false) return;
+        remoteMovements.push(remote);
+      });
+      const prevMovementsLen = this.getMovements().length;
+      if (prevMovementsLen !== remoteMovements.length || remoteMovements.length > 0) {
+        this.save(STORAGE_KEYS.MOVEMENTS, remoteMovements);
+        if (prevMovementsLen !== remoteMovements.length) changed = true;
       }
 
       if (!modelSnap.empty) {
@@ -878,13 +260,13 @@ export class InventoryService {
         }
       }
     } catch (err) {
-      console.error("[Firestore syncFromFirestore] Failed to load from tests DB:", err);
+      console.error(`[Firestore syncFromFirestore] Failed to load from ${FIREBASE_DATABASE_ID}:`, err);
     }
 
     return changed;
   }
 
-  public static updateVehicleStatus(
+    public static updateVehicleStatus(
     vehicleId: string,
     newStatus: VehicleStatus,
     notes: string = "Status updated by Yard Manager"
@@ -1274,9 +656,11 @@ export class InventoryService {
   public static resetDemoData(): void {
     if (typeof window === "undefined") return;
     localStorage.removeItem(STORAGE_KEYS.VEHICLES);
+    localStorage.removeItem(STORAGE_KEYS.PURCHASES);
     localStorage.removeItem(STORAGE_KEYS.MOVEMENTS);
     localStorage.removeItem(STORAGE_KEYS.TRANSFERS);
     localStorage.removeItem(STORAGE_KEYS.MODELS);
+    localStorage.removeItem(STORAGE_KEYS.DB_ID);
     window.location.reload();
   }
 }

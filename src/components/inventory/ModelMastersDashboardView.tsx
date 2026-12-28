@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { VehicleModel, ColorVariant, VehicleRecord } from "@/types/inventory";
 import { InventoryService } from "@/services/inventory.service";
+import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { ModelCatalogRepo } from "@/features/inward/modelCatalog.repo";
 import { AuthService } from "@/services/auth.service";
@@ -280,7 +281,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
     setModels(InventoryService.getModels());
     setIsAdding(false);
     if (remoteRes.ok) {
-      toast.success(`Vehicle Model ${newModel.modelName} saved to Firebase (tests/pricingModels) & catalog!`);
+      toast.success(`Vehicle Model ${newModel.modelName} saved to Firebase (${FIREBASE_DATABASE_ID}/pricingModels) & catalog!`);
     } else {
       toast.success(`Vehicle Model ${newModel.modelName} created locally (Firebase sync: ${remoteRes.error}).`);
     }

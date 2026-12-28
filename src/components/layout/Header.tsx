@@ -36,15 +36,31 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     setCurrentUser(AuthService.getCurrentUser());
   }, []);
 
+  useEffect(() => {
+    if (!isLogoutOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isLoggingOut) setIsLogoutOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isLogoutOpen, isLoggingOut]);
+
   const handleLogout = () => {
-    if (confirm("Are you sure you want to log out of the inventory system?")) {
-      AuthService.logout();
-    }
+    setIsProfileOpen(false);
+    setIsLogoutOpen(true);
+  };
+
+  const confirmLogout = () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    AuthService.logout();
   };
 
   return (
@@ -172,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Email Address
                 </span>
-                <span className="font-semibold text-slate-800 break-all sm:text-right">{currentUser?.email || "admin@maruthimotors.com"}</span>
+                <span className="font-semibold text-slate-800 break-all sm:text-right">{currentUser?.email || "—"}</span>
               </div>
 
               <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3">
@@ -219,6 +235,69 @@ export const Header: React.FC<HeaderProps> = ({
                 className="flex items-center justify-center px-4 sm:px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom In-App Logout Confirmation Modal */}
+      {isLogoutOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-confirm-title"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-4 animate-in fade-in duration-150"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !isLoggingOut) setIsLogoutOpen(false);
+          }}
+        >
+          <div className="w-full max-w-[380px] rounded-2xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="logout-confirm-title"
+                  className="text-base sm:text-lg font-semibold text-slate-900 leading-snug"
+                >
+                  Log out of Inventory Hub?
+                </h3>
+                <p className="text-xs sm:text-[13px] text-slate-500 mt-1 leading-relaxed">
+                  {currentUser?.name
+                    ? `You are signed in as ${currentUser.name}. You will need to sign in again to access the inventory system.`
+                    : "You will need to sign in again to access the inventory system."}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => setIsLogoutOpen(false)}
+                aria-label="Close dialog"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => setIsLogoutOpen(false)}
+                className="h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={confirmLogout}
+                className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-sm font-semibold shadow-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span>{isLoggingOut ? "Logging out..." : "Log Out"}</span>
               </button>
             </div>
           </div>

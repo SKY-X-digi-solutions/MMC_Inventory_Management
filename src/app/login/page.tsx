@@ -15,8 +15,6 @@ import {
   Layers,
   UploadCloud,
   ArrowRightLeft,
-  KeyRound,
-  CheckCircle2,
 } from "lucide-react";
 
 export default function LoginPage() {
@@ -27,18 +25,24 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // If already authenticated, redirect straight to dashboard
+  // If already authenticated with a live Firebase session, redirect straight to dashboard
   useEffect(() => {
-    if (AuthService.isAuthenticated()) {
-      router.replace("/");
-    }
+    let active = true;
+    void AuthService.verifySession().then((user) => {
+      if (active && user) {
+        router.replace("/");
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanId = identifier.trim();
     if (!cleanId) {
-      setError("Please enter your username or email address.");
+      setError("Please enter your email address.");
       return;
     }
     if (!password) {
@@ -50,7 +54,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      AuthService.login(cleanId, password);
+      await AuthService.login(cleanId, password);
       try {
         window.sessionStorage.setItem("mmc_login_bike_phase", "continuing");
       } catch {
@@ -58,16 +62,14 @@ export default function LoginPage() {
       }
       await new Promise((resolve) => setTimeout(resolve, 860));
       router.replace("/");
-    } catch (err: any) {
-      setError(err.message || "Failed to sign in. Please check credentials.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to sign in. Please check credentials."
+      );
       setIsLoading(false);
     }
-  };
-
-  const handleFillDemo = (emailVal: string, passVal: string) => {
-    setIdentifier(emailVal);
-    setPassword(passVal);
-    setError(null);
   };
 
   if (isLoading) {
@@ -146,7 +148,7 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  USERNAME OR EMAIL
+                  EMAIL ADDRESS
                 </label>
                 {identifier.length > 0 && (
                   <span className="text-[10px] tabular-nums font-medium text-slate-400">
@@ -159,14 +161,15 @@ export default function LoginPage() {
                   <User className="h-4 w-4" />
                 </div>
                 <input
-                  type="text"
+                  type="email"
+                  autoComplete="email"
                   maxLength={64}
                   value={identifier}
                   onChange={(e) => {
                     setIdentifier(e.target.value.toLowerCase().slice(0, 64));
                     if (error) setError(null);
                   }}
-                  placeholder="admin@maruthimotors.com"
+                  placeholder="Enter your registered email"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-3.5 py-3 text-sm text-slate-900 font-medium lowercase placeholder:normal-case placeholder-slate-400 transition-all focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-600/10"
                 />
               </div>
@@ -179,7 +182,7 @@ export default function LoginPage() {
                 </label>
                 {password.length > 0 && (
                   <span className="text-[10px] tabular-nums font-medium text-slate-400">
-                    {password.length}/64
+                    {password.length}/128
                   </span>
                 )}
               </div>
@@ -189,10 +192,11 @@ export default function LoginPage() {
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
-                  maxLength={64}
+                  autoComplete="current-password"
+                  maxLength={128}
                   value={password}
                   onChange={(e) => {
-                    setPassword(e.target.value.slice(0, 64));
+                    setPassword(e.target.value.slice(0, 128));
                     if (error) setError(null);
                   }}
                   placeholder="Enter password"
@@ -224,43 +228,12 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Hardcoded Credentials Helper Card */}
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5 text-blue-600" />
-                Dealership Authorized Credentials
-              </span>
-              <span className="text-[10px] font-bold text-blue-600 uppercase">Authorized Access</span>
-            </div>
-            <div className="space-y-1.5 text-[11px] text-slate-600">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
-                <div>
-                  <span className="font-bold text-slate-800">Admin: </span>
-                  <code className="text-blue-700 tabular-nums">admin@maruthimotors.com</code> / <code className="text-slate-600 tabular-nums">admin123</code>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo("admin@maruthimotors.com", "admin123")}
-                  className="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
-                >
-                  Auto-fill
-                </button>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
-                <div>
-                  <span className="font-bold text-slate-800">Manager: </span>
-                  <code className="text-blue-700 tabular-nums">inventory@maruthimotors.com</code> / <code className="text-slate-600 tabular-nums">mmc123</code>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleFillDemo("inventory@maruthimotors.com", "mmc123")}
-                  className="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
-                >
-                  Auto-fill
-                </button>
-              </div>
-            </div>
+          <div className="rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-blue-900 flex items-start gap-2">
+            <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+            <span>
+              Sign in using the email and password created for your account in the{" "}
+              <strong>MMC Admin Panel</strong>.
+            </span>
           </div>
         </div>
 

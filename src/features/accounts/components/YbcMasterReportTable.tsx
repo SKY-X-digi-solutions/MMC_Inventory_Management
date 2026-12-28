@@ -38,7 +38,7 @@ const bg = (col: YbcReportColumn, amount?: number | null): React.CSSProperties =
 
 /** Header columns after LOC (LOC is shown only once on the dashboard). */
 const STOCK_COLS: [YbcReportColumn, string][] = [
-  ["open", "OPEN STO"], ["pur", "PUR"], ["tra", "TRA"], ["ret", "RET"], ["sale", "SALE"], ["stock", "STOCK"],
+  ["pur", "PUR"], ["tra", "TRA"], ["ret", "RET"], ["sale", "SALE"], ["stock", "STOCK"],
 ];
 const REG_COLS: [YbcReportColumn, string][] = [
   ["regOpen", "OPE PEN"], ["regSale", "SALE"], ["regDone", "REG DONE"], ["regClos", "CLOS"],
@@ -84,7 +84,7 @@ export const YbcMasterReportTable: React.FC<YbcMasterReportTableProps> = ({
         <thead className="sticky top-0 z-10">
           <tr>
             <th colSpan={4} className={GROUP_TH}>BALANCE</th>
-            <th colSpan={6} className={GROUP_TH}>STOCK &amp; SALES</th>
+            <th colSpan={5} className={GROUP_TH}>STOCK &amp; SALES</th>
             <th colSpan={4} className={GROUP_TH}>REGISTRATION</th>
             <th colSpan={5} className={GROUP_TH}>TODAY &middot; {shortDate(report.period.asOfDate)}</th>
           </tr>
@@ -101,7 +101,7 @@ export const YbcMasterReportTable: React.FC<YbcMasterReportTableProps> = ({
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={19} className={`${BORDER} py-10 text-center text-sm text-slate-500`}>
+              <td colSpan={18} className={`${BORDER} py-10 text-center text-sm text-slate-500`}>
                 No accounts match the current filter.
               </td>
             </tr>

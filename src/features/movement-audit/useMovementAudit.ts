@@ -11,35 +11,8 @@ import type { SprintVoucherRecord } from "@/features/purchase-vouchers/purchaseV
 import { TransfersRepo } from "@/features/transfers/transfers.repo";
 import type { SprintTransferRecord } from "@/features/transfers/transfers.schema";
 import type { SubDealerRecord } from "@/features/ybc-registry/ybcRegistry.schema";
-import { InventoryService } from "@/services/inventory.service";
 import type { StockMovement, VehicleRecord } from "@/types/inventory";
 import { buildMovementAuditDataset } from "./movementAudit.service";
-
-const SEED_DEMO_IDS = new Set([
-  "MOV-001",
-  "MOV-002",
-  "MOV-003",
-  "MOV-004",
-  "MOV-005",
-  "MOV-006",
-  "MOV-007",
-  "MOV-008",
-]);
-
-const SEED_DEMO_VEHICLE_IDS = new Set([
-  "VEH-1001",
-  "VEH-1002",
-  "VEH-1003",
-  "VEH-1004",
-  "VEH-1005",
-  "VEH-1006",
-  "VEH-1007",
-  "VEH-1008",
-  "VEH-1009",
-  "VEH-1010",
-  "VEH-1011",
-  "VEH-1012",
-]);
 
 export function useMovementAudit(externalVehicles?: (VehicleRecord | BranchVehicleDoc)[]) {
   const [rawMovements, setRawMovements] = useState<StockMovement[]>([]);
@@ -145,41 +118,17 @@ export function useMovementAudit(externalVehicles?: (VehicleRecord | BranchVehic
     };
   }, [externalVehicles, reloadAll]);
 
-  // Use live Firestore movements when synced; only append genuine local manual adjustments (never hardcoded demo seeds or stale local echoes)
-  const mergedRawMovements = useMemo(() => {
-    const cached = InventoryService.getMovements();
-    const map = new Map<string, StockMovement>();
-    rawMovements.forEach((m) => {
-      if (m.movementId) map.set(m.movementId, m);
-    });
-    const hasLiveRecords = map.size > 0 || vehicles.length > 0;
-    cached.forEach((m) => {
-      if (!m.movementId || map.has(m.movementId)) return;
-      if (hasLiveRecords) {
-        if (SEED_DEMO_IDS.has(m.movementId) || SEED_DEMO_VEHICLE_IDS.has(m.vehicleId)) {
-          return;
-        }
-        // When Firestore has synced stockMovements, only include local runtime MANUAL adjustments not yet written to Firestore
-        if (rawMovements.length > 0 && m.referenceType !== "MANUAL") {
-          return;
-        }
-      }
-      map.set(m.movementId, m);
-    });
-    return Array.from(map.values());
-  }, [rawMovements, vehicles.length]);
-
   const dataset = useMemo(
     () =>
       buildMovementAuditDataset({
-        rawMovements: mergedRawMovements,
+        rawMovements,
         vehicles,
         vouchers,
         transfers,
         returns,
         subDealers,
       }),
-    [mergedRawMovements, vehicles, vouchers, transfers, returns, subDealers]
+    [rawMovements, vehicles, vouchers, transfers, returns, subDealers]
   );
 
   return {
