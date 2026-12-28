@@ -16,7 +16,6 @@ import {
 import toast from "react-hot-toast";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { PricingModelRecord } from "@/features/pricing-models";
 import { resolveVehicleWholesaleRate } from "@/features/transfers/transfers.service";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
@@ -99,7 +98,6 @@ interface RecordReturnModalProps {
   isOpen: boolean;
   dealers: SubDealerRecord[];
   vehicles: VehicleRecord[];
-  pricingModels: PricingModelRecord[];
   lockedSubDealerId?: string | null;
   isSubmitting: boolean;
   onClose: () => void;
@@ -205,7 +203,6 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
   isOpen,
   dealers,
   vehicles,
-  pricingModels,
   lockedSubDealerId,
   isSubmitting,
   onClose,
@@ -643,9 +640,9 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
     return roundInr(
       poolVehicles
         .filter((v) => selectedIds.has(v.vehicleId))
-        .reduce((sum, v) => sum + resolveVehicleWholesaleRate(v, pricingModels), 0)
+        .reduce((sum, v) => sum + resolveVehicleWholesaleRate(v), 0)
     );
-  }, [poolVehicles, selectedIds, pricingModels]);
+  }, [poolVehicles, selectedIds]);
 
   const allEligibleSelected =
     eligibleVehicles.length > 0 &&
@@ -1275,7 +1272,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                         </div>
                       </div>
                       <div className="text-[12.5px] font-semibold text-emerald-700 whitespace-nowrap tabular-nums shrink-0">
-                        CR ₹{formatInr(resolveVehicleWholesaleRate(v, pricingModels))}
+                        CR ₹{formatInr(resolveVehicleWholesaleRate(v))}
                       </div>
                     </label>
                   );

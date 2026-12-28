@@ -55,6 +55,10 @@ export interface SprintVoucherRecord extends CanonicalRecord {
   voucherNumber: string;
   batchId?: string;
   entryMode: "BULK_DISPATCH" | "SINGLE_ENTRY";
+  purchaseSource?: "OEM" | "YBC_BUYBACK";
+  sourceSubDealerId?: string;
+  sourceSubDealerCode?: string;
+  sourceSubDealerName?: string;
   supplierId: string;
   supplierName: string;
   plantLocation: SupplierPlantLocation;
@@ -102,5 +106,11 @@ export interface CommittedInwardPayload {
   legacyVoucher: PurchaseVoucher;
   legacyVehicles: VehicleRecord[];
   legacyMovements: StockMovement[];
+  buybackSubDealer?: {
+    subDealerId: string;
+    dealerCode: string;
+    dealerName: string;
+    currentBalance: number;
+  } | null;
 }
 

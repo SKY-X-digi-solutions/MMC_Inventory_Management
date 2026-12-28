@@ -8,12 +8,11 @@ import { YbcTabLoader } from "@/features/ybc-registry";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
-  BUTTON_VARIANTS,
   FILTER_TAB_BUTTON,
   SEARCH_BAR_INPUT,
   SEARCH_BAR_WRAPPER,
 } from "@/shared/ui/buttonStyles";
-import { formatInr, roundInr } from "@/shared/utils/currency";
+import { formatSignedInr, roundInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import { downloadYbcAccountWorkbook, downloadYbcReportPdf } from "../accounts.export";
 import { useAccounts } from "../useAccounts";
@@ -25,7 +24,7 @@ import {
 import { YbcMasterReport } from "../ybcReport.schema";
 import { buildAllDealerStatements } from "../ybcStatement.service";
 import { DealerAccountDetailView } from "./DealerAccountDetailView";
-import { LedgerEntryModal } from "./LedgerEntryModal";
+import { LedgerEntryModal, LedgerEntrySide } from "./LedgerEntryModal";
 import { YbcMasterReportTable } from "./YbcMasterReportTable";
 
 interface YbcLedgerWorkspaceProps {
@@ -50,7 +49,6 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
 }) => {
   const {
     subDealers,
-    pricingModels,
     ledgerEntries,
     transfers,
     returns,
@@ -67,7 +65,7 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
   const [period, setPeriod] = useState(() => defaultYbcReportPeriod());
   const [isAllDates, setIsAllDates] = useState(true);
   const [activeDealerId, setActiveDealerId] = useState<string | null>(null);
-  const [isQuickModalOpen, setIsQuickModalOpen] = useState(false);
+  const [quickModalSide, setQuickModalSide] = useState<LedgerEntrySide | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>("ALL");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -141,7 +139,6 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
         transfers={transfers}
         returns={returns}
         vehicles={vehicles}
-        pricingModels={pricingModels}
         isSubmitting={isSubmitting}
         onBack={() => setActiveDealerId(null)}
         onSwitchDealer={setActiveDealerId}
@@ -213,12 +210,21 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
           />
           <button
             type="button"
-            onClick={() => setIsQuickModalOpen(true)}
+            onClick={() => setQuickModalSide("DEBIT")}
             disabled={subDealers.length === 0}
-            className={`flex-1 sm:flex-initial h-9 min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[10px] text-[13px] font-semibold whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.primary}`}
+            className="flex-1 sm:flex-initial h-9 min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[10px] bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4 shrink-0" />
-            <span>Add Ledger Entry</span>
+            <span>Debit Entry</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuickModalSide("CREDIT")}
+            disabled={subDealers.length === 0}
+            className="flex-1 sm:flex-initial h-9 min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[10px] bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Credit Entry</span>
           </button>
         </div>
       </div>
@@ -231,10 +237,12 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
 
       <div className="dashboard-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <div
-          title={`Net Balance (TOTAL): ₹${formatInr(report.totals.amount)}`}
+          title={`Net Balance (TOTAL): ${formatSignedInr(report.totals.amount)}`}
           className={`group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md active:shadow-md touch-manipulation ${
             report.totals.amount < 0
-              ? "border-rose-200 hover:border-rose-500 hover:bg-rose-50 active:border-rose-600 active:bg-rose-100"
+              ? "border-red-200 hover:border-red-500 hover:bg-red-50 active:border-red-600 active:bg-red-100"
+              : report.totals.amount > 0
+              ? "border-emerald-200 hover:border-emerald-500 hover:bg-emerald-50 active:border-emerald-600 active:bg-emerald-100"
               : "border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:border-slate-500 active:bg-slate-100"
           }`}
         >
@@ -245,7 +253,9 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
             <span
               className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
                 report.totals.amount < 0
-                  ? "bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white"
+                  ? "bg-red-50 text-red-600 group-hover:bg-red-600 group-hover:text-white"
+                  : report.totals.amount > 0
+                  ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white"
                   : "bg-slate-100 text-slate-500 group-hover:bg-slate-700 group-hover:text-white"
               }`}
             >
@@ -254,32 +264,36 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
           </div>
           <div
             className={`mt-2 text-lg sm:text-xl font-bold tabular-nums truncate ${
-              report.totals.amount < 0 ? "text-rose-700" : "text-emerald-700"
+              report.totals.amount < 0
+                ? "text-red-600"
+                : report.totals.amount > 0
+                ? "text-emerald-700"
+                : "text-slate-900"
             }`}
           >
-            ₹{formatInr(report.totals.amount)}
+            {formatSignedInr(report.totals.amount)}
           </div>
         </div>
 
         <div
-          title={`Dealers Owe Us (−): ₹${formatInr(kpis.owes)}`}
-          className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-rose-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-rose-500 hover:bg-rose-50 hover:shadow-md active:border-rose-600 active:bg-rose-100 active:shadow-md touch-manipulation"
+          title={`Dealers Owe Us (−): ${formatSignedInr(kpis.owes)}`}
+          className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-red-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-red-500 hover:bg-red-50 hover:shadow-md active:border-red-600 active:bg-red-100 active:shadow-md touch-manipulation"
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="text-xs font-semibold uppercase leading-snug text-rose-700">
+            <div className="text-xs font-semibold uppercase leading-snug text-red-700">
               Dealers Owe Us (−)
             </div>
-            <span className="p-2 rounded-lg shrink-0 bg-rose-50 text-rose-600 transition-colors duration-200 group-hover:bg-rose-600 group-hover:text-white">
+            <span className="p-2 rounded-lg shrink-0 bg-red-50 text-red-600 transition-colors duration-200 group-hover:bg-red-600 group-hover:text-white">
               <TrendingDown className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 text-lg sm:text-xl font-bold text-rose-700 tabular-nums truncate">
-            ₹{formatInr(kpis.owes)}
+          <div className="mt-2 text-lg sm:text-xl font-bold text-red-600 tabular-nums truncate">
+            {formatSignedInr(kpis.owes)}
           </div>
         </div>
 
         <div
-          title={`Dealer Advances (+): ₹${formatInr(kpis.advance)}`}
+          title={`Dealer Advances (+): ${formatSignedInr(kpis.advance)}`}
           className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md active:border-emerald-600 active:bg-emerald-100 active:shadow-md touch-manipulation"
         >
           <div className="flex items-start justify-between gap-2">
@@ -291,7 +305,7 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
             </span>
           </div>
           <div className="mt-2 text-lg sm:text-xl font-bold text-emerald-700 tabular-nums truncate">
-            ₹{formatInr(kpis.advance)}
+            {formatSignedInr(kpis.advance)}
           </div>
         </div>
 
@@ -356,12 +370,14 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
         </div>
       </div>
 
-      {isQuickModalOpen && (
+      {quickModalSide && (
         <LedgerEntryModal
-          isOpen={isQuickModalOpen}
+          key={`quick-${quickModalSide}`}
+          isOpen={Boolean(quickModalSide)}
           dealers={subDealers}
+          defaultSide={quickModalSide}
           isSubmitting={isSubmitting}
-          onClose={() => setIsQuickModalOpen(false)}
+          onClose={() => setQuickModalSide(null)}
           onSubmit={postLedgerEntry}
         />
       )}

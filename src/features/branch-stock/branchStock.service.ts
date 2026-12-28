@@ -4,7 +4,9 @@ import {
 } from "@/core/config";
 import { COLLECTIONS } from "@/core/db/collections";
 import { BatchWriteOperation } from "@/core/db/firestore.helper";
+import { buildSupplierLedgerOpsForInward } from "@/features/accounts/supplierLedger.service";
 import { CommittedInwardPayload } from "@/features/purchase-vouchers/purchaseVouchers.schema";
+import { roundInr } from "@/shared/utils/currency";
 import { InventorySummary, VehicleRecord } from "@/types/inventory";
 import { BranchStockSnapshot, BranchVehicleDoc } from "./branchStock.schema";
 
@@ -136,6 +138,7 @@ export function buildBranchStockBatchOps(
   });
 
   legacyMovements.forEach((mov) => {
+    const isBuyback = voucher.purchaseSource === "YBC_BUYBACK" && payload.buybackSubDealer;
     ops.push({
       collectionName: COLLECTIONS.STOCK_MOVEMENTS,
       id: safeFirestoreDocId(mov.movementId),
@@ -143,7 +146,9 @@ export function buildBranchStockBatchOps(
         ...mov,
         id: mov.movementId,
         scopeId: branch.branchId,
-        fromHolder: `India Yamaha Motors (${voucher.plantLocation})`,
+        fromHolder: isBuyback
+          ? `${payload.buybackSubDealer!.dealerName} (${payload.buybackSubDealer!.dealerCode})`
+          : `India Yamaha Motors (${voucher.plantLocation})`,
         toHolder: `${branch.branchName} (${branch.branchCode})`,
         mmcSynced: false,
         createdBy: voucher.createdBy,
@@ -152,6 +157,67 @@ export function buildBranchStockBatchOps(
       },
     });
   });
+
+  // Auto-post financial ledger entry atomically inside the same inward batch:
+  // - YBC Sub-Dealer buy-back => YBC_LEDGER ([PURCHASED VEHICLE]) + decrement dealer due
+  // - India Yamaha Motors OEM inward => SUPPLIER_LEDGER per-chassis purchase entry
+  if (voucher.purchaseSource === "YBC_BUYBACK" && payload.buybackSubDealer) {
+    const dealer = payload.buybackSubDealer;
+    let totalBuybackCredit = 0;
+
+    legacyVehicles.forEach((veh, idx) => {
+      const rate = roundInr(Number(veh.purchaseRate) || 0);
+      if (rate <= 0) return;
+      totalBuybackCredit = roundInr(totalBuybackCredit + rate);
+      const ledgerId = `YBCLED-BUY-${safeFirestoreDocId(voucher.purchaseId)}-${idx + 1}`;
+      ops.push({
+        collectionName: COLLECTIONS.YBC_LEDGER,
+        id: ledgerId,
+        data: {
+          id: ledgerId,
+          entryId: ledgerId,
+          scopeId: branch.branchId,
+          voucherNo: voucher.voucherNumber,
+          subDealerId: dealer.subDealerId,
+          subDealerCode: dealer.dealerCode,
+          subDealerName: dealer.dealerName,
+          entryDate: (voucher.invoiceDate || now).slice(0, 10),
+          txType: "VEHICLE_PURCHASE_FROM_DEALER",
+          description: `${veh.modelName} - ${veh.chassisNumber} - [PURCHASED VEHICLE]`,
+          referenceNo: voucher.supplierInvoiceNo || voucher.voucherNumber,
+          debit: 0,
+          credit: rate,
+          quantity: 1,
+          vehicleId: veh.vehicleId,
+          chassisNumber: veh.chassisNumber,
+          modelCode: veh.modelCode,
+          modelName: veh.modelName,
+          createdBy: voucher.createdBy,
+          createdAt: now,
+          updatedAt: now,
+          isActive: true,
+        },
+      });
+    });
+
+    if (totalBuybackCredit > 0) {
+      ops.push({
+        collectionName: COLLECTIONS.SUB_DEALERS,
+        id: safeFirestoreDocId(dealer.subDealerId),
+        data: {
+          currentBalance: roundInr((dealer.currentBalance || 0) - totalBuybackCredit),
+          updatedAt: now,
+        },
+      });
+    }
+  } else {
+    ops.push(
+      ...buildSupplierLedgerOpsForInward({
+        voucher,
+        vehicles: legacyVehicles,
+      })
+    );
+  }
 
   return ops;
 }

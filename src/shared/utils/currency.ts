@@ -10,6 +10,14 @@ export function formatInr(value: number): string {
   });
 }
 
+/** Formats currency with explicit `+` for excess/positive and `-` for negative balances. */
+export function formatSignedInr(value: number): string {
+  const rounded = roundInr(value);
+  if (rounded > 0) return `+₹${formatInr(rounded)}`;
+  if (rounded < 0) return `-₹${formatInr(Math.abs(rounded))}`;
+  return `₹${formatInr(0)}`;
+}
+
 export function parseNumericCell(raw: unknown): number {
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : 0;
   const cleaned = String(raw ?? "")

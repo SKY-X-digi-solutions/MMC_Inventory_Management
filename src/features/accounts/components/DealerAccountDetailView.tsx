@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
-import { PricingModelRecord } from "@/features/pricing-models";
 import type { SprintTransferRecord } from "@/features/transfers/transfers.schema";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import {
@@ -29,7 +28,7 @@ import {
   SEARCH_BAR_WRAPPER,
 } from "@/shared/ui/buttonStyles";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
-import { formatInr } from "@/shared/utils/currency";
+import { formatInr, formatSignedInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import { downloadDealerLedgerExcel, downloadDealerLedgerPdf } from "../accounts.export";
 import {
@@ -44,7 +43,7 @@ import { LEDGER_TX_META } from "../accounts.service";
 import { buildDealerStatement, toExcelBalance } from "../ybcStatement.service";
 import { DealerLedgerTable } from "./DealerLedgerTable";
 import { DealerStockFolderPanel } from "./DealerStockFolderPanel";
-import { LedgerEntryModal } from "./LedgerEntryModal";
+import { LedgerEntryModal, LedgerEntrySide } from "./LedgerEntryModal";
 import { RecordReturnModal } from "./RecordReturnModal";
 
 interface DealerAccountDetailViewProps {
@@ -54,7 +53,6 @@ interface DealerAccountDetailViewProps {
   transfers: SprintTransferRecord[];
   returns: VehicleReturnRecord[];
   vehicles: VehicleRecord[];
-  pricingModels: PricingModelRecord[];
   isSubmitting: boolean;
   onBack: () => void;
   onSwitchDealer: (subDealerId: string) => void;
@@ -76,51 +74,58 @@ interface DealerAccountDetailViewProps {
 
 const QUICK_ENTRY_BTNS: {
   type: YbcLedgerTxType;
+  side: LedgerEntrySide;
   icon: React.ComponentType<{ className?: string }>;
   style: string;
   iconWrap: string;
 }[] = [
   {
     type: "PAYMENT_RECEIVED",
+    side: "DEBIT",
     icon: IndianRupee,
     style:
-      "bg-emerald-50/80 text-emerald-800 border-emerald-200 hover:bg-emerald-100/90 hover:border-emerald-300 active:bg-emerald-100",
-    iconWrap: "bg-emerald-100/90 text-emerald-700",
-  },
-  {
-    type: "SPARES_BILLING",
-    icon: Wrench,
-    style:
-      "bg-amber-50/80 text-amber-900 border-amber-200 hover:bg-amber-100/90 hover:border-amber-300 active:bg-amber-100",
-    iconWrap: "bg-amber-100/90 text-amber-700",
+      "bg-amber-50/90 text-amber-900 border-amber-200 hover:bg-amber-100/90 hover:border-amber-300 active:bg-amber-100",
+    iconWrap: "bg-amber-100 text-amber-700",
   },
   {
     type: "COUPON",
+    side: "DEBIT",
     icon: Ticket,
     style:
-      "bg-violet-50/80 text-violet-800 border-violet-200 hover:bg-violet-100/90 hover:border-violet-300 active:bg-violet-100",
-    iconWrap: "bg-violet-100/90 text-violet-700",
+      "bg-amber-50/90 text-amber-900 border-amber-200 hover:bg-amber-100/90 hover:border-amber-300 active:bg-amber-100",
+    iconWrap: "bg-amber-100 text-amber-700",
   },
   {
     type: "OFFER_AMOUNT",
+    side: "DEBIT",
     icon: Gift,
     style:
-      "bg-teal-50/80 text-teal-800 border-teal-200 hover:bg-teal-100/90 hover:border-teal-300 active:bg-teal-100",
-    iconWrap: "bg-teal-100/90 text-teal-700",
+      "bg-amber-50/90 text-amber-900 border-amber-200 hover:bg-amber-100/90 hover:border-amber-300 active:bg-amber-100",
+    iconWrap: "bg-amber-100 text-amber-700",
   },
   {
     type: "SPECIAL_OFFER",
+    side: "DEBIT",
     icon: Sparkles,
     style:
-      "bg-fuchsia-50/80 text-fuchsia-800 border-fuchsia-200 hover:bg-fuchsia-100/90 hover:border-fuchsia-300 active:bg-fuchsia-100",
-    iconWrap: "bg-fuchsia-100/90 text-fuchsia-700",
+      "bg-amber-50/90 text-amber-900 border-amber-200 hover:bg-amber-100/90 hover:border-amber-300 active:bg-amber-100",
+    iconWrap: "bg-amber-100 text-amber-700",
+  },
+  {
+    type: "SPARES_BILLING",
+    side: "CREDIT",
+    icon: Wrench,
+    style:
+      "bg-blue-50/90 text-blue-900 border-blue-200 hover:bg-blue-100/90 hover:border-blue-300 active:bg-blue-100",
+    iconWrap: "bg-blue-100 text-blue-700",
   },
   {
     type: "DEALER_PAYOUT",
+    side: "CREDIT",
     icon: ArrowUpRight,
     style:
-      "bg-rose-50/80 text-rose-800 border-rose-200 hover:bg-rose-100/90 hover:border-rose-300 active:bg-rose-100",
-    iconWrap: "bg-rose-100/90 text-rose-700",
+      "bg-blue-50/90 text-blue-900 border-blue-200 hover:bg-blue-100/90 hover:border-blue-300 active:bg-blue-100",
+    iconWrap: "bg-blue-100 text-blue-700",
   },
 ];
 
@@ -133,7 +138,6 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
   transfers,
   returns,
   vehicles,
-  pricingModels,
   isSubmitting,
   onBack,
   onSwitchDealer,
@@ -143,7 +147,10 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
   onMarkRegistrationDone,
 }) => {
   const [innerTab, setInnerTab] = useState<"ledger" | "stock">("ledger");
-  const [entryModalType, setEntryModalType] = useState<YbcLedgerTxType | null>(null);
+  const [entryModal, setEntryModal] = useState<{
+    side: LedgerEntrySide;
+    txType: YbcLedgerTxType;
+  } | null>(null);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
@@ -240,11 +247,19 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
           </button>
           <button
             type="button"
-            onClick={() => setEntryModalType("PAYMENT_RECEIVED")}
-            className={`h-10 px-4 rounded-[10px] inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold whitespace-nowrap cursor-pointer ${BUTTON_VARIANTS.primary}`}
+            onClick={() => setEntryModal({ side: "DEBIT", txType: "PAYMENT_RECEIVED" })}
+            className="h-10 px-3.5 rounded-[10px] inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold whitespace-nowrap cursor-pointer bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white shadow-xs transition-colors"
           >
             <Plus className="w-4 h-4 shrink-0" />
-            <span>Add Next Entry</span>
+            <span>Debit Entry</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setEntryModal({ side: "CREDIT", txType: "SPARES_BILLING" })}
+            className="h-10 px-3.5 rounded-[10px] inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold whitespace-nowrap cursor-pointer bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Credit Entry</span>
           </button>
         </div>
       </div>
@@ -273,10 +288,10 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
               {isAdvance ? "has an advance of " : "owes a balance of "}
               <strong
                 className={`font-bold tabular-nums ${
-                  isAdvance ? "text-emerald-800" : "text-rose-800"
+                  isAdvance ? "text-emerald-700" : "text-red-600"
                 }`}
               >
-                ₹{formatInr(Math.abs(closing))}
+                {formatSignedInr(closing)}
               </strong>
               {isAdvance ? " with us." : " to us."}
             </span>
@@ -284,15 +299,19 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
           <button
             type="button"
             onClick={() =>
-              setEntryModalType(isAdvance ? "DEALER_PAYOUT" : "PAYMENT_RECEIVED")
+              setEntryModal(
+                isAdvance
+                  ? { side: "CREDIT", txType: "DEALER_PAYOUT" }
+                  : { side: "DEBIT", txType: "PAYMENT_RECEIVED" }
+              )
             }
             className={`h-9 px-3.5 rounded-[10px] text-[13px] font-semibold text-white whitespace-nowrap shrink-0 w-full sm:w-auto text-center self-stretch sm:self-auto transition-colors duration-150 cursor-pointer ${
               isAdvance
-                ? "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800"
-                : "bg-rose-600 hover:bg-rose-700 active:bg-rose-800"
+                ? "bg-blue-600 hover:bg-blue-700 active:bg-blue-800"
+                : "bg-amber-500 hover:bg-amber-600 active:bg-amber-700"
             }`}
           >
-            {isAdvance ? "Record Payout to YBC" : "Record Payment Received"}
+            {isAdvance ? "Record Credit Payout" : "Record Debit Payment"}
           </button>
         </div>
       )}
@@ -308,21 +327,25 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
               <IndianRupee className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 text-lg sm:text-xl font-bold text-slate-900 tabular-nums truncate">
-            ₹{formatInr(opening)}
+          <div
+            className={`mt-2 text-lg sm:text-xl font-bold tabular-nums truncate ${
+              opening < 0 ? "text-red-600" : opening > 0 ? "text-emerald-700" : "text-slate-900"
+            }`}
+          >
+            {formatSignedInr(opening)}
           </div>
         </div>
 
-        <div className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md active:border-emerald-600 active:bg-emerald-100 active:shadow-md touch-manipulation">
+        <div className="group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border border-amber-200 shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:border-amber-500 hover:bg-amber-50 hover:shadow-md active:border-amber-600 active:bg-amber-100 active:shadow-md touch-manipulation">
           <div className="flex items-start justify-between gap-2">
-            <div className="text-xs font-semibold uppercase leading-snug text-emerald-700">
+            <div className="text-xs font-semibold uppercase leading-snug text-amber-700">
               Total Debit (Received)
             </div>
-            <span className="p-2 rounded-lg shrink-0 bg-emerald-50 text-emerald-600 transition-colors duration-200 group-hover:bg-emerald-600 group-hover:text-white">
+            <span className="p-2 rounded-lg shrink-0 bg-amber-50 text-amber-600 transition-colors duration-200 group-hover:bg-amber-500 group-hover:text-white">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 text-lg sm:text-xl font-bold text-emerald-700 tabular-nums truncate">
+          <div className="mt-2 text-lg sm:text-xl font-bold text-amber-600 tabular-nums truncate">
             ₹{formatInr(statement.totalDebit)}
           </div>
         </div>
@@ -344,7 +367,7 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
         <div
           className={`group flex flex-col justify-between h-full min-h-[98px] text-left bg-white p-4 rounded-2xl border shadow-xs cursor-default select-none transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md active:shadow-md touch-manipulation ${
             isDue
-              ? "border-rose-200 hover:border-rose-500 hover:bg-rose-50 active:border-rose-600 active:bg-rose-100"
+              ? "border-red-200 hover:border-red-500 hover:bg-red-50 active:border-red-600 active:bg-red-100"
               : isAdvance
               ? "border-emerald-200 hover:border-emerald-500 hover:bg-emerald-50 active:border-emerald-600 active:bg-emerald-100"
               : "border-slate-200 hover:border-slate-400 hover:bg-slate-50 active:border-slate-500 active:bg-slate-100"
@@ -357,7 +380,7 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
             <span
               className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
                 isDue
-                  ? "bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white"
+                  ? "bg-red-50 text-red-600 group-hover:bg-red-600 group-hover:text-white"
                   : isAdvance
                   ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white"
                   : "bg-slate-100 text-slate-500 group-hover:bg-slate-700 group-hover:text-white"
@@ -368,10 +391,10 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
           </div>
           <div
             className={`mt-2 text-lg sm:text-xl font-bold tabular-nums truncate ${
-              isDue ? "text-rose-700" : isAdvance ? "text-emerald-700" : "text-slate-900"
+              isDue ? "text-red-600" : isAdvance ? "text-emerald-700" : "text-slate-900"
             }`}
           >
-            ₹{formatInr(closing)}
+            {formatSignedInr(closing)}
           </div>
         </div>
       </div>
@@ -390,8 +413,12 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
               <button
                 key={btn.type}
                 type="button"
-                onClick={() => setEntryModalType(btn.type)}
-                className={`box-border h-full min-h-[42px] px-2.5 py-2 rounded-[10px] border flex items-center justify-start gap-2 text-left text-[12px] font-semibold leading-tight transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 ${btn.style}`}
+                onClick={() => setEntryModal({ side: btn.side, txType: btn.type })}
+                className={`box-border h-full min-h-[42px] px-2.5 py-2 rounded-[10px] border flex items-center justify-start gap-2 text-left text-[12px] font-semibold leading-tight transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+                  btn.side === "DEBIT"
+                    ? "focus-visible:ring-amber-500"
+                    : "focus-visible:ring-blue-600"
+                } ${btn.style}`}
               >
                 <span
                   className={`w-6 h-6 rounded-lg inline-flex items-center justify-center shrink-0 ${btn.iconWrap}`}
@@ -495,15 +522,16 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
         </div>
       </div>
 
-      {entryModalType && (
+      {entryModal && (
         <LedgerEntryModal
-          key={`${summary.subDealerId}-${entryModalType}`}
-          isOpen={Boolean(entryModalType)}
+          key={`${summary.subDealerId}-${entryModal.side}-${entryModal.txType}`}
+          isOpen={Boolean(entryModal)}
           dealers={allDealers}
           lockedSubDealerId={summary.subDealerId}
-          defaultTxType={entryModalType}
+          defaultSide={entryModal.side}
+          defaultTxType={entryModal.txType}
           isSubmitting={isSubmitting}
-          onClose={() => setEntryModalType(null)}
+          onClose={() => setEntryModal(null)}
           onSubmit={onPostEntry}
         />
       )}
@@ -513,7 +541,6 @@ export const DealerAccountDetailView: React.FC<DealerAccountDetailViewProps> = (
           isOpen={isReturnModalOpen}
           dealers={allDealers}
           vehicles={vehicles}
-          pricingModels={pricingModels}
           lockedSubDealerId={summary.subDealerId}
           isSubmitting={isSubmitting}
           onClose={() => setIsReturnModalOpen(false)}

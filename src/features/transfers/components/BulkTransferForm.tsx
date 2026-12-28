@@ -20,7 +20,6 @@ import {
   getLocalDealershipBranches,
   getRemoteDealershipBranches,
 } from "@/core/config";
-import { PricingModelRecord } from "@/features/pricing-models";
 import { SubDealerInput, SubDealerRecord } from "@/features/ybc-registry";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
@@ -28,10 +27,7 @@ import { formatInr, roundInr } from "@/shared/utils/currency";
 import { matchesFlexibleQuery } from "@/shared/utils/search";
 import { VehicleRecord } from "@/types/inventory";
 import { DispatchBatchTransferInput, TransferDestinationKind } from "../transfers.schema";
-import {
-  filterTransferReadyVehicles,
-  resolveVehicleWholesaleRate,
-} from "../transfers.service";
+import { resolveVehicleWholesaleRate } from "../transfers.service";
 import {
   createEmptyDealerDraft,
   InlineDealerDraft,
@@ -44,7 +40,6 @@ import {
 interface BulkTransferFormProps {
   selectedBranch: string;
   vehicles: VehicleRecord[];
-  pricingModels: PricingModelRecord[];
   subDealers: SubDealerRecord[];
   isSavingDealer?: boolean;
   preSelectedVehicle?: VehicleRecord | null;
@@ -67,7 +62,6 @@ const DEST_TABS: { id: TransferDestinationKind; label: string; hint: string }[] 
 export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   selectedBranch,
   vehicles,
-  pricingModels,
   subDealers,
   isSavingDealer = false,
   preSelectedVehicle,
@@ -116,8 +110,11 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   const [showVinPaste, setShowVinPaste] = useState(false);
 
   const availableAtSource = useMemo(
-    () => filterTransferReadyVehicles(vehicles, fromBranchId, pricingModels),
-    [vehicles, fromBranchId, pricingModels]
+    () =>
+      vehicles.filter(
+        (v) => v.branchId === fromBranchId && v.status === "AVAILABLE"
+      ),
+    [vehicles, fromBranchId]
   );
 
   const modelOptions = useMemo(() => {
@@ -165,7 +162,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
         return false;
       }
       if (!searchTerm.trim()) return true;
-      const rate = resolveVehicleWholesaleRate(v, pricingModels);
+      const rate = resolveVehicleWholesaleRate(v);
       return matchesFlexibleQuery(
         searchTerm,
         v.chassisNumber,
@@ -177,7 +174,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
         formatInr(rate)
       );
     });
-  }, [availableAtSource, modelFilter, colorFilter, searchTerm, pricingModels]);
+  }, [availableAtSource, modelFilter, colorFilter, searchTerm]);
 
   const isStockFiltered =
     modelFilter !== "ALL" || colorFilter !== "ALL" || searchTerm.trim() !== "";
@@ -226,11 +223,11 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
     () =>
       roundInr(
         selectedVehicles.reduce(
-          (sum, v) => sum + resolveVehicleWholesaleRate(v, pricingModels),
+          (sum, v) => sum + resolveVehicleWholesaleRate(v),
           0
         )
       ),
-    [selectedVehicles, pricingModels]
+    [selectedVehicles]
   );
 
   const handleDestKindChange = (kind: TransferDestinationKind) => {
@@ -694,7 +691,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
                   <th className="ipad-transfer-engine-col w-[16%] py-2.5 px-4">Engine No</th>
                   <th className="ipad-transfer-model-col w-[27%] py-2.5 px-4">Model / Code</th>
                   <th className="ipad-transfer-color-col w-[20%] py-2.5 px-4 whitespace-nowrap">Color</th>
-                  <th className="ipad-transfer-rate-col w-[15%] py-2.5 px-4 text-right whitespace-nowrap">Wholesale / Rate</th>
+                  <th className="ipad-transfer-rate-col w-[15%] py-2.5 px-4 text-right whitespace-nowrap">Unit Rate</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -707,7 +704,7 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
                 ) : (
                   paginatedAvailable.map((v) => {
                     const checked = selectedIds.has(v.vehicleId);
-                    const rate = resolveVehicleWholesaleRate(v, pricingModels);
+                    const rate = resolveVehicleWholesaleRate(v);
                     return (
                       <tr
                         key={v.vehicleId}

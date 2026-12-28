@@ -2,7 +2,6 @@ import { Unsubscribe } from "firebase/firestore";
 import { COLLECTIONS } from "@/core/db/collections";
 import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { FirestoreHelper } from "@/core/db/firestore.helper";
-import { PricingModelRecord } from "@/features/pricing-models";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import { VehicleRecord } from "@/types/inventory";
 import {
@@ -66,12 +65,11 @@ export class AccountsRepo {
 
   public static async recordVehicleReturn(params: {
     input: RecordVehicleReturnInput;
-    pricingModels: PricingModelRecord[];
     existingReturns: VehicleReturnRecord[];
     existingLedgerEntries: YbcLedgerEntryRecord[];
     createdBy: string;
   }): Promise<AccountsOpResult<VehicleReturnRecord>> {
-    const { input, pricingModels, existingReturns, existingLedgerEntries, createdBy } = params;
+    const { input, existingReturns, existingLedgerEntries, createdBy } = params;
     if (input.vehicleIds.length === 0) {
       return {
         synced: false,
@@ -149,7 +147,6 @@ export class AccountsRepo {
       const { record, ops } = buildReturnRecordAndBatchOps({
         input,
         vehicles: freshVehicles,
-        pricingModels,
         subDealer: freshDealer,
         existingReturns,
         existingLedgerEntries,

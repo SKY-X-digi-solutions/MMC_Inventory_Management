@@ -9,7 +9,6 @@ import {
   ArrowRightLeft,
   RotateCcw,
   Landmark,
-  IndianRupee,
   Bike,
   BarChart3,
   History,
@@ -26,7 +25,6 @@ export type ActiveTab =
   | "transfers"
   | "vehicle-returns"
   | "ybc-ledger"
-  | "pricing-master"
   | "model-masters"
   | "reports"
   | "movement-audit";
@@ -185,13 +183,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: "YBC & Sub-Dealers",
       icon: Landmark,
       badge: "Ledger",
-      badgeTone: "emerald",
-    },
-    {
-      id: "pricing-master",
-      label: "Pricing & On-Road",
-      icon: IndianRupee,
-      badge: "GST 28%",
       badgeTone: "emerald",
     },
     {

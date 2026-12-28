@@ -12,8 +12,12 @@ export const YBC_COLORS = {
   link: "#0000FF", // dealer name hyperlinks (blue, underlined)
   border: "#000000", // thin black grid
   ledgerHeader: "#FBBC04", // dealer ledger header row (DATE | PARTICULAR | Chassis | ...)
-  textOwes: "#000000", // amount text is black in the client sheet
-  textAdvance: "#000000",
+  textOwes: "#DC2626", // negative balance text: - Red
+  textAdvance: "#15803D", // excess / positive balance text: + Green
+  amountOwesBg: "#FEF2F2", // soft red tint so - Red text stays crisp
+  amountAdvanceBg: "#ECFDF5", // soft green tint so + Green text stays crisp
+  debit: "#D97706", // orange-yellow debit entry color
+  credit: "#2563EB", // blue credit entry color
   text: "#000000",
 } as const;
 
@@ -70,10 +74,16 @@ export function ybcAmountColor(amount: number | null | undefined): YbcColorKey {
 }
 
 export function ybcFill(col: YbcReportColumn, amount?: number | null): string {
-  return YBC_COLORS[col === "amount" ? ybcAmountColor(amount) : YBC_COLUMN_FILL[col]];
+  if (col === "amount") {
+    const k = ybcAmountColor(amount);
+    if (k === "green") return YBC_COLORS.amountAdvanceBg;
+    if (k === "orange") return YBC_COLORS.amountOwesBg;
+    return YBC_COLORS.white;
+  }
+  return YBC_COLORS[YBC_COLUMN_FILL[col]];
 }
 
-/** AMOUNT text colour — black on the orange / green fill, like the client sheet. */
+/** AMOUNT text colour — `+ Green` for excess positive balance, `- Red` for negative balance. */
 export function ybcAmountText(amount: number | null | undefined): string {
   const k = ybcAmountColor(amount);
   return k === "orange" ? YBC_COLORS.textOwes : k === "green" ? YBC_COLORS.textAdvance : YBC_COLORS.text;

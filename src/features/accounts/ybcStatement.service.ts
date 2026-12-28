@@ -57,10 +57,15 @@ function expandEntry(
   const ref = e.referenceNo || e.voucherNo || "";
 
   if (e.chassisNumber) {
-    const isReturn = e.txType === "VEHICLE_RETURN";
+    const suffix =
+      e.txType === "VEHICLE_RETURN"
+        ? " - [RETURN]"
+        : e.txType === "VEHICLE_PURCHASE_FROM_DEALER"
+        ? " - [PURCHASED VEHICLE]"
+        : "";
     return [
       {
-        particular: vehicleParticular(e.modelName, e.chassisNumber, isReturn ? " - [RETURN]" : ""),
+        particular: vehicleParticular(e.modelName, e.chassisNumber, suffix),
         modelCode: e.modelCode || "",
         billNo: ref,
         debit: received,

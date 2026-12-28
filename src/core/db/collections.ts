@@ -8,6 +8,7 @@ export const COLLECTIONS = {
   TRANSFERS: "transfers",
   VEHICLE_RETURNS: "vehicleReturns",
   YBC_LEDGER: "ybcLedger",
+  SUPPLIER_LEDGER: "supplierLedger",
   STOCK_MOVEMENTS: "stockMovements",
   USERS: "users",
   AUDIT_LOGS: "auditLogs",

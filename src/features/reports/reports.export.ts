@@ -5,6 +5,8 @@ import {
   downloadReturnsRegisterPdf,
   downloadYbcAccountWorkbook,
   downloadYbcReportPdf,
+  exportSupplierLedgerExcel,
+  exportSupplierLedgerPdf,
   toExcelBalance,
 } from "@/features/accounts";
 import {
@@ -759,5 +761,7 @@ export {
   downloadReturnsRegisterPdf,
   downloadYbcAccountWorkbook,
   downloadYbcReportPdf,
+  exportSupplierLedgerExcel,
+  exportSupplierLedgerPdf,
 };
 

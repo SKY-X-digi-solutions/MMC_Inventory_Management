@@ -1,18 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { Modal } from "@/shared/ui/Modal";
-import { formatInr } from "@/shared/utils/currency";
 import {
   ModelCategory,
   PricingColorVariant,
   PricingModelInput,
   PricingModelRecord,
 } from "../pricingModels.schema";
-import { calculatePricingBreakdown } from "../pricingModels.service";
 
 interface PricingModelEditorModalProps {
   isOpen: boolean;
@@ -57,40 +55,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
   const [newColorName, setNewColorName] = useState("");
   const [newColorHex, setNewColorHex] = useState("#2563EB");
 
-  const [oemPurchaseCost, setOemPurchaseCost] = useState(initialModel?.oemPurchaseCost ?? 100000);
-  const [exShowroomBase, setExShowroomBase] = useState(initialModel?.exShowroomBase ?? 112000);
-  const [gstRate, setGstRate] = useState(initialModel?.gstRate ?? 18);
-  const [rtoRoadTax, setRtoRoadTax] = useState(initialModel?.rtoRoadTax ?? 15000);
-  const [insurance1Plus5, setInsurance1Plus5] = useState(initialModel?.insurance1Plus5 ?? 9000);
-  const [mandatoryAccessories, setMandatoryAccessories] = useState(
-    initialModel?.mandatoryAccessories ?? 4500
-  );
-  const [handlingAndMisc, setHandlingAndMisc] = useState(initialModel?.handlingAndMisc ?? 0);
-  const [subDealerWholesaleRate, setSubDealerWholesaleRate] = useState(
-    initialModel?.subDealerWholesaleRate ?? 128000
-  );
-
-  const calc = useMemo(
-    () =>
-      calculatePricingBreakdown({
-        exShowroomBase,
-        gstRate,
-        rtoRoadTax,
-        insurance1Plus5,
-        mandatoryAccessories,
-        handlingAndMisc,
-        subDealerWholesaleRate,
-      }),
-    [
-      exShowroomBase,
-      gstRate,
-      rtoRoadTax,
-      insurance1Plus5,
-      mandatoryAccessories,
-      handlingAndMisc,
-      subDealerWholesaleRate,
-    ]
-  );
+  const [oemPurchaseCost, setOemPurchaseCost] = useState(initialModel?.oemPurchaseCost ?? 0);
 
   const handleAddColor = () => {
     const code = newColorCode.trim().toUpperCase();
@@ -120,13 +85,13 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
         description,
         colors,
         oemPurchaseCost,
-        exShowroomBase,
-        gstRate,
-        rtoRoadTax,
-        insurance1Plus5,
-        mandatoryAccessories,
-        handlingAndMisc,
-        subDealerWholesaleRate,
+        exShowroomBase: initialModel?.exShowroomBase ?? 0,
+        gstRate: initialModel?.gstRate ?? 18,
+        rtoRoadTax: initialModel?.rtoRoadTax ?? 0,
+        insurance1Plus5: initialModel?.insurance1Plus5 ?? 0,
+        mandatoryAccessories: initialModel?.mandatoryAccessories ?? 0,
+        handlingAndMisc: initialModel?.handlingAndMisc ?? 0,
+        subDealerWholesaleRate: initialModel?.subDealerWholesaleRate ?? 0,
       },
       initialModel?.createdAt
     );
@@ -136,7 +101,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
   return (
     <Modal
       isOpen={isOpen}
-      title={initialModel ? `Edit ${initialModel.modelName}` : "Add Yamaha Model & On-Road Pricing"}
+      title={initialModel ? `Edit ${initialModel.modelName}` : "Add Yamaha Model"}
       maxWidthClass="max-w-4xl"
       onClose={onClose}
     >
@@ -259,59 +224,29 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
           </div>
         </div>
 
-        <div className="bg-blue-50/40 border border-blue-200/70 rounded-2xl p-4 space-y-3">
-          <div className="text-sm font-semibold text-blue-900">On-Road &amp; YBC Sub-Dealer Pricing (INR)</div>
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            {[
-              { label: "OEM Purchase Cost", val: oemPurchaseCost, set: setOemPurchaseCost },
-              { label: "Ex-Showroom Base", val: exShowroomBase, set: setExShowroomBase },
-              { label: "GST Rate (%)", val: gstRate, set: setGstRate },
-              { label: "TN RTO Road Tax", val: rtoRoadTax, set: setRtoRoadTax },
-              { label: "Insurance (1+5)", val: insurance1Plus5, set: setInsurance1Plus5 },
-              { label: "Mandatory Accessories", val: mandatoryAccessories, set: setMandatoryAccessories },
-              { label: "Handling / Misc", val: handlingAndMisc, set: setHandlingAndMisc },
-              { label: "YBC Wholesale Rate", val: subDealerWholesaleRate, set: setSubDealerWholesaleRate },
-            ].map((f) => (
-              <div key={f.label}>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">{f.label}</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={f.val}
-                  onChange={(e) => f.set(Number(e.target.value))}
-                  className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm tabular-nums font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                />
-              </div>
-            ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className="text-sm font-semibold text-slate-700 block mb-1">OEM Purchase Cost (INR)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={oemPurchaseCost}
+              onChange={(e) => setOemPurchaseCost(Number(e.target.value))}
+              className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-sm tabular-nums font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+            />
           </div>
-
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 pt-2 border-t border-blue-200/70 text-xs">
-            <div className="bg-white rounded-xl px-3 py-2 border border-blue-100">
-              <div className="text-xs font-semibold text-slate-500">GST ({gstRate}%)</div>
-              <div className="text-sm tabular-nums font-bold text-slate-900 mt-0.5">₹{formatInr(calc.gstAmount)}</div>
-            </div>
-            <div className="bg-white rounded-xl px-3 py-2 border border-blue-100">
-              <div className="text-xs font-semibold text-slate-500">Ex-Showroom</div>
-              <div className="text-sm tabular-nums font-bold text-blue-700 mt-0.5">₹{formatInr(calc.exShowroomPrice)}</div>
-            </div>
-            <div className="bg-white rounded-xl px-3 py-2 border border-emerald-200">
-              <div className="text-xs font-semibold text-emerald-700">Total On-Road</div>
-              <div className="text-sm tabular-nums font-bold text-emerald-700 mt-0.5">₹{formatInr(calc.totalOnRoadPrice)}</div>
-            </div>
-            <div className="bg-white rounded-xl px-3 py-2 border border-blue-100">
-              <div className="text-xs font-semibold text-slate-500">Sub-Dealer Margin</div>
-              <div className="text-sm tabular-nums font-bold text-slate-900 mt-0.5">₹{formatInr(calc.subDealerMargin)}</div>
-            </div>
+          <div>
+            <label className="text-sm font-semibold text-slate-700 block mb-1">Specification Notes</label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Optional specification notes..."
+              className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
           </div>
         </div>
-
-        <input
-          type="text"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional specification notes..."
-          className="app-form-control w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-        />
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <button
@@ -326,7 +261,7 @@ export const PricingModelEditorModal: React.FC<PricingModelEditorModalProps> = (
             disabled={isSaving}
             className={`px-5 py-2 text-sm font-medium rounded-xl ${BUTTON_VARIANTS.primary}`}
           >
-            {isSaving ? "Saving to Firestore..." : initialModel ? "Update Model & Pricing" : "Save Model & Pricing"}
+            {isSaving ? "Saving to Firestore..." : initialModel ? "Update Model" : "Save Model"}
           </button>
         </div>
       </form>

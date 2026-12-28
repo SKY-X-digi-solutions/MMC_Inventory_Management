@@ -34,7 +34,6 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
 }) => {
   const {
     subDealers,
-    pricingModels,
     returns,
     isLoading,
     isSubmitting,
@@ -378,7 +377,6 @@ export const ReturnsDashboardWorkspace: React.FC<ReturnsDashboardWorkspaceProps>
           isOpen={isModalOpen}
           dealers={subDealers}
           vehicles={vehicles}
-          pricingModels={pricingModels}
           isSubmitting={isSubmitting}
           onClose={() => setIsModalOpen(false)}
           onSubmit={recordReturn}

@@ -1,7 +1,6 @@
 import { getBranchById } from "@/core/config";
 import { COLLECTIONS } from "@/core/db/collections";
 import { BatchWriteOperation } from "@/core/db/firestore.helper";
-import { PricingModelRecord } from "@/features/pricing-models";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import { roundInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
@@ -41,79 +40,22 @@ export function buildSequentialChallanNumber(
 }
 
 /**
- * Builds uppercase lookup keys for models with both Retail On-Road Price and
- * Sub-Dealer Wholesale Rate configured (`> 0`). Only vehicles matching these keys
- * are eligible for dispatch in Bulk Transfer & `Ready for Dispatch` KPI counts.
- */
-export function buildTransferableModelKeys(
-  pricingModels: PricingModelRecord[]
-): Set<string> {
-  const keys = new Set<string>();
-  pricingModels.forEach((m) => {
-    if (m.totalOnRoadPrice > 0 && m.subDealerWholesaleRate > 0) {
-      keys.add(`${m.modelCode.toUpperCase().trim()}_${m.specCode.toUpperCase().trim()}`);
-      keys.add(m.modelCode.toUpperCase().trim());
-      keys.add(m.modelName.toUpperCase().trim());
-    }
-  });
-  return keys;
-}
-
-/**
- * Filters `AVAILABLE` vehicles at `fromBranchId` that also have pricing configured.
- */
-export function filterTransferReadyVehicles<T extends VehicleRecord>(
-  vehicles: T[],
-  fromBranchId: string,
-  pricingModels: PricingModelRecord[]
-): T[] {
-  const keys = buildTransferableModelKeys(pricingModels);
-  return vehicles.filter((v) => {
-    if (v.branchId !== fromBranchId || v.status !== "AVAILABLE") return false;
-    const code = (v.modelCode || "").toUpperCase().trim();
-    const spec = (v.specCode || "STD").toUpperCase().trim();
-    const name = (v.modelName || "").toUpperCase().trim();
-    return (
-      keys.has(`${code}_${spec}`) ||
-      keys.has(code) ||
-      keys.has(name)
-    );
-  });
-}
-
-/**
- * Resolves live `subDealerWholesaleRate` from Firestore `pricingModels`,
- * falling back cleanly to the vehicle's purchaseRate when uncataloged.
+ * Resolves the vehicle unit rate from its recorded purchaseRate.
  */
 export function resolveVehicleWholesaleRate(
-  vehicle: Pick<VehicleRecord, "modelId" | "modelCode" | "modelName" | "purchaseRate">,
-  pricingModels: PricingModelRecord[]
+  vehicle: Pick<VehicleRecord, "purchaseRate">
 ): number {
-  const vCode = (vehicle.modelCode || "").toUpperCase().trim();
-  const vId = (vehicle.modelId || "").toUpperCase().trim();
-  const matched =
-    pricingModels.find((m) => m.modelId.toUpperCase() === vId) ||
-    pricingModels.find((m) => vCode && m.modelCode.toUpperCase() === vCode) ||
-    pricingModels.find((m) =>
-      vehicle.modelName.toUpperCase().includes(m.modelName.toUpperCase())
-    );
-
-  if (matched && matched.subDealerWholesaleRate > 0) {
-    return roundInr(matched.subDealerWholesaleRate);
-  }
   return roundInr(vehicle.purchaseRate || 0);
 }
 
 export function buildTransferRecord(params: {
   input: DispatchBatchTransferInput;
   vehicles: VehicleRecord[];
-  pricingModels: PricingModelRecord[];
   subDealer?: SubDealerRecord | null;
   existingTransfers: SprintTransferRecord[];
   createdBy: string;
 }): SprintTransferRecord {
-  const { input, vehicles, pricingModels, subDealer, existingTransfers, createdBy } =
-    params;
+  const { input, vehicles, subDealer, existingTransfers, createdBy } = params;
 
   const fromBranch = getBranchById(input.fromBranchId);
   const isBranchMove =
@@ -150,7 +92,7 @@ export function buildTransferRecord(params: {
     modelName: v.modelName,
     colorName: v.colorName,
     purchaseRate: roundInr(v.purchaseRate || 0),
-    wholesaleRate: resolveVehicleWholesaleRate(v, pricingModels),
+    wholesaleRate: resolveVehicleWholesaleRate(v),
     itemStatus: isBranchMove ? "IN_TRANSIT" : "DELIVERED_TO_DEALER",
   }));
 

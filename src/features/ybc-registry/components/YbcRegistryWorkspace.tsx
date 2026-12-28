@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { PurchaseLedgerWorkspace } from "@/features/accounts";
 import { YbcTabLoader } from "./YbcTabLoader";
 import {
   BUTTON_VARIANTS,
@@ -383,6 +384,15 @@ export const YbcRegistryWorkspace: React.FC<YbcRegistryWorkspaceProps> = ({
           onSave={saveDealer}
         />
       )}
+
+      {/* OEM / India Yamaha Motors Purchase Ledger loaded directly inside YBC Master Registry */}
+      <div className="pt-2">
+        <PurchaseLedgerWorkspace
+          selectedBranch={selectedBranch}
+          isActive={isActive}
+          embedded
+        />
+      </div>
       </div>
 
       <YbcTabLoader

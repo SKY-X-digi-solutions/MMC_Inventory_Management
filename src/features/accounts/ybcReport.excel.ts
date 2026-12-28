@@ -4,7 +4,7 @@ import { YBC_COLORS, YbcReportColumn, ybcAmountText, ybcFill } from "./ybcReport
 import { YbcDealerStatement, YbcMasterReport, YbcReportRow } from "./ybcReport.schema";
 
 type Cell = XLSX.CellObject;
-const AMOUNT_FMT = "#,##0;-#,##0;0";
+const AMOUNT_FMT = "+#,##0;-#,##0;0";
 const DATE_FMT = "dd-mm-yyyy";
 
 function shortDate(iso: string): string {

@@ -3,7 +3,6 @@ import { getBranchById } from "@/core/config";
 const DEFAULT_BRANCH_ID = "BR001";
 import { COLLECTIONS } from "@/core/db/collections";
 import { BatchWriteOperation } from "@/core/db/firestore.helper";
-import { PricingModelRecord } from "@/features/pricing-models";
 import { resolveVehicleWholesaleRate } from "@/features/transfers/transfers.service";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import { roundInr } from "@/shared/utils/currency";
@@ -39,43 +38,49 @@ export const LEDGER_TX_META: Record<
   PAYMENT_RECEIVED: {
     label: "Payment Received (Debit)",
     defaultSide: "CR",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
     hint: "Cash / Bank / UPI / Finance amount received from YBC",
   },
   SPARES_BILLING: {
     label: "Spares Given (Credit)",
     defaultSide: "DR",
-    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
     hint: "Spares billed/supplied to YBC dealer",
   },
   COUPON: {
     label: "Coupon (Debit)",
     defaultSide: "CR",
-    badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
-    hint: "Coupon credit adjusted to YBC account",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    hint: "Coupon debit adjusted to YBC account",
   },
   OFFER_AMOUNT: {
     label: "Offer Amount (Debit)",
     defaultSide: "CR",
-    badgeClass: "bg-teal-50 text-teal-700 border-teal-200",
-    hint: "Scheme / offer credit given to YBC",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    hint: "Scheme / offer debit given to YBC",
   },
   SPECIAL_OFFER: {
     label: "Special Offer (Debit)",
     defaultSide: "CR",
-    badgeClass: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
-    hint: "Special seasonal/volume offer credit",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    hint: "Special seasonal/volume offer debit",
   },
   VEHICLE_RETURN: {
     label: "Vehicle Return (Debit)",
     defaultSide: "CR",
-    badgeClass: "bg-cyan-50 text-cyan-800 border-cyan-200",
-    hint: "Auto credit when vehicle returns to Inventory",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    hint: "Auto debit when vehicle returns to Inventory",
+  },
+  VEHICLE_PURCHASE_FROM_DEALER: {
+    label: "Purchased from YBC (Debit)",
+    defaultSide: "CR",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    hint: "Auto debit when vehicle is purchased back from YBC sub-dealer",
   },
   DEALER_PAYOUT: {
     label: "Payout to YBC (Credit)",
     defaultSide: "DR",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
     hint: "Refund / excess paid back from our end to YBC",
   },
   ADJUSTMENT: {
@@ -287,7 +292,6 @@ export function buildLedgerPostBatchOps(params: {
 export function buildReturnRecordAndBatchOps(params: {
   input: RecordVehicleReturnInput;
   vehicles: VehicleRecord[];
-  pricingModels: PricingModelRecord[];
   subDealer: SubDealerRecord | null;
   existingReturns: VehicleReturnRecord[];
   existingLedgerEntries: YbcLedgerEntryRecord[];
@@ -300,7 +304,6 @@ export function buildReturnRecordAndBatchOps(params: {
   const {
     input,
     vehicles,
-    pricingModels,
     subDealer,
     existingReturns,
     existingLedgerEntries,
@@ -321,7 +324,7 @@ export function buildReturnRecordAndBatchOps(params: {
     modelCode: v.modelCode || "",
     modelName: v.modelName,
     colorName: v.colorName,
-    creditRate: isDealerReturn ? resolveVehicleWholesaleRate(v, pricingModels) : 0,
+    creditRate: isDealerReturn ? resolveVehicleWholesaleRate(v) : 0,
   }));
 
   const totalCreditAmount = roundInr(items.reduce((s, it) => s + it.creditRate, 0));

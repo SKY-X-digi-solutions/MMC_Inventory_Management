@@ -304,33 +304,6 @@ export interface StockImportSession {
   uploadedAt: string;
 }
 
-export interface VehiclePricingMaster {
-  pricingId: string;
-  modelId: string;
-  modelName: string;
-  modelCode: string;
-  vehicleType: string;
-  // Commercial Cost & Base
-  oemPurchaseCost: number;        // Rate paid to Yamaha
-  exShowroomBase: number;         // Taxable Base (Ex-Showroom without GST)
-  gstRate: number;                // 0.28 (28% GST)
-  gstAmount: number;              // exShowroomBase * 0.28
-  exShowroomPrice: number;        // exShowroomBase + gstAmount
-  // Statutory & Pass-Through Charges
-  rtoRoadTax: number;             // Tamil Nadu Life Time Tax (LTT)
-  rtoSmartCardPlate: number;      // Smart Card RC + HSRP postal fee
-  insurance1Plus5: number;        // 1 Yr OD + 5 Yr Mandatory TP Comprehensive Package
-  // Dealership Mandatory & Value Added Packages
-  mandatoryAccessories: number;   // ISI Helmet, Crash Guard, Mirrors, Teflon
-  extendedWarranty5Yr: number;    // Yamaha Shield 5-Year Extended Warranty + RSA
-  // Totals & Allocation Margins
-  totalOnRoadPrice: number;       // Official Customer Sticker Price
-  dealerGrossMargin: number;      // (exShowroomBase - oemPurchaseCost)
-  subDealerWholesaleRate: number; // Wholesale rate for sub-dealer allocation
-  subDealerMargin: number;        // Margin allocated to sub-dealer (e.g. ₹2,500)
-  updatedAt: string;
-}
-
 export type LedgerTransactionType =
   | "OPENING_BALANCE"
   | "VEHICLE_DISPATCH"

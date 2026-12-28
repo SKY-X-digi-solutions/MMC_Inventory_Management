@@ -25,7 +25,7 @@ import { VehicleDetailDrawer } from "@/components/inventory/VehicleDetailDrawer"
 import { StockYardView } from "@/components/inventory/StockYardView";
 import { InwardWorkspace } from "@/features/inward";
 import { PurchaseVouchersWorkspace } from "@/features/purchase-vouchers";
-import { ModelMastersWorkspace, PricingOnRoadWorkspace } from "@/features/pricing-models";
+import { ModelMastersWorkspace } from "@/features/pricing-models";
 import { YbcRegistryWorkspace } from "@/features/ybc-registry";
 import { TransfersWorkspace } from "@/features/transfers";
 import { ReturnsDashboardWorkspace, YbcLedgerWorkspace } from "@/features/accounts";
@@ -283,8 +283,6 @@ export default function InventoryDashboardPage() {
               ? "Vehicle Returns"
               : activeTab === "ybc-ledger"
               ? "YBC & Sub-Dealers"
-              : activeTab === "pricing-master"
-              ? "Pricing & On-Road"
               : activeTab === "model-masters"
               ? "Model Masters"
               : activeTab === "reports"
@@ -458,8 +456,6 @@ export default function InventoryDashboardPage() {
                 </div>
               </div>
             )}
-
-            {activeTab === "pricing-master" && <PricingOnRoadWorkspace />}
 
             {activeTab === "model-masters" && (
               <ModelMastersWorkspace

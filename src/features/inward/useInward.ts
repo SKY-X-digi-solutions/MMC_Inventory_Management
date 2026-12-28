@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { DEALERSHIP_BRANCHES, getBranchById, getSupplierPlantById } from "@/core/config";
+import { COLLECTIONS } from "@/core/db/collections";
+import { FirestoreHelper } from "@/core/db/firestore.helper";
 import { roundInr } from "@/shared/utils/currency";
 import { AuthService } from "@/services/auth.service";
 import {
@@ -362,6 +364,38 @@ export function useInward(
 
       const currentUser = AuthService.getCurrentUser();
       const singleBranch = getBranchById(input.branchId);
+      const isBuyback = input.purchaseSource === "YBC_BUYBACK";
+      let buybackSubDealer: {
+        subDealerId: string;
+        dealerCode: string;
+        dealerName: string;
+        currentBalance: number;
+      } | null = null;
+
+      if (isBuyback) {
+        if (!input.sourceSubDealerId) {
+          toast.error("Select the YBC sub-dealer purchased from.");
+          return false;
+        }
+        const safeId = input.sourceSubDealerId.toUpperCase().trim().replace(/[^A-Z0-9_-]/g, "_");
+        const dealerDoc = await FirestoreHelper.getById<{
+          subDealerId: string;
+          dealerCode: string;
+          dealerName: string;
+          currentBalance?: number;
+        }>(COLLECTIONS.SUB_DEALERS, safeId);
+        if (!dealerDoc) {
+          toast.error("Selected YBC sub-dealer was not found in Firestore.");
+          return false;
+        }
+        buybackSubDealer = {
+          subDealerId: dealerDoc.subDealerId,
+          dealerCode: dealerDoc.dealerCode,
+          dealerName: dealerDoc.dealerName,
+          currentBalance: Number(dealerDoc.currentBalance) || 0,
+        };
+      }
+
       const autoSingleVoucherNo = buildSequentialVoucherNumber(
         singleBranch.branchCode,
         input.invoiceDate,
@@ -390,6 +424,8 @@ export function useInward(
         branchId: input.branchId,
         plantId: input.plantId,
         entryMode: "SINGLE_ENTRY",
+        purchaseSource: isBuyback ? "YBC_BUYBACK" : "OEM",
+        buybackSubDealer,
         voucherNumber: autoSingleVoucherNo,
         supplierInvoiceNo: input.supplierInvoiceNo,
         invoiceDate: input.invoiceDate,
@@ -409,7 +445,9 @@ export function useInward(
       await loadInwardRecords({ silent: true });
       onRefresh();
       toast.success(
-        `Posted ${ch} as AVAILABLE in ${res.branchName} & created voucher ${res.voucherNumber} (Firestore ${res.databaseId}).`
+        isBuyback && buybackSubDealer
+          ? `Posted ${ch} as AVAILABLE, created voucher ${res.voucherNumber} & credited ${buybackSubDealer.dealerCode} YBC ledger ([PURCHASED VEHICLE]).`
+          : `Posted ${ch} as AVAILABLE, created voucher ${res.voucherNumber} & auto-posted OEM Purchase Ledger entry.`
       );
       return true;
     } catch (err: unknown) {

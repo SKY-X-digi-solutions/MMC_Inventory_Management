@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRightLeft,
+  BookOpen,
   Building2,
   CalendarClock,
   CheckCircle2,
@@ -41,7 +42,7 @@ import { ScopedContentLoader } from "@/shared/ui/ScopedContentLoader";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
-import { formatInr } from "@/shared/utils/currency";
+import { formatInr, formatSignedInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
   downloadDealerLedgerExcel,
@@ -60,6 +61,8 @@ import {
   exportPurchaseGstPdf,
   exportStockAgingExcel,
   exportStockAgingPdf,
+  exportSupplierLedgerExcel,
+  exportSupplierLedgerPdf,
 } from "../reports.export";
 import { DailyEodMetricKey, ReportTabId } from "../reports.schema";
 import { useReports } from "../useReports";
@@ -75,6 +78,7 @@ interface ReportsWorkspaceProps {
 const REPORT_TABS: { id: ReportTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "stock-aging", label: "Stock & Aging", icon: Warehouse },
   { id: "purchase-gst", label: "Purchase & GST", icon: FileSpreadsheet },
+  { id: "purchase-ledger", label: "Purchase Ledger", icon: BookOpen },
   { id: "transfers", label: "Stock Transfers", icon: ArrowRightLeft },
   { id: "returns", label: "Vehicle Returns", icon: RotateCcw },
   { id: "ybc-accounts", label: "YBC Accounts", icon: Landmark },
@@ -100,6 +104,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     setSearchTerm,
     stockRows,
     purchaseReport,
+    supplierLedgerReport,
     transferReport,
     returnReport,
     ybcReport,
@@ -133,6 +138,8 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         return stockRows.length;
       case "purchase-gst":
         return purchaseReport.vouchers.length;
+      case "purchase-ledger":
+        return supplierLedgerReport.rows.length;
       case "transfers":
         return transferReport.transfers.length;
       case "returns":
@@ -146,6 +153,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     activeReport,
     stockRows.length,
     purchaseReport.vouchers.length,
+    supplierLedgerReport.rows.length,
     transferReport.transfers.length,
     returnReport.returns.length,
     ybcMaster.rows.length,
@@ -164,6 +172,10 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
   const pagedPurchaseReport = useMemo(
     () => ({ ...purchaseReport, vouchers: purchaseReport.vouchers.slice(pageStart, pageEnd) }),
     [purchaseReport, pageStart, pageEnd]
+  );
+  const pagedSupplierLedgerRows = useMemo(
+    () => supplierLedgerReport.rows.slice(pageStart, pageEnd),
+    [supplierLedgerReport.rows, pageStart, pageEnd]
   );
   const pagedTransferReport = useMemo(
     () => ({ ...transferReport, transfers: transferReport.transfers.slice(pageStart, pageEnd) }),
@@ -273,6 +285,9 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
       case "purchase-gst":
         exportPurchaseGstExcel(purchaseReport);
         break;
+      case "purchase-ledger":
+        exportSupplierLedgerExcel(supplierLedgerReport.rows, supplierLedgerReport.summary);
+        break;
       case "transfers":
         downloadTransfersRegisterExcel(transferReport.transfers);
         break;
@@ -300,6 +315,9 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         break;
       case "purchase-gst":
         await exportPurchaseGstPdf(purchaseReport);
+        break;
+      case "purchase-ledger":
+        await exportSupplierLedgerPdf(supplierLedgerReport.rows, supplierLedgerReport.summary);
         break;
       case "transfers":
         await downloadTransfersRegisterPdf(transferReport.transfers);
@@ -390,6 +408,15 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
           { label: "Total GST + CESS", value: `₹${formatInr(purchaseReport.totalGst + purchaseReport.totalCess)}`, tone: "amber", icon: FileSpreadsheet },
           { label: "Grand Net Spend", value: `₹${formatInr(purchaseReport.grandNetSpend)}`, tone: "emerald", icon: IndianRupee },
         ];
+      case "purchase-ledger": {
+        const s = supplierLedgerReport.summary;
+        return [
+          { label: "Total Purchased (Credit)", value: `₹${formatInr(s.totalPurchased)}`, tone: "blue", icon: TrendingDown },
+          { label: "Total Paid (Debit)", value: `₹${formatInr(s.totalPaid)}`, tone: "amber", icon: TrendingUp },
+          { label: "Net Payable Balance", value: formatSignedInr(s.netBalance), tone: s.netBalance < 0 ? "rose" : "emerald", icon: IndianRupee },
+          { label: "Vehicles / Vouchers", value: `${s.vehicleCount} / ${s.voucherCount}`, tone: "slate", icon: Layers3 },
+        ];
+      }
       case "transfers":
         return [
           { label: "Total Challans", value: `${transferReport.totalChallans}`, tone: "slate", icon: Layers3 },
@@ -409,18 +436,18 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
           const opening = activeDealerStatement.rows[0]?.balance ?? 0;
           const closing = activeDealerStatement.closingBalance;
           return [
-            { label: "Opening Balance", value: `₹${formatInr(opening)}`, tone: opening < 0 ? "rose" : opening > 0 ? "emerald" : "slate", icon: IndianRupee },
-            { label: "Total Debit (Received)", value: `₹${formatInr(activeDealerStatement.totalDebit)}`, tone: "emerald", icon: TrendingUp },
+            { label: "Opening Balance", value: formatSignedInr(opening), tone: opening < 0 ? "rose" : opening > 0 ? "emerald" : "slate", icon: IndianRupee },
+            { label: "Total Debit (Received)", value: `₹${formatInr(activeDealerStatement.totalDebit)}`, tone: "amber", icon: TrendingUp },
             { label: "Total Credit (Billed)", value: `₹${formatInr(activeDealerStatement.totalCredit)}`, tone: "blue", icon: TrendingDown },
-            { label: "Closing Balance", value: `₹${formatInr(closing)}`, tone: closing < 0 ? "rose" : closing > 0 ? "emerald" : "slate", icon: CheckCircle2 },
+            { label: "Closing Balance", value: formatSignedInr(closing), tone: closing < 0 ? "rose" : closing > 0 ? "emerald" : "slate", icon: CheckCircle2 },
           ];
         }
         const owes = ybcMaster.rows.reduce((s, r) => s + Math.min(0, r.amount || 0), 0);
         const adv = ybcMaster.rows.reduce((s, r) => s + Math.max(0, r.amount || 0), 0);
         return [
-          { label: "Net Balance (TOTAL)", value: `₹${formatInr(ybcMaster.totals.amount)}`, tone: ybcMaster.totals.amount < 0 ? "rose" : "emerald", icon: IndianRupee },
-          { label: "Dealers Owe Us (−)", value: `₹${formatInr(owes)}`, tone: "rose", icon: TrendingDown },
-          { label: "Dealer Advances (+)", value: `₹${formatInr(adv)}`, tone: "emerald", icon: TrendingUp },
+          { label: "Net Balance (TOTAL)", value: formatSignedInr(ybcMaster.totals.amount), tone: ybcMaster.totals.amount < 0 ? "rose" : "emerald", icon: IndianRupee },
+          { label: "Dealers Owe Us (−)", value: formatSignedInr(owes), tone: "rose", icon: TrendingDown },
+          { label: "Dealer Advances (+)", value: formatSignedInr(adv), tone: "emerald", icon: TrendingUp },
           { label: "Closing Stock / Reg. Pending", value: `${ybcMaster.totals.stock.stock} / ${ybcMaster.totals.registration.closing}`, tone: "slate", icon: CheckCircle2 },
         ];
       }
@@ -665,6 +692,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
             activeReport={activeReport}
             stockRows={pagedStockRows}
             purchaseReport={pagedPurchaseReport}
+            supplierLedgerRows={pagedSupplierLedgerRows}
             transferReport={pagedTransferReport}
             returnReport={pagedReturnReport}
             ybcReport={ybcReport}

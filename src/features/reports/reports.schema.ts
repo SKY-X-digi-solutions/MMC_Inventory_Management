@@ -9,6 +9,7 @@ import { SprintTransferRecord } from "@/features/transfers";
 export type ReportTabId =
   | "stock-aging"
   | "purchase-gst"
+  | "purchase-ledger"
   | "transfers"
   | "returns"
   | "ybc-accounts"

@@ -103,6 +103,8 @@ export interface InwardStagingSession {
 export interface SingleInwardInput {
   branchId: string;
   plantId: string;
+  purchaseSource?: "OEM" | "YBC_BUYBACK";
+  sourceSubDealerId?: string;
   supplierInvoiceNo: string;
   invoiceDate: string;
   invoiceDocumentUrl?: string;

@@ -8,6 +8,9 @@ interface ModalProps {
   title: string;
   subtitle?: string;
   maxWidthClass?: string;
+  panelClassName?: string;
+  headerClassName?: string;
+  bodyClassName?: string;
   onClose: () => void;
   children: React.ReactNode;
 }
@@ -17,6 +20,9 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   subtitle,
   maxWidthClass = "max-w-3xl",
+  panelClassName = "bg-white border-slate-200",
+  headerClassName = "border-slate-100 bg-slate-50/70",
+  bodyClassName = "",
   onClose,
   children,
 }) => {
@@ -39,9 +45,11 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`w-full ${maxWidthClass} max-h-[90vh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden`}
+        className={`w-full ${maxWidthClass} max-h-[90vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden transition-colors duration-200 ${panelClassName}`}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+        <div
+          className={`flex items-start justify-between gap-4 px-5 py-4 border-b transition-colors duration-200 ${headerClassName}`}
+        >
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">{title}</h2>
             {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
@@ -50,12 +58,14 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/70 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
+        <div className={`p-5 overflow-y-auto transition-colors duration-200 ${bodyClassName}`}>
+          {children}
+        </div>
       </div>
     </div>
   );

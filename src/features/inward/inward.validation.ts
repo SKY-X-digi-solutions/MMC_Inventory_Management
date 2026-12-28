@@ -4,6 +4,7 @@ import { CustomModelDraft, OTHER_MODEL_OPTION } from "./useVehicleModelSelection
 export type SingleInwardFieldKey =
   | "branchId"
   | "plantId"
+  | "sourceSubDealerId"
   | "supplierInvoiceNo"
   | "invoiceDate"
   | "selectedModelId"
@@ -26,6 +27,8 @@ export type SingleInwardFieldErrors = Partial<Record<SingleInwardFieldKey, strin
 export interface SingleInwardValidationValues {
   branchId: string;
   plantId: string;
+  purchaseSource?: "OEM" | "YBC_BUYBACK";
+  sourceSubDealerId?: string;
   supplierInvoiceNo: string;
   invoiceDate: string;
   selectedModelId: string;
@@ -56,13 +59,20 @@ export function validateSingleInwardFields(
     errors.branchId = "Select a destination branch.";
   }
 
-  if (APP_CONFIG.features.enableSupplierPlantSelector && !values.plantId.trim()) {
+  const isBuyback = values.purchaseSource === "YBC_BUYBACK";
+  if (isBuyback) {
+    if (!values.sourceSubDealerId?.trim()) {
+      errors.sourceSubDealerId = "Select the YBC sub-dealer purchased from.";
+    }
+  } else if (APP_CONFIG.features.enableSupplierPlantSelector && !values.plantId.trim()) {
     errors.plantId = "Select dispatch plant (Surajpur, Chennai, or Tiruvannamalai).";
   }
 
   const inv = values.supplierInvoiceNo.trim();
   if (!inv) {
-    errors.supplierInvoiceNo = "Yamaha Invoice No is required.";
+    errors.supplierInvoiceNo = isBuyback
+      ? "Bill / Reference No is required."
+      : "Yamaha Invoice No is required.";
   } else if (inv.length < 3) {
     errors.supplierInvoiceNo = "Invoice No must be at least 3 characters.";
   }

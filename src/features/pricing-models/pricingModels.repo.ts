@@ -19,6 +19,8 @@ function normalizeRemoteModel(raw: Record<string, unknown>): PricingModelRecord 
   const ins = Number(raw.insurance1Plus5 ?? 0) || 0;
   const acc = Number(raw.mandatoryAccessories ?? 0) || 0;
   const misc = Number(raw.handlingAndMisc ?? 0) || 0;
+  const optFit = Number(raw.optionalExtraFitting ?? 0) || 0;
+  const optRsa = Number(raw.optionalRsaAndPp ?? 0) || 0;
   const wholesale = Number(raw.subDealerWholesaleRate ?? 0) || 0;
   const calc = calculatePricingBreakdown({
     exShowroomBase: exBase,
@@ -27,6 +29,8 @@ function normalizeRemoteModel(raw: Record<string, unknown>): PricingModelRecord 
     insurance1Plus5: ins,
     mandatoryAccessories: acc,
     handlingAndMisc: misc,
+    optionalExtraFitting: optFit,
+    optionalRsaAndPp: optRsa,
     subDealerWholesaleRate: wholesale,
   });
 
@@ -45,14 +49,31 @@ function normalizeRemoteModel(raw: Record<string, unknown>): PricingModelRecord 
       }))
     : [{ colorId: "STD", colorCode: "STD", colorName: "Standard", hexCode: "#2563EB" }];
 
-  const rawCat = String(raw.category || raw.vehicleType || "SPORTS").toUpperCase();
-  const category: ModelCategory = rawCat.includes("SCOOTER")
-    ? "SCOOTER"
-    : rawCat.includes("FZ")
-    ? "FZ SERIES"
-    : rawCat.includes("RACING")
-    ? "RACING"
-    : "SPORTS";
+  const rawCat = String(raw.category || raw.vehicleType || "SPORTS").toUpperCase().replace(/\s+/g, " ").trim();
+  const category: ModelCategory =
+    rawCat === "SCOOTER"
+      ? "SCOOTER"
+      : rawCat === "FZ SERIES"
+      ? "FZ SERIES"
+      : rawCat.startsWith("RETRO")
+      ? "RETRO -155"
+      : rawCat.includes("SPORTS") && rawCat.includes("155")
+      ? "SPORTS - 155 CC"
+      : rawCat.includes("RACING") && rawCat.includes("150")
+      ? "RACING - 150CC"
+      : rawCat.includes("SPORTS") && rawCat.includes("SCOOTER")
+      ? "SPORTS - SCOOTER"
+      : rawCat.includes("ELECTRIC")
+      ? "ELECTRIC SCOOTER"
+      : rawCat.includes("RACING") && rawCat.includes("200")
+      ? "RACING - 200 CC"
+      : rawCat.includes("SCOOTER")
+      ? "SCOOTER"
+      : rawCat.includes("FZ")
+      ? "FZ SERIES"
+      : rawCat.includes("RACING")
+      ? "RACING"
+      : "SPORTS";
 
   const modelId = String(raw.modelId || raw.id || "MOD");
   return {
@@ -71,6 +92,7 @@ function normalizeRemoteModel(raw: Record<string, unknown>): PricingModelRecord 
     hsnCode: String(raw.hsnCode || "8711"),
     description: String(raw.description || ""),
     colors,
+    cc: typeof raw.cc === "string" && raw.cc.trim() ? raw.cc.trim() : undefined,
     oemPurchaseCost: oem,
     exShowroomBase: exBase,
     gstRate,
@@ -81,6 +103,16 @@ function normalizeRemoteModel(raw: Record<string, unknown>): PricingModelRecord 
     mandatoryAccessories: acc,
     handlingAndMisc: misc,
     totalOnRoadPrice: Number(raw.totalOnRoadPrice ?? calc.totalOnRoadPrice) || calc.totalOnRoadPrice,
+    optionalExtraFitting: optFit,
+    optionalRsaAndPp: optRsa,
+    grandTotalWithOptionals:
+      Number(raw.grandTotalWithOptionals ?? calc.grandTotalWithOptionals) ||
+      calc.grandTotalWithOptionals,
+    effectiveFrom:
+      typeof raw.effectiveFrom === "string" && raw.effectiveFrom.trim()
+        ? raw.effectiveFrom.trim()
+        : undefined,
+    ybcLtrt: raw.ybcLtrt !== undefined ? Number(raw.ybcLtrt) || 0 : undefined,
     subDealerWholesaleRate: wholesale,
     subDealerMargin: Number(raw.subDealerMargin ?? calc.subDealerMargin) || calc.subDealerMargin,
   };

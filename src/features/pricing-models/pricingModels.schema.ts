@@ -38,7 +38,7 @@ export interface PricingModelRecord extends CanonicalRecord {
   cc?: string;
   oemPurchaseCost: number;
   exShowroomBase: number;
-  gstRate: number; // Percentage, e.g., 18 or 28
+  gstRate: number; // Percentage, e.g., 18
   gstAmount: number;
   exShowroomPrice: number;
   rtoRoadTax: number;

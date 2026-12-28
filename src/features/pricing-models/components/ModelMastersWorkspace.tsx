@@ -318,27 +318,12 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
     }
   };
 
-  const renderPriceBadgeOrValue = (m: PricingModelRecord) => {
-    if (m.totalOnRoadPrice > 0) {
-      return (
-        <div>
-          <div className="h-5 flex items-center text-xs font-medium text-slate-500">
-            On-Road Price
-          </div>
-          <div className="text-lg font-bold text-slate-900 mt-0.5 tabular-nums leading-tight">
-            ₹{formatInr(m.totalOnRoadPrice)}
-          </div>
-        </div>
-      );
-    }
+  const renderCostOrFallback = (m: PricingModelRecord) => {
     if (m.oemPurchaseCost > 0) {
       return (
         <div>
-          <div className="h-5 flex items-center gap-1.5 text-xs font-medium text-amber-700 whitespace-nowrap">
-            <span>Purchase Cost</span>
-            <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-semibold leading-none">
-              Price Pending
-            </span>
+          <div className="h-5 flex items-center text-xs font-medium text-slate-500">
+            Purchase Cost
           </div>
           <div className="text-lg font-bold text-slate-900 mt-0.5 tabular-nums leading-tight">
             ₹{formatInr(m.oemPurchaseCost)}
@@ -349,11 +334,11 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
     return (
       <div>
         <div className="h-5 flex items-center text-xs font-medium text-slate-500">
-          On-Road Price
+          Purchase Cost
         </div>
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold mt-0.5">
-          Price Pending
-        </span>
+        <div className="text-sm font-semibold text-slate-400 mt-0.5 leading-tight">
+          Not Set
+        </div>
       </div>
     );
   };
@@ -729,7 +714,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                               type="button"
                               onClick={(e) => handleOpenEdit(e, m)}
                               className="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-200 text-slate-500 hover:text-blue-700 cursor-pointer transition-colors flex items-center justify-center"
-                              title="Edit Model & Pricing"
+                              title="Edit Model"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -767,7 +752,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                       </div>
 
                       <div className="pt-3.5 mt-4 border-t border-slate-100 flex items-end justify-between gap-2">
-                        {renderPriceBadgeOrValue(m)}
+                        {renderCostOrFallback(m)}
                         <span
                           className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
                             available > 0
@@ -793,7 +778,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                         <th className="py-3 px-4 whitespace-nowrap">Code / Spec</th>
                         <th className="py-3 px-4 whitespace-nowrap">Category</th>
                         <th className="py-3 px-4 whitespace-nowrap">Colors</th>
-                        <th className="py-3 px-4 text-right whitespace-nowrap">On-Road / Cost</th>
+                        <th className="py-3 px-4 text-right whitespace-nowrap">Purchase Cost</th>
                         <th className="py-3 px-4 text-center whitespace-nowrap">Available</th>
                         <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                       </tr>
@@ -841,22 +826,13 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                               <ModelColorsDropdown colors={m.colors} compact />
                             </td>
                             <td className="py-3 px-4 align-middle text-right tabular-nums whitespace-nowrap">
-                              {m.totalOnRoadPrice > 0 ? (
+                              {m.oemPurchaseCost > 0 ? (
                                 <span className="font-bold text-slate-900">
-                                  ₹{formatInr(m.totalOnRoadPrice)}
+                                  ₹{formatInr(m.oemPurchaseCost)}
                                 </span>
-                              ) : m.oemPurchaseCost > 0 ? (
-                                <div>
-                                  <div className="font-semibold text-slate-800">
-                                    ₹{formatInr(m.oemPurchaseCost)}
-                                  </div>
-                                  <div className="text-[10px] font-medium text-amber-600">
-                                    Purchase Cost • Price Pending
-                                  </div>
-                                </div>
                               ) : (
-                                <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">
-                                  Price Pending
+                                <span className="text-xs font-medium text-slate-400">
+                                  —
                                 </span>
                               )}
                             </td>
@@ -877,7 +853,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
                                   type="button"
                                   onClick={(e) => handleOpenEdit(e, m)}
                                   className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-200 text-slate-500 hover:text-blue-700 cursor-pointer transition-colors"
-                                  title="Edit Model & Pricing"
+                                  title="Edit Model"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>

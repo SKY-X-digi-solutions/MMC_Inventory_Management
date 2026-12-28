@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
-import { usePricingModels } from "@/features/pricing-models";
 import { TransfersRepo } from "@/features/transfers/transfers.repo";
 import type { SprintTransferRecord } from "@/features/transfers/transfers.schema";
 import { useYbcRegistry } from "@/features/ybc-registry";
@@ -20,7 +19,6 @@ import { buildDealerSummaries } from "./accounts.service";
 
 export function useAccounts(vehicles: VehicleRecord[], onRefresh?: () => void) {
   const { dealers: subDealers, isLoading: dealersLoading } = useYbcRegistry("ALL", true);
-  const { models: pricingModels } = usePricingModels(true);
 
   const [returns, setReturns] = useState<VehicleReturnRecord[]>([]);
   const [ledgerEntries, setLedgerEntries] = useState<YbcLedgerEntryRecord[]>([]);
@@ -84,7 +82,6 @@ export function useAccounts(vehicles: VehicleRecord[], onRefresh?: () => void) {
         const user = AuthService.getCurrentUser();
         const res = await AccountsRepo.recordVehicleReturn({
           input,
-          pricingModels,
           existingReturns: returns,
           existingLedgerEntries: ledgerEntries,
           createdBy: user?.name || user?.email || "Admin",
@@ -106,7 +103,7 @@ export function useAccounts(vehicles: VehicleRecord[], onRefresh?: () => void) {
         setIsSubmitting(false);
       }
     },
-    [pricingModels, returns, ledgerEntries, onRefresh]
+    [returns, ledgerEntries, onRefresh]
   );
 
   const postLedgerEntry = useCallback(
@@ -197,7 +194,6 @@ export function useAccounts(vehicles: VehicleRecord[], onRefresh?: () => void) {
 
   return {
     subDealers,
-    pricingModels,
     returns,
     ledgerEntries,
     transfers,

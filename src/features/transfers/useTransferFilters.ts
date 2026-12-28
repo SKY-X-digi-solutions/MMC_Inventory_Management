@@ -5,7 +5,6 @@ import { formatDisplayDate } from "@/components/ui/CustomDatePicker";
 import { formatInr } from "@/shared/utils/currency";
 import { normalizeToIsoDate } from "@/shared/utils/date";
 import { matchesFlexibleQuery } from "@/shared/utils/search";
-import { PricingModelRecord } from "@/features/pricing-models";
 import { SprintTransferRecord } from "./transfers.schema";
 
 export type TransferSearchField = "DATE" | "ENGINE_NO" | "CHASSIS_NO" | "MODEL_CODE";
@@ -59,10 +58,7 @@ export function getTransferTypeLabel(t: SprintTransferRecord): string {
   return "YBC Sub-Dealer";
 }
 
-export function useTransferFilters(
-  records: SprintTransferRecord[],
-  pricingModels: PricingModelRecord[]
-) {
+export function useTransferFilters(records: SprintTransferRecord[]) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFields, setSearchFields] = useState<TransferSearchField[]>([]);
   const [selectedModels, setSelectedModels] = useState<string[]>([]);
@@ -99,16 +95,7 @@ export function useTransferFilters(
     );
   }, [records]);
 
-  const seriesByModel = useMemo(() => {
-    const series = new Map<string, string>();
-    pricingModels.forEach((model) => {
-      series.set(model.modelId.toLowerCase().trim(), model.category);
-      series.set(model.modelCode.toLowerCase().trim(), model.category);
-      series.set(model.modelName.toLowerCase().trim(), model.category);
-      series.set(stripYamahaPrefix(model.modelName).toLowerCase(), model.category);
-    });
-    return series;
-  }, [pricingModels]);
+  const seriesByModel = useMemo(() => new Map<string, string>(), []);
 
   const seriesOptions = useMemo(() => {
     const series = new Set<string>();
@@ -118,15 +105,10 @@ export function useTransferFilters(
         if (category) series.add(category);
       });
     });
-    if (series.size === 0) {
-      pricingModels.forEach((m) => {
-        if (m.category) series.add(m.category);
-      });
-    }
     return Array.from(series)
       .sort((a, b) => a.localeCompare(b))
       .map((value) => ({ value, label: value }));
-  }, [records, pricingModels, seriesByModel]);
+  }, [records, seriesByModel]);
 
   const counts = useMemo(
     () => ({

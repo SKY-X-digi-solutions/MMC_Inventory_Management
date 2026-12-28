@@ -211,7 +211,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
         ];
 
   const subtotal = voucher.subtotal || 327950;
-  const taxAmount = voucher.taxAmount || Math.round(subtotal * 0.28);
+  const taxAmount = voucher.taxAmount || Math.round(subtotal * 0.18);
   const grandTotal = voucher.grandTotal || (subtotal + taxAmount);
 
   // Portal directly to document.body to ensure complete viewport coverage above Header and Sidebar
@@ -481,7 +481,7 @@ export const OfficialPurchaseVoucherModal: React.FC<OfficialPurchaseVoucherModal
                   </tr>
                   <tr>
                     <td colSpan={6} className="py-1.5 px-3 text-right font-sans text-[11px] text-slate-500">
-                      Applicable GST (CGST 14% + SGST 14% or IGST 28%):
+                      Applicable GST (CGST 9% + SGST 9% or IGST 18%):
                     </td>
                     <td className="py-1.5 px-3 text-right text-slate-700">
                       ₹{taxAmount.toLocaleString("en-IN")}

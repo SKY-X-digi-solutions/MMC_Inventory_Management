@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { SupplierLedgerRow, formatLedgerDate } from "@/features/accounts";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
-import { formatInr } from "@/shared/utils/currency";
+import { formatInr, formatSignedInr } from "@/shared/utils/currency";
 import {
   DailyEodMetricKey,
   DailyEodSummary,
@@ -18,6 +20,7 @@ interface ReportPreviewTablesProps {
   activeReport: ReportTabId;
   stockRows: StockAgingModelRow[];
   purchaseReport: PurchaseGstSummary;
+  supplierLedgerRows?: SupplierLedgerRow[];
   transferReport: TransferReportSummary;
   returnReport: ReturnReportSummary;
   ybcReport: YbcAccountsReportSummary;
@@ -31,6 +34,7 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
   activeReport,
   stockRows,
   purchaseReport,
+  supplierLedgerRows = [],
   transferReport,
   returnReport,
   ybcReport,
@@ -39,6 +43,8 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
   onDownloadEodPdf,
   pageOffset = 0,
 }) => {
+  const [expandedPurchaseLedgerId, setExpandedPurchaseLedgerId] = useState<string | null>(null);
+
   if (activeReport === "stock-aging") {
     return (
       <div className="reports-table-scroll overflow-x-auto">
@@ -152,6 +158,206 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
                   </td>
                 </tr>
               ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  if (activeReport === "purchase-ledger") {
+    return (
+      <div className="reports-table-scroll overflow-x-auto">
+        <table className="w-full text-left text-[13px] leading-snug min-w-[940px]">
+          <thead className="bg-[#F8FAFC] text-[13px] font-semibold text-[#64748B] border-b border-[#E2E8F0]">
+            <tr>
+              <th className="py-3 px-2 w-9" />
+              <th className="py-3 px-3 w-12 text-center whitespace-nowrap">S.No</th>
+              <th className="py-3 px-3 whitespace-nowrap">Date</th>
+              <th className="py-3 px-4">Particular</th>
+              <th className="py-3 px-3 text-center whitespace-nowrap">Units</th>
+              <th className="py-3 px-3 whitespace-nowrap">Voucher / Invoice</th>
+              <th className="py-3 px-3 whitespace-nowrap">Plant</th>
+              <th className="py-3 px-3 text-right reports-num-cell bg-amber-50 text-amber-800">Debit (Paid)</th>
+              <th className="py-3 px-3 text-right reports-num-cell bg-blue-50 text-blue-800">Credit (Billed)</th>
+              <th className="py-3 px-4 text-right reports-num-cell">Balance</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {supplierLedgerRows.length === 0 ? (
+              <tr>
+                <td colSpan={10} className="py-10 text-center text-slate-500">
+                  No OEM purchase ledger entries found for the selected filter.
+                </td>
+              </tr>
+            ) : (
+              supplierLedgerRows.map((r, idx) => {
+                const unitCount = r.chassisItems?.length || r.quantity || 0;
+                const expandable = Boolean(
+                  (r.chassisItems && r.chassisItems.length > 0) ||
+                    (r.txType === "VEHICLE_PURCHASE" && r.chassisNumber)
+                );
+                const isExpanded = expandedPurchaseLedgerId === r.entryId;
+                return (
+                  <React.Fragment key={r.entryId}>
+                    <tr
+                      onClick={
+                        expandable
+                          ? () =>
+                              setExpandedPurchaseLedgerId((prev) =>
+                                prev === r.entryId ? null : r.entryId
+                              )
+                          : undefined
+                      }
+                      className={`transition-colors duration-150 ${
+                        expandable ? "cursor-pointer hover:bg-blue-50/50" : "hover:bg-blue-50/40"
+                      } ${isExpanded ? "bg-blue-50/60" : ""}`}
+                    >
+                      <td className="py-3 px-2 text-center text-slate-500">
+                        {expandable ? (
+                          isExpanded ? (
+                            <ChevronDown className="w-4 h-4 text-blue-600 inline-block" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 text-slate-400 inline-block" />
+                          )
+                        ) : null}
+                      </td>
+                      <td className="py-3 px-3 w-12 text-center tabular-nums font-medium text-slate-500 whitespace-nowrap">
+                        {pageOffset + idx + 1}
+                      </td>
+                      <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
+                        {formatLedgerDate(r.entryDate)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-slate-900 flex flex-wrap items-center gap-2">
+                          <span
+                            className={
+                              expandable
+                                ? "text-blue-900 underline decoration-blue-300 underline-offset-2"
+                                : ""
+                            }
+                          >
+                            {r.description}
+                          </span>
+                          {expandable && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">
+                              {isExpanded ? "Hide chassis" : "View chassis"}
+                            </span>
+                          )}
+                        </div>
+                        {r.gstAmount ? (
+                          <div className="text-[11px] text-slate-500">
+                            Gross ₹{formatInr(r.grossAmount || 0)} + GST ₹{formatInr(r.gstAmount)}
+                            {r.cessAmount ? ` + CESS ₹${formatInr(r.cessAmount)}` : ""}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-3 px-3 text-center font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                        {unitCount > 0 ? unitCount : "—"}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="font-mono font-bold text-blue-700 text-xs">{r.voucherNo}</div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {r.referenceNo || r.supplierInvoiceNo || "—"}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                          {r.plantLocation}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right reports-num-cell tabular-nums font-semibold text-amber-600 bg-amber-50/30">
+                        {r.debit ? `₹${formatInr(r.debit)}` : ""}
+                      </td>
+                      <td className="py-3 px-3 text-right reports-num-cell tabular-nums font-semibold text-blue-700 bg-blue-50/30">
+                        {r.credit ? `₹${formatInr(r.credit)}` : ""}
+                      </td>
+                      <td
+                        className={`py-3 px-4 text-right reports-num-cell tabular-nums font-bold ${
+                          r.balance < 0
+                            ? "text-red-600"
+                            : r.balance > 0
+                            ? "text-emerald-700"
+                            : "text-slate-700"
+                        }`}
+                      >
+                        {formatSignedInr(r.balance)}
+                      </td>
+                    </tr>
+                    {isExpanded && expandable && (
+                      <tr className="bg-slate-50/90">
+                        <td colSpan={10} className="p-3 sm:p-4 border-b border-blue-200/70">
+                          <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+                            <table className="w-full text-left text-[11.5px] min-w-[740px]">
+                              <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                <tr>
+                                  <th className="py-2 px-2.5 w-10 text-center">#</th>
+                                  <th className="py-2 px-2.5">Model</th>
+                                  <th className="py-2 px-2.5">Code</th>
+                                  <th className="py-2 px-2.5">Color</th>
+                                  <th className="py-2 px-2.5">Chassis No.</th>
+                                  <th className="py-2 px-2.5">Engine No.</th>
+                                  <th className="py-2 px-2.5 text-right">Gross</th>
+                                  <th className="py-2 px-2.5 text-right">GST (18%)</th>
+                                  <th className="py-2 px-2.5 text-right">Net</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {(r.chassisItems && r.chassisItems.length > 0
+                                  ? r.chassisItems
+                                  : [
+                                      {
+                                        chassisNumber: r.chassisNumber || "—",
+                                        engineNumber: r.engineNumber || "—",
+                                        modelCode: r.modelCode || "—",
+                                        modelName: r.modelName || "—",
+                                        colorName: "—",
+                                        grossAmount: r.grossAmount || 0,
+                                        gstAmount: r.gstAmount || 0,
+                                        cessAmount: r.cessAmount || 0,
+                                        netAmount: r.netAmount || r.credit,
+                                      },
+                                    ]
+                                ).map((c, cIdx) => (
+                                  <tr key={`${c.chassisNumber}-${cIdx}`}>
+                                    <td className="py-1.5 px-2.5 text-center text-slate-400 tabular-nums">
+                                      {cIdx + 1}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 font-semibold text-slate-900">
+                                      {c.modelName}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 font-mono text-blue-700 font-semibold">
+                                      {c.modelCode}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 text-slate-600">
+                                      {c.colorName || "—"}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 font-mono font-bold text-slate-900">
+                                      {c.chassisNumber}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 font-mono text-slate-600">
+                                      {c.engineNumber || "—"}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 text-right tabular-nums">
+                                      ₹{formatInr(c.grossAmount)}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 text-right tabular-nums text-amber-700">
+                                      ₹{formatInr(c.gstAmount)}
+                                    </td>
+                                    <td className="py-1.5 px-2.5 text-right tabular-nums font-bold text-emerald-700">
+                                      ₹{formatInr(c.netAmount)}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })
             )}
           </tbody>
         </table>

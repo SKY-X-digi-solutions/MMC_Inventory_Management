@@ -60,6 +60,7 @@ export type YbcLedgerTxType =
   | "OFFER_AMOUNT"
   | "SPECIAL_OFFER"
   | "VEHICLE_RETURN"
+  | "VEHICLE_PURCHASE_FROM_DEALER"
   | "DEALER_PAYOUT"
   | "ADJUSTMENT";
 

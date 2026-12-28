@@ -26,7 +26,10 @@ function shortDate(iso: string): string {
 }
 
 function amountText(v: number | null): string {
-  return v === null ? "" : String(Math.round(v)); // plain number, like the client sheet (-377883)
+  if (v === null) return "";
+  const n = Math.round(v);
+  if (n > 0) return `+${n}`;
+  return String(n);
 }
 
 const bg = (col: YbcReportColumn, amount?: number | null): React.CSSProperties => ({
@@ -57,7 +60,7 @@ function cellValues(r: YbcReportRow): Record<string, string> {
 /**
  * Dashboard version of the client "MARUTHI MOTORS YBC ACCOUNT" REPORT:
  * same blocks and colours as the Excel, with LOC shown once.
- * Negative AMOUNT (orange) = dealer owes Maruthi Motors; positive (green) = advance.
+ * Negative AMOUNT (`-` Red) = dealer owes Maruthi Motors; positive excess (`+` Green) = advance.
  */
 export const YbcMasterReportTable: React.FC<YbcMasterReportTableProps> = ({
   report,

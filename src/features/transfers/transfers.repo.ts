@@ -3,7 +3,6 @@ import { COLLECTIONS } from "@/core/db/collections";
 import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import { FirestoreHelper } from "@/core/db/firestore.helper";
 import { BranchVehicleDoc } from "@/features/branch-stock";
-import { PricingModelRecord } from "@/features/pricing-models";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import { VehicleRecord } from "@/types/inventory";
 import {
@@ -65,11 +64,10 @@ export class TransfersRepo {
    */
   public static async dispatchBatchTransfer(params: {
     input: DispatchBatchTransferInput;
-    pricingModels: PricingModelRecord[];
     existingTransfers: SprintTransferRecord[];
     createdBy: string;
   }): Promise<TransferDispatchResult> {
-    const { input, pricingModels, existingTransfers, createdBy } = params;
+    const { input, existingTransfers, createdBy } = params;
     const isBranchMove =
       input.destinationKind === "BRANCH_INTERNAL" ||
       input.destinationKind === "BRANCH_REMOTE";
@@ -138,7 +136,6 @@ export class TransfersRepo {
       const transfer = buildTransferRecord({
         input,
         vehicles: freshVehicles,
-        pricingModels,
         subDealer: freshDealer,
         existingTransfers,
         createdBy,

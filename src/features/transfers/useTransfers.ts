@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
-import { usePricingModels } from "@/features/pricing-models";
 import { useYbcRegistry } from "@/features/ybc-registry";
 import { AuthService } from "@/services/auth.service";
 import { roundInr } from "@/shared/utils/currency";
@@ -35,7 +34,6 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
     null
   );
 
-  const { models: pricingModels } = usePricingModels(true);
   const {
     dealers: subDealers,
     isSaving: isSavingDealer,
@@ -144,7 +142,6 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
       const user = AuthService.getCurrentUser();
       const res = await TransfersRepo.dispatchBatchTransfer({
         input,
-        pricingModels,
         existingTransfers: transfers,
         createdBy: user?.name || "Inventory Manager",
       });
@@ -195,7 +192,6 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
     transfers: filteredTransfers,
     rawTransfers: transfers,
     allTransfersCount: transfers.length,
-    pricingModels,
     subDealers,
     isSavingDealer,
     databaseId: FIREBASE_DATABASE_ID,

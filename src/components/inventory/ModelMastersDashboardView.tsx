@@ -334,7 +334,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
                 <span>•</span>
                 <span>HSN: <strong className="text-slate-700 tabular-nums">{selectedModelForDetails.hsnCode}</strong></span>
                 <span>•</span>
-                <span>Tax Class: <strong className="text-slate-700">{selectedModelForDetails.taxClassId || "GST001"} (28% GST)</strong></span>
+                <span>Tax Class: <strong className="text-slate-700">{selectedModelForDetails.taxClassId || "GST001"} (18% GST)</strong></span>
               </div>
             </div>
           </div>
@@ -1106,7 +1106,7 @@ export const ModelMastersDashboardView: React.FC<ModelMastersDashboardViewProps>
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
                 <span className="text-xs font-semibold text-slate-500 block">Statutory GST Class</span>
                 <strong className="tabular-nums font-semibold text-slate-900 block mt-0.5">HSN 8711 (GST001)</strong>
-                <span className="text-xs text-slate-400">28% GST (14% CGST + 14% SGST)</span>
+                <span className="text-xs text-slate-400">18% GST (9% CGST + 9% SGST)</span>
               </div>
 
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">

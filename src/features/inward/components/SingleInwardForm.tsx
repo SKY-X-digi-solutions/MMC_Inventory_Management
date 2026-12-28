@@ -6,6 +6,8 @@ import { ChevronDown } from "lucide-react";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { APP_CONFIG, getInwardReceivingBranches } from "@/core/config";
+import { COLLECTIONS } from "@/core/db/collections";
+import { FirestoreHelper } from "@/core/db/firestore.helper";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { InwardRepo } from "../inward.repo";
 import { formatInr, roundInr } from "@/shared/utils/currency";
@@ -46,6 +48,11 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
   const [supplierInvoiceNo, setSupplierInvoiceNo] = useState(
     `E${Date.now().toString().slice(-9)}`
   );
+  const [purchaseSource, setPurchaseSource] = useState<"OEM" | "YBC_BUYBACK">("OEM");
+  const [sourceSubDealerId, setSourceSubDealerId] = useState("");
+  const [subDealerOptions, setSubDealerOptions] = useState<
+    { value: string; label: string; subLabel?: string }[]
+  >([]);
   const [invoiceDate, setInvoiceDate] = useState(
     new Date().toISOString().split("T")[0]
   );
@@ -101,6 +108,29 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
 
   useEffect(() => {
     refreshExistingSets();
+    const unsub = FirestoreHelper.subscribe<{
+      subDealerId: string;
+      dealerCode: string;
+      dealerName: string;
+    }>(
+      COLLECTIONS.SUB_DEALERS,
+      undefined,
+      (rows) => {
+        setSubDealerOptions(
+          [...rows]
+            .sort((a, b) => (a.dealerName || "").localeCompare(b.dealerName || ""))
+            .map((d) => ({
+              value: d.subDealerId,
+              label: d.dealerName,
+              subLabel: d.dealerCode,
+            }))
+        );
+      },
+      () => {
+        // Ignore transient read error for optional buy-back selector
+      }
+    );
+    return () => unsub();
   }, []);
 
   const markTouched = (field: SingleInwardFieldKey) => {
@@ -112,6 +142,8 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
       validateSingleInwardFields({
         branchId,
         plantId,
+        purchaseSource,
+        sourceSubDealerId,
         supplierInvoiceNo,
         invoiceDate,
         selectedModelId,
@@ -132,6 +164,8 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
     [
       branchId,
       plantId,
+      purchaseSource,
+      sourceSubDealerId,
       supplierInvoiceNo,
       invoiceDate,
       selectedModelId,
@@ -184,7 +218,15 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
     if (Object.keys(allErrors).length > 0) {
       setSubmitted(true);
       setOpenSections((prev) => ({
-        branch: prev.branch || Boolean(allErrors.branchId || allErrors.plantId || allErrors.supplierInvoiceNo || allErrors.invoiceDate),
+        branch:
+          prev.branch ||
+          Boolean(
+            allErrors.branchId ||
+              allErrors.plantId ||
+              allErrors.sourceSubDealerId ||
+              allErrors.supplierInvoiceNo ||
+              allErrors.invoiceDate
+          ),
         model: prev.model || Boolean(allErrors.selectedModelId || allErrors.colorId),
         vehicle: prev.vehicle || Boolean(allErrors.chassisNumber || allErrors.engineNumber || allErrors.keyNumber || allErrors.batteryNumber || allErrors.invoiceDocumentUrl),
       }));
@@ -203,6 +245,8 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
     const ok = await onSubmit({
       branchId,
       plantId,
+      purchaseSource,
+      sourceSubDealerId: purchaseSource === "YBC_BUYBACK" ? sourceSubDealerId : undefined,
       supplierInvoiceNo: cleanInvoice,
       invoiceDate,
       invoiceDocumentUrl: invoiceDocumentUrl.trim() || undefined,
@@ -246,7 +290,39 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             }`}
           />
         </button>
-        <div className={openSections.branch ? "block" : "hidden sm:block"}>
+        <div className={openSections.branch ? "block space-y-3" : "hidden sm:block space-y-3"}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-600">Purchase Source:</span>
+          <div className="inline-flex items-center gap-1 p-1 bg-white rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setPurchaseSource("OEM")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                purchaseSource === "OEM"
+                  ? "bg-blue-600 text-white shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              India Yamaha Motors (OEM Ledger)
+            </button>
+            <button
+              type="button"
+              onClick={() => setPurchaseSource("YBC_BUYBACK")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                purchaseSource === "YBC_BUYBACK"
+                  ? "bg-indigo-600 text-white shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              YBC Sub-Dealer Buy-Back
+            </button>
+          </div>
+          <span className="text-[11px] text-slate-500">
+            {purchaseSource === "OEM"
+              ? "Auto-posts per-chassis purchase entry to OEM Purchase Ledger."
+              : "Auto-posts [PURCHASED VEHICLE] credit to that sub-dealer's YBC Ledger."}
+          </span>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
         <CustomDropdown
           label="Destination Branch"
@@ -263,18 +339,35 @@ export const SingleInwardForm: React.FC<SingleInwardFormProps> = ({
             label: `${b.branchName} (${b.branchCode})`,
           }))}
         />
-        <SupplierPlantSelect
-          value={plantId}
-          required={APP_CONFIG.features.enableSupplierPlantSelector}
-          error={visibleErrors.plantId}
-          onChange={(val) => {
-            markTouched("plantId");
-            onPlantChange(val);
-          }}
-        />
+        {purchaseSource === "YBC_BUYBACK" ? (
+          <CustomDropdown
+            label="Source YBC Sub-Dealer"
+            required
+            value={sourceSubDealerId}
+            error={visibleErrors.sourceSubDealerId}
+            placeholder="Select sub-dealer..."
+            searchPlaceholder="Search sub-dealer..."
+            onChange={(val) => {
+              markTouched("sourceSubDealerId");
+              setSourceSubDealerId(val);
+            }}
+            options={subDealerOptions}
+          />
+        ) : (
+          <SupplierPlantSelect
+            value={plantId}
+            required={APP_CONFIG.features.enableSupplierPlantSelector}
+            error={visibleErrors.plantId}
+            onChange={(val) => {
+              markTouched("plantId");
+              onPlantChange(val);
+            }}
+          />
+        )}
         <div>
           <label className={INWARD_LABEL_BASE}>
-            Yamaha Invoice No <span className="text-blue-600">*</span>
+            {purchaseSource === "YBC_BUYBACK" ? "Bill / Reference No" : "Yamaha Invoice No"}{" "}
+            <span className="text-blue-600">*</span>
           </label>
           <input
             type="text"

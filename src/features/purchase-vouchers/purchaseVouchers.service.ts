@@ -95,6 +95,13 @@ export function buildCommittedInwardPayload(params: {
   branchId: string;
   plantId: string;
   entryMode: "BULK_DISPATCH" | "SINGLE_ENTRY";
+  purchaseSource?: "OEM" | "YBC_BUYBACK";
+  buybackSubDealer?: {
+    subDealerId: string;
+    dealerCode: string;
+    dealerName: string;
+    currentBalance: number;
+  } | null;
   batchId?: string;
   voucherNumber?: string;
   supplierInvoiceNo?: string;
@@ -106,6 +113,8 @@ export function buildCommittedInwardPayload(params: {
   batchIndex?: number;
 }): CommittedInwardPayload {
   const { units, branchId, plantId, entryMode, createdBy } = params;
+  const purchaseSource = params.purchaseSource === "YBC_BUYBACK" ? "YBC_BUYBACK" : "OEM";
+  const buybackDealer = purchaseSource === "YBC_BUYBACK" ? params.buybackSubDealer || null : null;
   if (!units.length) {
     throw new Error("At least one valid vehicle is required to create a Purchase Voucher.");
   }
@@ -131,8 +140,12 @@ export function buildCommittedInwardPayload(params: {
   const cessAmount = roundInr(items.reduce((s, it) => s + it.cessAmount, 0));
   const grandTotal = roundInr(items.reduce((s, it) => s + it.netAmount, 0));
 
-  const partyName = (params.partyName || units[0].partyName || plant.supplierName).trim();
-  const partyCode = (params.partyCode || units[0].partyCode || plant.defaultPartyCode).trim();
+  const partyName = buybackDealer
+    ? buybackDealer.dealerName
+    : (params.partyName || units[0].partyName || plant.supplierName).trim();
+  const partyCode = buybackDealer
+    ? buybackDealer.dealerCode
+    : (params.partyCode || units[0].partyCode || plant.defaultPartyCode).trim();
 
   const voucher: SprintVoucherRecord = {
     id: purchaseId,
@@ -145,7 +158,11 @@ export function buildCommittedInwardPayload(params: {
     voucherNumber,
     batchId: params.batchId,
     entryMode,
-    supplierId: plant.supplierId,
+    purchaseSource,
+    sourceSubDealerId: buybackDealer?.subDealerId,
+    sourceSubDealerCode: buybackDealer?.dealerCode,
+    sourceSubDealerName: buybackDealer?.dealerName,
+    supplierId: buybackDealer ? buybackDealer.subDealerId : plant.supplierId,
     supplierName: partyName,
     plantLocation: plant.plantLocation,
     partyCode,
@@ -255,7 +272,7 @@ export function buildCommittedInwardPayload(params: {
     });
   });
 
-  return { voucher, legacyVoucher, legacyVehicles, legacyMovements };
+  return { voucher, legacyVoucher, legacyVehicles, legacyMovements, buybackSubDealer: buybackDealer };
 }
 
 export function buildSingleVoucherUnits(input: CreateSingleVoucherInput): NormalizedInwardUnit[] {

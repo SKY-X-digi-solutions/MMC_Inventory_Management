@@ -5,9 +5,11 @@ import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
 import {
   buildAllDealerStatements,
   buildYbcMasterReport,
+  computeSupplierLedgerRowsAndSummary,
   computeYbcReportTotals,
   defaultYbcReportPeriod,
   useAccounts,
+  useSupplierLedger,
 } from "@/features/accounts";
 import {
   PurchaseVouchersRepo,
@@ -36,6 +38,12 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     isLoading: accountsLoading,
     dbError: accountsError,
   } = useAccounts(vehicles);
+
+  const {
+    entries: supplierLedgerEntries,
+    isLoading: supplierLedgerLoading,
+    dbError: supplierLedgerError,
+  } = useSupplierLedger("ALL", true);
 
   const [vouchers, setVouchers] = useState<SprintVoucherRecord[]>([]);
   const [transfers, setTransfers] = useState<SprintTransferRecord[]>([]);
@@ -87,6 +95,35 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     () => computePurchaseGstReport(vouchers, filter),
     [vouchers, filter]
   );
+  const supplierLedgerReport = useMemo(() => {
+    const q = filter.searchTerm.trim().toLowerCase();
+    const filtered = supplierLedgerEntries.filter((e) => {
+      if (filter.branchId !== "ALL" && e.branchId !== filter.branchId) return false;
+      const d = (e.entryDate || "").slice(0, 10);
+      if (filter.startDate && d < filter.startDate) return false;
+      if (filter.endDate && d > filter.endDate) return false;
+      if (!q) return true;
+      const matchesHeader =
+        e.description.toLowerCase().includes(q) ||
+        (e.chassisNumber || "").toLowerCase().includes(q) ||
+        (e.modelCode || "").toLowerCase().includes(q) ||
+        (e.voucherNo || "").toLowerCase().includes(q) ||
+        (e.referenceNo || "").toLowerCase().includes(q) ||
+        (e.supplierInvoiceNo || "").toLowerCase().includes(q) ||
+        (e.plantLocation || "").toLowerCase().includes(q);
+      if (matchesHeader) return true;
+      return Boolean(
+        e.chassisItems?.some(
+          (c) =>
+            c.chassisNumber.toLowerCase().includes(q) ||
+            c.engineNumber.toLowerCase().includes(q) ||
+            c.modelCode.toLowerCase().includes(q) ||
+            c.modelName.toLowerCase().includes(q)
+        )
+      );
+    });
+    return computeSupplierLedgerRowsAndSummary(filtered);
+  }, [supplierLedgerEntries, filter]);
   const transferReport = useMemo(
     () => computeTransfersReport(transfers, filter),
     [transfers, filter]
@@ -168,6 +205,7 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     filter,
     stockRows,
     purchaseReport,
+    supplierLedgerReport,
     transferReport,
     returnReport,
     ybcReport,
@@ -179,8 +217,8 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     buildYbcStatements,
     eodReport,
     databaseId: FIREBASE_DATABASE_ID,
-    isLoading: isLoadingData || accountsLoading,
-    dbError: dbError || accountsError,
+    isLoading: isLoadingData || accountsLoading || supplierLedgerLoading,
+    dbError: dbError || accountsError || supplierLedgerError,
   };
 }
 

@@ -24,7 +24,9 @@ function pdfFill(col: (typeof PDF_COLS)[number], amount?: number | null): [numbe
 
 function amt(v: number | null | undefined): string {
   if (v === null || v === undefined) return "";
-  return Math.round(v).toLocaleString("en-IN");
+  const n = Math.round(v);
+  if (n > 0) return `+${n.toLocaleString("en-IN")}`;
+  return n.toLocaleString("en-IN");
 }
 function qty(v: number | null | undefined): string {
   return v === null || v === undefined || v === 0 ? "" : String(v);
@@ -156,9 +158,29 @@ export async function downloadDealerLedgerPdf(st: YbcDealerStatement): Promise<v
       6: { halign: "right", cellWidth: 28 },
     },
     didParseCell: (h) => {
-      if (h.section !== "body" || h.column.index !== 6) return;
-      const v = st.rows[h.row.index]?.balance ?? 0;
-      if (v < 0) h.cell.styles.textColor = [190, 18, 60];
+      if (h.section === "head") {
+        if (h.column.index === 4) h.cell.styles.fillColor = [245, 158, 11];
+        if (h.column.index === 5) h.cell.styles.fillColor = [37, 99, 235];
+        return;
+      }
+      if (h.section === "body") {
+        if (h.column.index === 4) h.cell.styles.textColor = [217, 119, 6];
+        if (h.column.index === 5) h.cell.styles.textColor = [37, 99, 235];
+        if (h.column.index === 6) {
+          const v = st.rows[h.row.index]?.balance ?? 0;
+          if (v < 0) h.cell.styles.textColor = [220, 38, 38];
+          else if (v > 0) h.cell.styles.textColor = [21, 128, 61];
+        }
+        return;
+      }
+      if (h.section === "foot") {
+        if (h.column.index === 4) h.cell.styles.textColor = [180, 83, 9];
+        if (h.column.index === 5) h.cell.styles.textColor = [29, 78, 216];
+        if (h.column.index === 6) {
+          if (st.closingBalance < 0) h.cell.styles.textColor = [220, 38, 38];
+          else if (st.closingBalance > 0) h.cell.styles.textColor = [21, 128, 61];
+        }
+      }
     },
   });
 
