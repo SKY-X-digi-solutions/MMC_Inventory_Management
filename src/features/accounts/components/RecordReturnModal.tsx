@@ -16,6 +16,7 @@ import {
 import toast from "react-hot-toast";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { resolveVehicleWholesaleRate } from "@/features/transfers/transfers.service";
 import { SubDealerRecord } from "@/features/ybc-registry";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
@@ -31,6 +32,9 @@ import { VehicleRecord } from "@/types/inventory";
 import { RecordVehicleReturnInput } from "../accounts.schema";
 
 type ReturnEntryMode = "single" | "bulk";
+type ReturnSourceKind = "SUB_DEALER" | "BRANCH";
+
+const RETURNABLE_BRANCHES = DEALERSHIP_BRANCHES.filter((b) => b.branchId !== "BR001");
 
 interface ImportedReturnMeta {
   dcNumber?: string;
@@ -209,9 +213,14 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
   onSubmit,
 }) => {
   const [entryMode, setEntryMode] = useState<ReturnEntryMode>("single");
+  const [sourceKind, setSourceKind] = useState<ReturnSourceKind>("SUB_DEALER");
   const [fromSubDealerId, setFromSubDealerId] = useState(
     lockedSubDealerId || dealers[0]?.subDealerId || ""
   );
+  const [fromBranchId, setFromBranchId] = useState(
+    RETURNABLE_BRANCHES[0]?.branchId || ""
+  );
+  const [activeChassisRowKey, setActiveChassisRowKey] = useState<string | null>(null);
   const [returnDate, setReturnDate] = useState(new Date().toISOString().slice(0, 10));
   const [dcNumber, setDcNumber] = useState("");
   const [dcError, setDcError] = useState("");
@@ -276,11 +285,19 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
   }, [dealers]);
 
   const activeSubDealerId = lockedSubDealerId || fromSubDealerId;
+  const activeSourceKind: ReturnSourceKind = lockedSubDealerId ? "SUB_DEALER" : sourceKind;
   const selectedDealer = dealerById.get(activeSubDealerId);
+  const selectedBranch = RETURNABLE_BRANCHES.find((b) => b.branchId === fromBranchId);
 
-  // Single Entry restricts to activeSubDealerId; Bulk Import covers all YBC-held stock (or locked dealer)
+  // Single Entry restricts to selected sub-dealer (WITH_DEALER) or branch (AVAILABLE);
+  // Bulk Import covers all YBC-held stock (or locked dealer)
   const poolVehicles = useMemo(() => {
     if (entryMode === "single") {
+      if (activeSourceKind === "BRANCH") {
+        return vehicles.filter(
+          (v) => v.status === "AVAILABLE" && v.branchId === fromBranchId
+        );
+      }
       return vehicles.filter(
         (v) => v.status === "WITH_DEALER" && v.currentSubDealerId === activeSubDealerId
       );
@@ -291,7 +308,7 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
         Boolean(v.currentSubDealerId) &&
         (!lockedSubDealerId || v.currentSubDealerId === lockedSubDealerId)
     );
-  }, [vehicles, entryMode, activeSubDealerId, lockedSubDealerId]);
+  }, [vehicles, entryMode, activeSourceKind, activeSubDealerId, fromBranchId, lockedSubDealerId]);
 
   const eligibleVehicles = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -337,18 +354,50 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
     value: string
   ) => {
     setSingleVehicleRows((prev) =>
-      prev.map((row) => (row.rowKey === rowKey ? { ...row, [field]: value } : row))
+      prev.map((row) => {
+        if (row.rowKey !== rowKey) return row;
+        if (field === "chassisNumber" && row.vehicleId) {
+          const prevVehId = row.vehicleId;
+          setSelectedIds((ids) => {
+            const next = new Set(ids);
+            next.delete(prevVehId);
+            return next;
+          });
+          return { ...row, vehicleId: "", chassisNumber: value };
+        }
+        return { ...row, [field]: value };
+      })
     );
+  };
+
+  const selectVehicleForRow = (rowKey: string, veh: VehicleRecord) => {
+    const existingRow = singleVehicleRows.find((r) => r.rowKey === rowKey);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (existingRow?.vehicleId && existingRow.vehicleId !== veh.vehicleId) {
+        next.delete(existingRow.vehicleId);
+      }
+      next.add(veh.vehicleId);
+      return next;
+    });
+    setSingleVehicleRows((prev) =>
+      prev.map((r) => (r.rowKey === rowKey ? toPopulatedVehicleRow(veh, r.rowKey) : r))
+    );
+    setActiveChassisRowKey(null);
   };
 
   const switchEntryMode = (nextMode: ReturnEntryMode) => {
     setEntryMode(nextMode);
     setSearchTerm("");
+    setActiveChassisRowKey(null);
     setUnmatchedVins([]);
     if (nextMode === "single") {
-      const validVehicles = vehicles.filter(
-        (v) => v.status === "WITH_DEALER" && v.currentSubDealerId === activeSubDealerId
-      );
+      const validVehicles =
+        activeSourceKind === "BRANCH"
+          ? vehicles.filter((v) => v.status === "AVAILABLE" && v.branchId === fromBranchId)
+          : vehicles.filter(
+              (v) => v.status === "WITH_DEALER" && v.currentSubDealerId === activeSubDealerId
+            );
       const validById = new Map(validVehicles.map((v) => [v.vehicleId, v]));
       const keptIds = Array.from(selectedIds).filter((id) => validById.has(id));
       if (keptIds.length === 0) {
@@ -696,17 +745,34 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
         .filter(Boolean)
         .join(" ; ");
 
-      const ok = await onSubmit({
-        sourceType: selectedDealer?.dealerType === "OTHER_DEALER" ? "OTHER_DEALER" : "YBC_SUB_DEALER",
-        fromSubDealerId: activeSubDealerId,
-        toBranchId: "BR001",
-        returnDate,
-        dcNumber: dcNumber.trim().toUpperCase(),
-        vehicleDetails: formattedDetails || undefined,
-        reason,
-        remarks: remarks.trim() || undefined,
-        vehicleIds: Array.from(finalVehicleIds),
-      });
+      const ok = await onSubmit(
+        activeSourceKind === "BRANCH"
+          ? {
+              sourceType: "BRANCH",
+              fromBranchId,
+              toBranchId: "BR001",
+              returnDate,
+              dcNumber: dcNumber.trim().toUpperCase(),
+              vehicleDetails: formattedDetails || undefined,
+              reason,
+              remarks: remarks.trim() || undefined,
+              vehicleIds: Array.from(finalVehicleIds),
+            }
+          : {
+              sourceType:
+                selectedDealer?.dealerType === "OTHER_DEALER"
+                  ? "OTHER_DEALER"
+                  : "YBC_SUB_DEALER",
+              fromSubDealerId: activeSubDealerId,
+              toBranchId: "BR001",
+              returnDate,
+              dcNumber: dcNumber.trim().toUpperCase(),
+              vehicleDetails: formattedDetails || undefined,
+              reason,
+              remarks: remarks.trim() || undefined,
+              vehicleIds: Array.from(finalVehicleIds),
+            }
+      );
       if (ok) onClose();
       return;
     }
@@ -805,7 +871,11 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
               >
                 Record Vehicle Return
               </h2>
-              {entryMode === "single" && selectedDealer ? (
+              {entryMode === "single" && activeSourceKind === "BRANCH" && selectedBranch ? (
+                <p className="text-[12.5px] font-medium text-slate-500 leading-tight truncate mt-0.5">
+                  Branch Return: {selectedBranch.branchName} ({selectedBranch.branchCode}) → Tirupattur HQ
+                </p>
+              ) : entryMode === "single" && selectedDealer ? (
                 <p className="text-[12.5px] font-medium text-slate-500 leading-tight truncate mt-0.5">
                   {selectedDealer.dealerName} ({selectedDealer.dealerCode})
                 </p>
@@ -859,15 +929,77 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 items-start">
                 <div className="min-w-0">
-                  <label className={LABEL_CLASS}>
-                    Returning Sub-Dealer <span className="text-rose-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="text-[13px] font-medium text-slate-700 leading-snug">
+                      {activeSourceKind === "BRANCH" ? "Returning Branch" : "Returning Sub-Dealer"}{" "}
+                      <span className="text-rose-500">*</span>
+                    </label>
+                    {!lockedSubDealerId && (
+                      <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSourceKind("SUB_DEALER");
+                            setSelectedIds(new Set());
+                            resetSingleVehicleRows();
+                            setActiveChassisRowKey(null);
+                            setSearchTerm("");
+                            setUnmatchedVins([]);
+                          }}
+                          className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                            activeSourceKind === "SUB_DEALER"
+                              ? "bg-white text-blue-700 shadow-2xs"
+                              : "text-slate-500 hover:text-slate-800"
+                          }`}
+                        >
+                          Sub-Dealer
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSourceKind("BRANCH");
+                            setSelectedIds(new Set());
+                            resetSingleVehicleRows();
+                            setActiveChassisRowKey(null);
+                            setSearchTerm("");
+                            setUnmatchedVins([]);
+                          }}
+                          className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                            activeSourceKind === "BRANCH"
+                              ? "bg-white text-blue-700 shadow-2xs"
+                              : "text-slate-500 hover:text-slate-800"
+                          }`}
+                        >
+                          Branch
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   {lockedSubDealerId ? (
                     <div className="box-border w-full h-10 px-3 bg-slate-100 border border-slate-200 rounded-[10px] text-[13.5px] font-medium text-slate-600 flex items-center truncate">
                       {selectedDealer
                         ? `${selectedDealer.dealerName} (${selectedDealer.dealerCode})`
                         : activeSubDealerId}
                     </div>
+                  ) : activeSourceKind === "BRANCH" ? (
+                    <CustomDropdown
+                      value={fromBranchId}
+                      onChange={(v) => {
+                        setFromBranchId(v);
+                        setSelectedIds(new Set());
+                        resetSingleVehicleRows();
+                        setActiveChassisRowKey(null);
+                        setSearchTerm("");
+                        setUnmatchedVins([]);
+                      }}
+                      options={RETURNABLE_BRANCHES.map((b) => ({
+                        value: b.branchId,
+                        label: `${b.branchName} (${b.branchCode})`,
+                      }))}
+                      placeholder="Select Branch"
+                      placement="down"
+                      matchTriggerWidth
+                    />
                   ) : (
                     <CustomDropdown
                       value={fromSubDealerId}
@@ -875,6 +1007,8 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                         setFromSubDealerId(v);
                         setSelectedIds(new Set());
                         resetSingleVehicleRows();
+                        setActiveChassisRowKey(null);
+                        setSearchTerm("");
                         setUnmatchedVins([]);
                       }}
                       options={dealers.map((d) => ({
@@ -990,21 +1124,109 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                       )}
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
-                        <div className="min-w-0">
-                          <label className={LABEL_CLASS}>Chassis No (VIN)</label>
-                          <input
-                            type="text"
-                            value={row.chassisNumber}
-                            onChange={(e) =>
-                              updateSingleVehicleField(
-                                row.rowKey,
-                                "chassisNumber",
-                                e.target.value
-                              )
-                            }
-                            placeholder="Enter or select Chassis No..."
-                            className={`${INPUT_CLASS} uppercase tabular-nums`}
-                          />
+                        <div className="min-w-0 relative">
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <label className="text-[13px] font-medium text-slate-700 leading-snug">
+                              Chassis No (VIN)
+                            </label>
+                            <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                              {poolVehicles.length} available
+                            </span>
+                          </div>
+                          <div className="relative">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={row.chassisNumber}
+                              onFocus={() => setActiveChassisRowKey(row.rowKey)}
+                              onBlur={() => {
+                                window.setTimeout(() => {
+                                  setActiveChassisRowKey((curr) =>
+                                    curr === row.rowKey ? null : curr
+                                  );
+                                }, 140);
+                              }}
+                              onChange={(e) => {
+                                setActiveChassisRowKey(row.rowKey);
+                                updateSingleVehicleField(
+                                  row.rowKey,
+                                  "chassisNumber",
+                                  e.target.value
+                                );
+                              }}
+                              placeholder="Search & click Chassis No..."
+                              className={`${INPUT_CLASS} pl-8 uppercase tabular-nums`}
+                              autoComplete="off"
+                            />
+                          </div>
+                          {activeChassisRowKey === row.rowKey && (() => {
+                            const q = row.chassisNumber.trim().toLowerCase();
+                            const suggestions = q
+                              ? poolVehicles.filter(
+                                  (v) =>
+                                    v.chassisNumber.toLowerCase().includes(q) ||
+                                    (v.engineNumber || "").toLowerCase().includes(q) ||
+                                    (v.modelName || "").toLowerCase().includes(q) ||
+                                    (v.modelCode || "").toLowerCase().includes(q) ||
+                                    (v.colorName || "").toLowerCase().includes(q)
+                                )
+                              : poolVehicles;
+                            return (
+                              <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl divide-y divide-slate-100">
+                                {suggestions.length === 0 ? (
+                                  <div className="px-3 py-3 text-xs text-slate-500 text-center">
+                                    {activeSourceKind === "BRANCH"
+                                      ? "No matching AVAILABLE vehicles at this branch."
+                                      : "No matching vehicles held by this sub-dealer."}
+                                  </div>
+                                ) : (
+                                  suggestions.map((v) => {
+                                    const alreadyPicked = selectedIds.has(v.vehicleId);
+                                    return (
+                                      <button
+                                        key={v.vehicleId}
+                                        type="button"
+                                        onMouseDown={(e) => {
+                                          e.preventDefault();
+                                          selectVehicleForRow(row.rowKey, v);
+                                        }}
+                                        className={`w-full text-left px-3 py-2 text-xs hover:bg-blue-50/70 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                          alreadyPicked ? "bg-emerald-50/60" : ""
+                                        }`}
+                                      >
+                                        <div className="min-w-0">
+                                          <div className="font-mono font-semibold text-slate-900 truncate">
+                                            {v.chassisNumber}
+                                          </div>
+                                          <div className="text-[11px] text-slate-500 truncate">
+                                            {v.engineNumber ? `${v.engineNumber} • ` : ""}
+                                            {v.modelName}
+                                            {v.modelCode ? ` (${v.modelCode})` : ""}
+                                            {v.colorName ? ` • ${v.colorName}` : ""}
+                                          </div>
+                                        </div>
+                                        <span
+                                          className={`shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${
+                                            alreadyPicked
+                                              ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+                                              : activeSourceKind === "BRANCH"
+                                              ? "bg-blue-50 text-blue-700 border-blue-200"
+                                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          }`}
+                                        >
+                                          {alreadyPicked
+                                            ? "Selected"
+                                            : activeSourceKind === "BRANCH"
+                                            ? "AVAILABLE"
+                                            : `CR ₹${formatInr(resolveVehicleWholesaleRate(v))}`}
+                                        </span>
+                                      </button>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         <div className="min-w-0">
@@ -1225,7 +1447,9 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
               {eligibleVehicles.length === 0 ? (
                 <div className="px-4 py-5 text-center text-[13px] font-normal text-slate-500">
                   {entryMode === "single"
-                    ? "No vehicles currently held by this sub-dealer."
+                    ? activeSourceKind === "BRANCH"
+                      ? "No AVAILABLE vehicles currently at this branch."
+                      : "No vehicles currently held by this sub-dealer."
                     : "No vehicles currently held by any YBC sub-dealer."}
                 </div>
               ) : (
@@ -1272,7 +1496,9 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
                         </div>
                       </div>
                       <div className="text-[12.5px] font-semibold text-emerald-700 whitespace-nowrap tabular-nums shrink-0">
-                        CR ₹{formatInr(resolveVehicleWholesaleRate(v))}
+                        {activeSourceKind === "BRANCH"
+                          ? "AVAILABLE"
+                          : `CR ₹${formatInr(resolveVehicleWholesaleRate(v))}`}
                       </div>
                     </label>
                   );
@@ -1283,10 +1509,20 @@ export const RecordReturnModal: React.FC<RecordReturnModalProps> = ({
 
           <div className="rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3 text-[13px] leading-snug text-blue-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
             <span>
-              Returns selected vehicle(s) to <strong>Tirupattur Inventory (AVAILABLE)</strong> and
-              removes them from the dealer&apos;s vehicle list.
+              {activeSourceKind === "BRANCH" ? (
+                <>
+                  Returns selected vehicle(s) from{" "}
+                  <strong>{selectedBranch?.branchName || "Branch"}</strong> back to{" "}
+                  <strong>Tirupattur Inventory (AVAILABLE)</strong>.
+                </>
+              ) : (
+                <>
+                  Returns selected vehicle(s) to <strong>Tirupattur Inventory (AVAILABLE)</strong>{" "}
+                  and removes them from the dealer&apos;s vehicle list.
+                </>
+              )}
             </span>
-            {totalCreditPreview > 0 && (
+            {activeSourceKind !== "BRANCH" && totalCreditPreview > 0 && (
               <span className="font-semibold text-emerald-700 whitespace-nowrap tabular-nums">
                 Auto Ledger Credit: ₹{formatInr(totalCreditPreview)}
               </span>
