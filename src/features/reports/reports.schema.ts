@@ -15,13 +15,26 @@ export type ReportTabId =
   | "ybc-accounts"
   | "daily-eod";
 
+export type StockReportSubView =
+  | "model-wise"
+  | "model-colour"
+  | "daily-upload"
+  | "aging";
+
 export type DatePreset = "TODAY" | "7D" | "THIS_MONTH" | "ALL" | "CUSTOM";
+
+export interface ReportModelOption {
+  value: string;
+  label: string;
+  subLabel?: string;
+}
 
 export interface ReportFilterState {
   datePreset: DatePreset;
   startDate: string; // YYYY-MM-DD (empty if ALL)
   endDate: string;   // YYYY-MM-DD (empty if ALL)
   branchId: string;  // "ALL" or branchId
+  modelCode: string; // "ALL" or normalized modelCode/modelName key
   searchTerm: string;
 }
 

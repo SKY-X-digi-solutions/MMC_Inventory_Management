@@ -16,17 +16,22 @@ import {
   SprintVoucherRecord,
 } from "@/features/purchase-vouchers";
 import { SprintTransferRecord, TransfersRepo } from "@/features/transfers";
+import { roundInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import { DatePreset, ReportFilterState, ReportTabId } from "./reports.schema";
 import {
+  collectReportModelOptions,
   computeDailyEodReport,
   computePurchaseGstReport,
   computeReturnsReport,
   computeStockAgingReport,
   computeTransfersReport,
   computeYbcAccountsReport,
+  filterReportVehicles,
+  matchesModelFilter,
   resolveDateRange,
 } from "./reports.service";
+import { buildStockTrackerReport } from "./stockTracker.service";
 
 export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
   const {
@@ -55,6 +60,7 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [branchId, setBranchId] = useState(initialBranch || "ALL");
+  const [modelCode, setModelCode] = useState("ALL");
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
@@ -82,14 +88,28 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     };
   }, []);
 
+  const modelOptions = useMemo(
+    () => collectReportModelOptions({ vehicles, vouchers, transfers, returns }),
+    [vehicles, vouchers, transfers, returns]
+  );
+
   const filter: ReportFilterState = useMemo(() => {
     const { startDate, endDate } = resolveDateRange(datePreset, customStart, customEnd);
-    return { datePreset, startDate, endDate, branchId, searchTerm };
-  }, [datePreset, customStart, customEnd, branchId, searchTerm]);
+    return { datePreset, startDate, endDate, branchId, modelCode, searchTerm };
+  }, [datePreset, customStart, customEnd, branchId, modelCode, searchTerm]);
+
+  const filteredVehicles = useMemo(
+    () => filterReportVehicles(vehicles, filter),
+    [vehicles, filter]
+  );
 
   const stockRows = useMemo(
     () => computeStockAgingReport(vehicles, filter),
     [vehicles, filter]
+  );
+  const stockTracker = useMemo(
+    () => buildStockTrackerReport({ vehicles, subDealers, filter }),
+    [vehicles, subDealers, filter]
   );
   const purchaseReport = useMemo(
     () => computePurchaseGstReport(vouchers, filter),
@@ -97,31 +117,69 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
   );
   const supplierLedgerReport = useMemo(() => {
     const q = filter.searchTerm.trim().toLowerCase();
-    const filtered = supplierLedgerEntries.filter((e) => {
-      if (filter.branchId !== "ALL" && e.branchId !== filter.branchId) return false;
+    const hasModelFilter = filter.modelCode !== "ALL";
+    const filtered = supplierLedgerEntries.reduce<typeof supplierLedgerEntries>((acc, e) => {
+      if (filter.branchId !== "ALL" && e.branchId !== filter.branchId) return acc;
       const d = (e.entryDate || "").slice(0, 10);
-      if (filter.startDate && d < filter.startDate) return false;
-      if (filter.endDate && d > filter.endDate) return false;
-      if (!q) return true;
+      if (filter.startDate && d < filter.startDate) return acc;
+      if (filter.endDate && d > filter.endDate) return acc;
+
+      let scopedEntry = e;
+      if (hasModelFilter) {
+        if (e.chassisItems && e.chassisItems.length > 0) {
+          const matchingItems = e.chassisItems.filter((c) =>
+            matchesModelFilter(filter.modelCode, c.modelCode, c.modelName)
+          );
+          if (matchingItems.length === 0) return acc;
+          if (matchingItems.length < e.chassisItems.length) {
+            const sumNet = roundInr(matchingItems.reduce((s, c) => s + (Number(c.netAmount) || 0), 0));
+            scopedEntry = {
+              ...e,
+              chassisItems: matchingItems,
+              quantity: matchingItems.length,
+              grossAmount: roundInr(matchingItems.reduce((s, c) => s + (Number(c.grossAmount) || 0), 0)),
+              gstAmount: roundInr(matchingItems.reduce((s, c) => s + (Number(c.gstAmount) || 0), 0)),
+              cessAmount: roundInr(matchingItems.reduce((s, c) => s + (Number(c.cessAmount) || 0), 0)),
+              netAmount: sumNet,
+              credit: e.credit > 0 ? sumNet : 0,
+            };
+          }
+        } else if (!matchesModelFilter(filter.modelCode, e.modelCode, e.modelName)) {
+          return acc;
+        }
+      }
+
+      if (!q) {
+        acc.push(scopedEntry);
+        return acc;
+      }
+
       const matchesHeader =
-        e.description.toLowerCase().includes(q) ||
-        (e.chassisNumber || "").toLowerCase().includes(q) ||
-        (e.modelCode || "").toLowerCase().includes(q) ||
-        (e.voucherNo || "").toLowerCase().includes(q) ||
-        (e.referenceNo || "").toLowerCase().includes(q) ||
-        (e.supplierInvoiceNo || "").toLowerCase().includes(q) ||
-        (e.plantLocation || "").toLowerCase().includes(q);
-      if (matchesHeader) return true;
-      return Boolean(
-        e.chassisItems?.some(
+        scopedEntry.description.toLowerCase().includes(q) ||
+        (scopedEntry.chassisNumber || "").toLowerCase().includes(q) ||
+        (scopedEntry.modelCode || "").toLowerCase().includes(q) ||
+        (scopedEntry.modelName || "").toLowerCase().includes(q) ||
+        (scopedEntry.voucherNo || "").toLowerCase().includes(q) ||
+        (scopedEntry.referenceNo || "").toLowerCase().includes(q) ||
+        (scopedEntry.supplierInvoiceNo || "").toLowerCase().includes(q) ||
+        (scopedEntry.plantLocation || "").toLowerCase().includes(q);
+      if (matchesHeader) {
+        acc.push(scopedEntry);
+        return acc;
+      }
+      if (
+        scopedEntry.chassisItems?.some(
           (c) =>
             c.chassisNumber.toLowerCase().includes(q) ||
             c.engineNumber.toLowerCase().includes(q) ||
             c.modelCode.toLowerCase().includes(q) ||
             c.modelName.toLowerCase().includes(q)
         )
-      );
-    });
+      ) {
+        acc.push(scopedEntry);
+      }
+      return acc;
+    }, []);
     return computeSupplierLedgerRowsAndSummary(filtered);
   }, [supplierLedgerEntries, filter]);
   const transferReport = useMemo(
@@ -200,10 +258,15 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     setCustomEnd,
     branchId,
     setBranchId,
+    modelCode,
+    setModelCode,
+    modelOptions,
     searchTerm,
     setSearchTerm,
     filter,
+    filteredVehicles,
     stockRows,
+    stockTracker,
     purchaseReport,
     supplierLedgerReport,
     transferReport,

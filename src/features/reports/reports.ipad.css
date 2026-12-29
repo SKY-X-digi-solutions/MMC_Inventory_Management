@@ -83,9 +83,24 @@
   .reports-ipad-date-wrap,
   .reports-ipad-date-wrap > div,
   .reports-ipad-date-wrap > div > button,
-  .reports-ipad-branch-wrap {
+  .reports-ipad-branch-wrap,
+  .reports-ipad-model-wrap {
     width: 100% !important;
     min-width: 0 !important;
+  }
+
+  .reports-ipad-model-wrap {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 860px) and (max-width: 1023px) {
+    .reports-ipad-filter-controls {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    .reports-ipad-model-wrap {
+      grid-column: auto;
+    }
   }
 
   .reports-ipad-search-wrap {
@@ -96,6 +111,7 @@
 
   .reports-ipad-date-wrap button,
   .reports-ipad-branch-wrap button,
+  .reports-ipad-model-wrap button,
   .reports-ipad-search-wrap input {
     height: 42px !important;
     min-height: 42px !important;
@@ -103,7 +119,7 @@
     box-sizing: border-box !important;
   }
 
-  /* Landscape iPads (1024px–1366px): keep all 3 filter controls cleanly aligned in 1 row */
+  /* Landscape iPads (1024px–1366px): keep all 4 filter controls cleanly aligned in 1 row */
   @media (min-width: 1024px) {
     .reports-ipad-filters {
       flex-direction: row !important;
@@ -127,14 +143,15 @@
       flex-shrink: 0 !important;
     }
 
-    .reports-ipad-branch-wrap {
-      width: 196px !important;
+    .reports-ipad-branch-wrap,
+    .reports-ipad-model-wrap {
+      width: 172px !important;
       flex-shrink: 0 !important;
     }
 
     .reports-ipad-search-wrap {
       flex: 1 1 0% !important;
-      min-width: 220px !important;
+      min-width: 150px !important;
       width: auto !important;
     }
   }

@@ -13,11 +13,78 @@ import {
   DatePreset,
   PurchaseGstSummary,
   ReportFilterState,
+  ReportModelOption,
   ReturnReportSummary,
   StockAgingModelRow,
   TransferReportSummary,
   YbcAccountsReportSummary,
 } from "./reports.schema";
+
+export function normalizeModelFilterKey(modelCode?: string, modelName?: string): string {
+  const code = (modelCode || "").trim().toUpperCase();
+  if (code && code !== "-" && code !== "STD") return code;
+  return (modelName || "").trim().toUpperCase();
+}
+
+export function matchesModelFilter(
+  selectedModelKey: string | undefined,
+  modelCode?: string,
+  modelName?: string
+): boolean {
+  const target = (selectedModelKey || "ALL").trim().toUpperCase();
+  if (!target || target === "ALL") return true;
+  const normalized = normalizeModelFilterKey(modelCode, modelName);
+  if (normalized && normalized === target) return true;
+  const codeUpper = (modelCode || "").trim().toUpperCase();
+  const nameUpper = (modelName || "").trim().toUpperCase();
+  return codeUpper === target || nameUpper === target;
+}
+
+export function collectReportModelOptions(params: {
+  vehicles: VehicleRecord[];
+  vouchers: SprintVoucherRecord[];
+  transfers: SprintTransferRecord[];
+  returns: VehicleReturnRecord[];
+}): ReportModelOption[] {
+  const byKey = new Map<string, ReportModelOption>();
+
+  const register = (modelCode?: string, modelName?: string) => {
+    const key = normalizeModelFilterKey(modelCode, modelName);
+    if (!key || key === "-") return;
+    const cleanCode = (modelCode || "").trim().toUpperCase();
+    const cleanName = (modelName || "").trim();
+    const label = cleanName && cleanName !== "-" ? cleanName : cleanCode || key;
+    const subLabel =
+      cleanCode && cleanCode !== "-" && cleanCode !== "STD" && cleanCode !== label.toUpperCase()
+        ? cleanCode
+        : undefined;
+
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, { value: key, label, subLabel });
+      return;
+    }
+    // Prefer richer descriptive name (e.g. with spec code suffix from VehicleRecord)
+    if (label.length > existing.label.length) {
+      byKey.set(key, { value: key, label, subLabel: subLabel || existing.subLabel });
+    }
+  };
+
+  params.vehicles.forEach((v) => register(v.modelCode, v.modelName));
+  params.vouchers.forEach((v) =>
+    (v.items || []).forEach((it) => register(it.modelCode, it.modelName))
+  );
+  params.transfers.forEach((t) =>
+    (t.items || []).forEach((it) => register(it.modelCode, it.modelName))
+  );
+  params.returns.forEach((r) =>
+    (r.items || []).forEach((it) => register(it.modelCode, it.modelName))
+  );
+
+  return Array.from(byKey.values()).sort(
+    (a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value)
+  );
+}
 
 export function resolveDateRange(
   preset: DatePreset,
@@ -56,7 +123,7 @@ export function isDateInRange(rawDate: string | undefined, start: string, end: s
   return true;
 }
 
-function getVehicleAgeDays(v: VehicleRecord, nowMs: number): number {
+export function getVehicleAgeDays(v: VehicleRecord, nowMs = Date.now()): number {
   const raw =
     (v as unknown as { inwardDate?: string }).inwardDate ||
     v.createdAt ||
@@ -67,23 +134,32 @@ function getVehicleAgeDays(v: VehicleRecord, nowMs: number): number {
   return Math.max(0, Math.floor((nowMs - parsed) / (1000 * 60 * 60 * 24)));
 }
 
+export function filterReportVehicles(
+  vehicles: VehicleRecord[],
+  filter: Pick<ReportFilterState, "branchId" | "modelCode" | "searchTerm">
+): VehicleRecord[] {
+  const q = filter.searchTerm.trim().toLowerCase();
+  return vehicles.filter((v) => {
+    if (filter.branchId !== "ALL" && v.branchId !== filter.branchId) return false;
+    if (!matchesModelFilter(filter.modelCode, v.modelCode, v.modelName)) return false;
+    if (q) {
+      const hay = `${v.modelCode} ${v.modelName} ${v.branchName || ""} ${v.chassisNumber} ${v.engineNumber || ""} ${v.colorName || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
 export function computeStockAgingReport(
   vehicles: VehicleRecord[],
   filter: ReportFilterState
 ): StockAgingModelRow[] {
   const nowMs = Date.now();
-  const q = filter.searchTerm.trim().toLowerCase();
   const byKey = new Map<string, StockAgingModelRow>();
 
-  vehicles.forEach((v) => {
-    if (filter.branchId !== "ALL" && v.branchId !== filter.branchId) return;
-    if (q) {
-      const hay = `${v.modelCode} ${v.modelName} ${v.branchName || ""} ${v.chassisNumber}`.toLowerCase();
-      if (!hay.includes(q)) return;
-    }
-
+  filterReportVehicles(vehicles, filter).forEach((v) => {
     const branchLabel = v.branchName || v.branchId || "Tirupattur";
-    const key = `${branchLabel}__${(v.modelCode || v.modelName).toUpperCase()}`;
+    const key = `${branchLabel}__${normalizeModelFilterKey(v.modelCode, v.modelName) || "STD"}`;
     const row = byKey.get(key) || {
       modelCode: v.modelCode || "-",
       modelName: v.modelName || "-",
@@ -132,16 +208,48 @@ export function computePurchaseGstReport(
   filter: ReportFilterState
 ): PurchaseGstSummary {
   const q = filter.searchTerm.trim().toLowerCase();
-  const filtered = vouchers.filter((v) => {
-    if (filter.branchId !== "ALL" && v.branchId !== filter.branchId) return false;
-    if (!isDateInRange(v.invoiceDate || v.createdAt, filter.startDate, filter.endDate)) return false;
-    if (!q) return true;
-    return (
-      v.voucherNumber.toLowerCase().includes(q) ||
-      v.supplierInvoiceNo.toLowerCase().includes(q) ||
-      v.plantLocation.toLowerCase().includes(q) ||
-      v.branchName.toLowerCase().includes(q)
-    );
+  const hasModelFilter = filter.modelCode !== "ALL";
+  const filtered: SprintVoucherRecord[] = [];
+
+  vouchers.forEach((v) => {
+    if (filter.branchId !== "ALL" && v.branchId !== filter.branchId) return;
+    if (!isDateInRange(v.invoiceDate || v.createdAt, filter.startDate, filter.endDate)) return;
+
+    const items = v.items || [];
+    const matchingItems = hasModelFilter
+      ? items.filter((it) => matchesModelFilter(filter.modelCode, it.modelCode, it.modelName))
+      : items;
+    if (hasModelFilter && matchingItems.length === 0) return;
+
+    if (q) {
+      const headerMatch =
+        v.voucherNumber.toLowerCase().includes(q) ||
+        v.supplierInvoiceNo.toLowerCase().includes(q) ||
+        v.plantLocation.toLowerCase().includes(q) ||
+        v.branchName.toLowerCase().includes(q);
+      const itemMatch = matchingItems.some(
+        (it) =>
+          it.modelCode.toLowerCase().includes(q) ||
+          it.modelName.toLowerCase().includes(q) ||
+          (it.chassisList || []).some((c) => c.chassisNumber.toLowerCase().includes(q))
+      );
+      if (!headerMatch && !itemMatch) return;
+    }
+
+    if (!hasModelFilter || matchingItems.length === items.length) {
+      filtered.push(v);
+      return;
+    }
+
+    filtered.push({
+      ...v,
+      items: matchingItems,
+      totalQuantity: matchingItems.reduce((s, it) => s + (Number(it.quantity) || 0), 0),
+      subtotal: roundInr(matchingItems.reduce((s, it) => s + (Number(it.grossAmount) || 0), 0)),
+      taxAmount: roundInr(matchingItems.reduce((s, it) => s + (Number(it.gstAmount) || 0), 0)),
+      cessAmount: roundInr(matchingItems.reduce((s, it) => s + (Number(it.cessAmount) || 0), 0)),
+      grandTotal: roundInr(matchingItems.reduce((s, it) => s + (Number(it.netAmount) || 0), 0)),
+    });
   });
 
   let totalUnits = 0;
@@ -184,24 +292,55 @@ export function computeTransfersReport(
   filter: ReportFilterState
 ): TransferReportSummary {
   const q = filter.searchTerm.trim().toLowerCase();
-  const filtered = transfers.filter((t) => {
+  const hasModelFilter = filter.modelCode !== "ALL";
+  const filtered: SprintTransferRecord[] = [];
+
+  transfers.forEach((t) => {
     if (
       filter.branchId !== "ALL" &&
       t.fromBranchId !== filter.branchId &&
       t.toBranchId !== filter.branchId
     ) {
-      return false;
+      return;
     }
     if (!isDateInRange(t.dispatchDate || t.dispatchedAt, filter.startDate, filter.endDate)) {
-      return false;
+      return;
     }
-    if (!q) return true;
-    return (
-      t.challanNumber.toLowerCase().includes(q) ||
-      t.fromBranchName.toLowerCase().includes(q) ||
-      (t.toBranchName || "").toLowerCase().includes(q) ||
-      (t.toSubDealerName || "").toLowerCase().includes(q)
-    );
+
+    const items = t.items || [];
+    const matchingItems = hasModelFilter
+      ? items.filter((it) => matchesModelFilter(filter.modelCode, it.modelCode, it.modelName))
+      : items;
+    if (hasModelFilter && matchingItems.length === 0) return;
+
+    if (q) {
+      const headerMatch =
+        t.challanNumber.toLowerCase().includes(q) ||
+        t.fromBranchName.toLowerCase().includes(q) ||
+        (t.toBranchName || "").toLowerCase().includes(q) ||
+        (t.toSubDealerName || "").toLowerCase().includes(q);
+      const itemMatch = matchingItems.some(
+        (it) =>
+          it.modelCode.toLowerCase().includes(q) ||
+          it.modelName.toLowerCase().includes(q) ||
+          it.chassisNumber.toLowerCase().includes(q)
+      );
+      if (!headerMatch && !itemMatch) return;
+    }
+
+    if (!hasModelFilter || matchingItems.length === items.length) {
+      filtered.push(t);
+      return;
+    }
+
+    filtered.push({
+      ...t,
+      items: matchingItems,
+      totalQuantity: matchingItems.length,
+      wholesaleTotalAmount: roundInr(
+        matchingItems.reduce((s, it) => s + (Number(it.wholesaleRate) || 0), 0)
+      ),
+    });
   });
 
   let totalUnits = 0;
@@ -241,24 +380,55 @@ export function computeReturnsReport(
   filter: ReportFilterState
 ): ReturnReportSummary {
   const q = filter.searchTerm.trim().toLowerCase();
-  const filtered = returns.filter((r) => {
+  const hasModelFilter = filter.modelCode !== "ALL";
+  const filtered: VehicleReturnRecord[] = [];
+
+  returns.forEach((r) => {
     if (
       filter.branchId !== "ALL" &&
       r.toBranchId !== filter.branchId &&
       r.fromBranchId !== filter.branchId
     ) {
-      return false;
+      return;
     }
     if (!isDateInRange(r.returnDate || r.createdAt, filter.startDate, filter.endDate)) {
-      return false;
+      return;
     }
-    if (!q) return true;
-    return (
-      r.returnNoteNo.toLowerCase().includes(q) ||
-      (r.fromSubDealerName || "").toLowerCase().includes(q) ||
-      (r.fromBranchName || "").toLowerCase().includes(q) ||
-      r.reason.toLowerCase().includes(q)
-    );
+
+    const items = r.items || [];
+    const matchingItems = hasModelFilter
+      ? items.filter((it) => matchesModelFilter(filter.modelCode, it.modelCode, it.modelName))
+      : items;
+    if (hasModelFilter && matchingItems.length === 0) return;
+
+    if (q) {
+      const headerMatch =
+        r.returnNoteNo.toLowerCase().includes(q) ||
+        (r.fromSubDealerName || "").toLowerCase().includes(q) ||
+        (r.fromBranchName || "").toLowerCase().includes(q) ||
+        r.reason.toLowerCase().includes(q);
+      const itemMatch = matchingItems.some(
+        (it) =>
+          it.modelCode.toLowerCase().includes(q) ||
+          it.modelName.toLowerCase().includes(q) ||
+          it.chassisNumber.toLowerCase().includes(q)
+      );
+      if (!headerMatch && !itemMatch) return;
+    }
+
+    if (!hasModelFilter || matchingItems.length === items.length) {
+      filtered.push(r);
+      return;
+    }
+
+    filtered.push({
+      ...r,
+      items: matchingItems,
+      totalQuantity: matchingItems.length,
+      totalCreditAmount: roundInr(
+        matchingItems.reduce((s, it) => s + (Number(it.creditRate) || 0), 0)
+      ),
+    });
   });
 
   let totalUnits = 0;
@@ -354,10 +524,11 @@ export function computeDailyEodReport(params: {
   filter: ReportFilterState;
 }): DailyEodSummary {
   const { vehicles, purchaseReport, transferReport, returnReport, ybcReport, filter } = params;
-  const scopedVehicles =
-    filter.branchId === "ALL"
-      ? vehicles
-      : vehicles.filter((v) => v.branchId === filter.branchId);
+  const scopedVehicles = vehicles.filter(
+    (v) =>
+      (filter.branchId === "ALL" || v.branchId === filter.branchId) &&
+      matchesModelFilter(filter.modelCode, v.modelCode, v.modelName)
+  );
 
   const closingAvailableStock = scopedVehicles.filter((v) => v.status === "AVAILABLE").length;
   const closingWithDealers = scopedVehicles.filter((v) => v.status === "WITH_DEALER").length;

@@ -1,4 +1,7 @@
 import {
+  SupplierLedgerRow,
+  YbcDealerStatement,
+  YbcMasterReport,
   downloadDealerLedgerExcel,
   downloadDealerLedgerPdf,
   downloadReturnsRegisterExcel,
@@ -10,10 +13,17 @@ import {
   toExcelBalance,
 } from "@/features/accounts";
 import {
+  SprintTransferRecord,
   downloadTransfersRegisterExcel,
   downloadTransfersRegisterPdf,
 } from "@/features/transfers";
-import { exportMultiSheetExcel, exportSingleSheetExcel } from "@/shared/utils/excelExport";
+import { downloadSafeCsv } from "@/shared/utils/csvExport";
+import {
+  ExcelCellValue,
+  ExcelSheetDefinition,
+  exportMultiSheetExcel,
+  exportSingleSheetExcel,
+} from "@/shared/utils/excelExport";
 import { exportTablePdf, formatPdfInr } from "@/shared/utils/pdfExport";
 import { VehicleRecord } from "@/types/inventory";
 import {
@@ -25,44 +35,201 @@ import {
   TransferReportSummary,
   YbcAccountsReportSummary,
 } from "./reports.schema";
+import { getVehicleAgeDays, matchesModelFilter } from "./reports.service";
+import { downloadStockTrackerWorkbook } from "./stockTracker.excel";
+import { StockTrackerReport } from "./stockTracker.service";
 
 const stamp = () => new Date().toISOString().slice(0, 10);
+
+const STOCK_AGING_HEADERS = [
+  "Branch",
+  "Model Code",
+  "Model Name",
+  "Available",
+  "In Transit",
+  "With Dealer",
+  "Sold",
+  "Total",
+  "0-15d",
+  "16-30d",
+  "31-60d",
+  "60+d",
+  "Stock Value (INR)",
+];
+
+function buildStockAgingRows(rows: StockAgingModelRow[]): ExcelCellValue[][] {
+  return rows.map((r) => [
+    r.branchName,
+    r.modelCode,
+    r.modelName,
+    r.available,
+    r.inTransit,
+    r.withDealer,
+    r.sold,
+    r.totalUnits,
+    r.age0to15,
+    r.age16to30,
+    r.age31to60,
+    r.age60Plus,
+    r.stockValue,
+  ]);
+}
 
 export function exportStockAgingExcel(rows: StockAgingModelRow[]): void {
   exportSingleSheetExcel(
     `MMC_Stock_Summary_Aging_${stamp()}.xlsx`,
     "Stock & Aging",
-    [
-      "Branch",
-      "Model Code",
-      "Model Name",
-      "Available",
-      "In Transit",
-      "With Dealer",
-      "Sold",
-      "Total",
-      "0-15d",
-      "16-30d",
-      "31-60d",
-      "60+d",
-      "Stock Value (INR)",
-    ],
-    rows.map((r) => [
-      r.branchName,
-      r.modelCode,
+    STOCK_AGING_HEADERS,
+    buildStockAgingRows(rows)
+  );
+}
+
+export function exportStockAgingCsv(rows: StockAgingModelRow[]): void {
+  downloadSafeCsv(
+    `MMC_Stock_Summary_Aging_${stamp()}.csv`,
+    STOCK_AGING_HEADERS,
+    buildStockAgingRows(rows)
+  );
+}
+
+export function exportStockTrackerExcel(
+  tracker: StockTrackerReport,
+  agingRows: StockAgingModelRow[] = []
+): void {
+  downloadStockTrackerWorkbook({ report: tracker, agingRows });
+}
+
+export function exportModelWiseStockCsv(tracker: StockTrackerReport): void {
+  const headers = ["Model Name", ...tracker.locations, "Overall Total"];
+  const rows = [
+    ...tracker.modelWiseRows.map((r) => [
       r.modelName,
-      r.available,
-      r.inTransit,
-      r.withDealer,
-      r.sold,
-      r.totalUnits,
-      r.age0to15,
-      r.age16to30,
-      r.age31to60,
-      r.age60Plus,
-      r.stockValue,
+      ...tracker.locations.map((loc) => r.counts[loc] || 0),
+      r.overallTotal,
+    ]),
+    [
+      "GRAND TOTAL",
+      ...tracker.locations.map((loc) => tracker.grandTotalsByLocation[loc] || 0),
+      tracker.grandTotal,
+    ],
+  ];
+  downloadSafeCsv(`MMC_Model_Wise_Stock_${stamp()}.csv`, headers, rows);
+}
+
+export async function exportModelWiseStockPdf(tracker: StockTrackerReport): Promise<void> {
+  const headers = ["Model Name", ...tracker.locations, "Overall Total"];
+  const rows: (string | number)[][] = [
+    ...tracker.modelWiseRows.map((r) => [
+      r.modelName,
+      ...tracker.locations.map((loc) => r.counts[loc] || 0),
+      r.overallTotal,
+    ]),
+    [
+      "GRAND TOTAL",
+      ...tracker.locations.map((loc) => tracker.grandTotalsByLocation[loc] || 0),
+      tracker.grandTotal,
+    ],
+  ];
+  await exportTablePdf({
+    fileName: `MMC_Model_Wise_Stock_${stamp()}.pdf`,
+    title: "Vehicle Stock Daily Tracker — Model Wise Stock",
+    subtitle: `${tracker.modelWiseRows.length} Models | ${tracker.grandTotal} Total Active Units`,
+    orientation: "landscape",
+    meta: [
+      { label: "Total Active Stock", value: `${tracker.grandTotal} Units` },
+      { label: "Locations", value: `${tracker.locations.length} Holders` },
+    ],
+    headers,
+    rows,
+  });
+}
+
+export function exportColorMasterCsv(tracker: StockTrackerReport): void {
+  const headers = ["Model Name", "Colour", ...tracker.locations, "Total"];
+  const rows = [
+    [
+      "TOTAL",
+      "",
+      ...tracker.locations.map((loc) => tracker.colorMasterColumnTotals[loc] || 0),
+      tracker.grandTotal,
+    ],
+    ...tracker.colorMasterRows.map((r) => [
+      r.masterModel,
+      r.color,
+      ...tracker.locations.map((loc) => r.counts[loc] || 0),
+      r.rowTotal,
+    ]),
+  ];
+  downloadSafeCsv(`MMC_Model_Colour_Master_${stamp()}.csv`, headers, rows);
+}
+
+export async function exportColorMasterPdf(tracker: StockTrackerReport): Promise<void> {
+  const headers = ["Model Name", "Colour", ...tracker.locations, "Total"];
+  const rows: (string | number)[][] = [
+    [
+      "TOTAL",
+      "-",
+      ...tracker.locations.map((loc) => tracker.colorMasterColumnTotals[loc] || 0),
+      tracker.grandTotal,
+    ],
+    ...tracker.colorMasterRows.map((r) => [
+      r.masterModel,
+      r.color,
+      ...tracker.locations.map((loc) => r.counts[loc] || 0),
+      r.rowTotal,
+    ]),
+  ];
+  await exportTablePdf({
+    fileName: `MMC_Model_Colour_Master_${stamp()}.pdf`,
+    title: "Vehicle Stock Daily Tracker — Model Colour Master",
+    subtitle: `${tracker.colorMasterRows.length} Model/Colour Combinations | ${tracker.grandTotal} Units`,
+    orientation: "landscape",
+    meta: [
+      { label: "Total Active Stock", value: `${tracker.grandTotal} Units` },
+      { label: "Locations", value: `${tracker.locations.length} Holders` },
+    ],
+    headers,
+    rows,
+  });
+}
+
+export function exportDailyUploadCsv(tracker: StockTrackerReport): void {
+  downloadSafeCsv(
+    `MMC_Daily_Stock_Upload_${stamp()}.csv`,
+    ["RNo", "Vehicle Model", "Vehicle Color", "Chassis No", "Engine No", "Branch", "Master Model", "Master Colour", "Status"],
+    tracker.uploadRows.map((u) => [
+      u.rNo,
+      u.rawModel,
+      u.rawColor,
+      u.chassisNumber,
+      u.engineNumber,
+      u.branchLocation,
+      u.masterModel,
+      u.masterColor,
+      u.status,
     ])
   );
+}
+
+export async function exportDailyUploadPdf(tracker: StockTrackerReport): Promise<void> {
+  await exportTablePdf({
+    fileName: `MMC_Daily_Stock_Upload_${stamp()}.pdf`,
+    title: "Vehicle Stock Daily Tracker — Daily Stock Upload (Chassis Register)",
+    subtitle: `${tracker.uploadRows.length} Active Vehicles across Branches & YBC Dealers`,
+    orientation: "landscape",
+    meta: [{ label: "Total Active Units", value: `${tracker.uploadRows.length} Units` }],
+    headers: ["RNo", "Master Model", "Colour", "Chassis No", "Engine No", "Branch / Holder", "Invoice Model", "Status"],
+    rows: tracker.uploadRows.map((u) => [
+      u.rNo,
+      u.masterModel,
+      u.masterColor,
+      u.chassisNumber,
+      u.engineNumber,
+      u.branchLocation,
+      u.rawModel,
+      u.status,
+    ]),
+  });
 }
 
 export async function exportStockAgingPdf(rows: StockAgingModelRow[]): Promise<void> {
@@ -106,46 +273,64 @@ export async function exportStockAgingPdf(rows: StockAgingModelRow[]): Promise<v
   });
 }
 
-export function exportPurchaseGstExcel(report: PurchaseGstSummary): void {
+const PURCHASE_GST_HEADERS = [
+  "S.No",
+  "Voucher No",
+  "Invoice No",
+  "Invoice Date",
+  "Mode",
+  "Plant",
+  "Branch",
+  "Qty",
+  "Gross Taxable (INR)",
+  "GST Amount (INR)",
+  "CESS (INR)",
+  "Grand Net Total (INR)",
+];
+
+function buildPurchaseGstRows(report: PurchaseGstSummary): ExcelCellValue[][] {
+  return report.vouchers.map((v, i) => [
+    i + 1,
+    v.voucherNumber,
+    v.supplierInvoiceNo,
+    v.invoiceDate,
+    v.entryMode,
+    v.plantLocation,
+    v.branchName,
+    v.totalQuantity,
+    v.subtotal,
+    v.taxAmount,
+    v.cessAmount,
+    v.grandTotal,
+  ]);
+}
+
+export function exportPurchaseGstExcel(report: PurchaseGstSummary, subtitleNote?: string): void {
+  void subtitleNote;
   exportSingleSheetExcel(
     `MMC_Purchase_GST_Report_${stamp()}.xlsx`,
     "Purchase & GST",
-    [
-      "S.No",
-      "Voucher No",
-      "Invoice No",
-      "Invoice Date",
-      "Mode",
-      "Plant",
-      "Branch",
-      "Qty",
-      "Gross Taxable (INR)",
-      "GST Amount (INR)",
-      "CESS (INR)",
-      "Grand Net Total (INR)",
-    ],
-    report.vouchers.map((v, i) => [
-      i + 1,
-      v.voucherNumber,
-      v.supplierInvoiceNo,
-      v.invoiceDate,
-      v.entryMode,
-      v.plantLocation,
-      v.branchName,
-      v.totalQuantity,
-      v.subtotal,
-      v.taxAmount,
-      v.cessAmount,
-      v.grandTotal,
-    ])
+    PURCHASE_GST_HEADERS,
+    buildPurchaseGstRows(report)
   );
 }
 
-export async function exportPurchaseGstPdf(report: PurchaseGstSummary): Promise<void> {
+export function exportPurchaseGstCsv(report: PurchaseGstSummary): void {
+  downloadSafeCsv(
+    `MMC_Purchase_GST_Report_${stamp()}.csv`,
+    PURCHASE_GST_HEADERS,
+    buildPurchaseGstRows(report)
+  );
+}
+
+export async function exportPurchaseGstPdf(
+  report: PurchaseGstSummary,
+  subtitleNote?: string
+): Promise<void> {
   await exportTablePdf({
     fileName: `MMC_Purchase_GST_Report_${stamp()}.pdf`,
     title: "Purchase & Inward GST Report",
-    subtitle: `${report.totalVouchers} Vouchers | ${report.totalUnits} Units`,
+    subtitle: `${report.totalVouchers} Vouchers | ${report.totalUnits} Units${subtitleNote ? ` | ${subtitleNote}` : ""}`,
     orientation: "landscape",
     meta: [
       { label: "Gross Taxable", value: formatPdfInr(report.grossTaxable) },
@@ -180,13 +365,394 @@ export async function exportPurchaseGstPdf(report: PurchaseGstSummary): Promise<
   });
 }
 
+const DAILY_EOD_HEADERS = ["Category", "Metric", "Units", "Amount (INR)", "Details / Breakdown"];
+
+function buildDailyEodRows(eod: DailyEodSummary): ExcelCellValue[][] {
+  return eod.rows.map((r) => [r.category, r.metric, r.units, r.amount, r.remarks]);
+}
+
 export function exportDailyEodExcel(eod: DailyEodSummary): void {
   exportSingleSheetExcel(
     `MMC_Consolidated_EOD_Report_${stamp()}.xlsx`,
     "Consolidated EOD",
-    ["Category", "Metric", "Units", "Amount (INR)", "Details / Breakdown"],
-    eod.rows.map((r) => [r.category, r.metric, r.units, r.amount, r.remarks])
+    DAILY_EOD_HEADERS,
+    buildDailyEodRows(eod)
   );
+}
+
+export function exportDailyEodCsv(eod: DailyEodSummary): void {
+  downloadSafeCsv(
+    `MMC_Consolidated_EOD_Report_${stamp()}.csv`,
+    DAILY_EOD_HEADERS,
+    buildDailyEodRows(eod)
+  );
+}
+
+export function exportSupplierLedgerCsv(rows: SupplierLedgerRow[]): void {
+  downloadSafeCsv(
+    `MMC_Purchase_Ledger_${stamp()}.csv`,
+    [
+      "S.No",
+      "Date",
+      "Particular",
+      "Units",
+      "Voucher No",
+      "Invoice / Ref",
+      "Plant",
+      "Debit (Paid)",
+      "Credit (Billed)",
+      "Balance",
+    ],
+    rows.map((r, i) => [
+      i + 1,
+      r.entryDate,
+      r.description,
+      r.chassisItems?.length || r.quantity || 0,
+      r.voucherNo,
+      r.referenceNo || r.supplierInvoiceNo || "-",
+      r.plantLocation,
+      r.debit || 0,
+      r.credit || 0,
+      r.balance,
+    ])
+  );
+}
+
+export function exportTransfersCsv(transfers: SprintTransferRecord[]): void {
+  downloadSafeCsv(
+    `MMC_Transfers_Register_${stamp()}.csv`,
+    ["S.No", "Challan No", "Dispatch Date", "From Branch", "Destination", "Type", "Units", "Value (INR)", "Status"],
+    transfers.map((t, i) => [
+      i + 1,
+      t.challanNumber,
+      t.dispatchDate,
+      t.fromBranchName,
+      t.toBranchName || t.toSubDealerName || "-",
+      t.destinationKind.replace("_", " "),
+      t.totalQuantity,
+      t.wholesaleTotalAmount,
+      t.status,
+    ])
+  );
+}
+
+export function exportReturnsCsv(returns: ReturnReportSummary["returns"]): void {
+  downloadSafeCsv(
+    `MMC_Vehicle_Returns_${stamp()}.csv`,
+    ["S.No", "Return Note", "Return Date", "Source Type", "Returned From", "Units", "Credit Reversed (INR)", "Reason"],
+    returns.map((r, i) => [
+      i + 1,
+      r.returnNoteNo,
+      r.returnDate,
+      r.sourceType,
+      r.fromSubDealerName || r.fromBranchName || "-",
+      r.totalQuantity,
+      r.totalCreditAmount,
+      r.reason,
+    ])
+  );
+}
+
+export function exportDealerLedgerCsv(statement: YbcDealerStatement): void {
+  downloadSafeCsv(
+    `MMC_YBC_Ledger_${statement.dealerCode || "Dealer"}_${stamp()}.csv`,
+    ["Date", "Particular", "Model", "Bill No", "Debit (CR Received)", "Credit (DR Billed)", "Balance"],
+    statement.rows.map((r) => [
+      r.date || "-",
+      r.particular,
+      r.modelCode || "-",
+      r.billNo || "-",
+      r.debit,
+      r.credit,
+      r.balance,
+    ])
+  );
+}
+
+export function exportYbcMasterCsv(report: YbcMasterReport): void {
+  downloadSafeCsv(
+    `MMC_YBC_Accounts_Summary_${stamp()}.csv`,
+    ["S.No", "Dealer / Branch", "Loc", "Net Balance", "Open", "Pur", "Tra", "Ret", "Sale", "Closing Stock", "Reg Pending"],
+    report.rows.map((r, i) => [
+      r.sNo ?? i + 1,
+      r.name,
+      r.loc,
+      r.amount !== null ? toExcelBalance(r.amount) : "-",
+      r.stock.open,
+      r.stock.pur,
+      r.stock.tra ?? "-",
+      r.stock.ret ?? "-",
+      r.stock.sale,
+      r.stock.stock,
+      r.registration.closing,
+    ])
+  );
+}
+
+export interface ModelReportExportContext {
+  modelKey: string;
+  modelCode: string;
+  modelName: string;
+  scopeLabel?: string;
+  stockRows: StockAgingModelRow[];
+  vehicles: VehicleRecord[];
+  purchaseReport?: PurchaseGstSummary;
+  transferReport?: TransferReportSummary;
+  returnReport?: ReturnReportSummary;
+}
+
+const MODEL_CHASSIS_HEADERS = [
+  "S.No",
+  "Branch",
+  "Status",
+  "Holder Type",
+  "Model Code",
+  "Model Name",
+  "Color",
+  "Chassis No",
+  "Engine No",
+  "Age (Days)",
+  "Inward Date",
+  "Purchase Rate (INR)",
+];
+
+function sortModelVehicles(vehicles: VehicleRecord[]): VehicleRecord[] {
+  const rank: Record<string, number> = {
+    AVAILABLE: 1,
+    IN_TRANSIT: 2,
+    WITH_DEALER: 3,
+    RESERVED: 4,
+    TRANSFER_PENDING: 5,
+    SOLD: 6,
+    DELIVERED: 7,
+  };
+  return [...vehicles].sort(
+    (a, b) =>
+      (rank[a.status] ?? 9) - (rank[b.status] ?? 9) ||
+      (a.branchName || "").localeCompare(b.branchName || "") ||
+      a.chassisNumber.localeCompare(b.chassisNumber)
+  );
+}
+
+function buildModelChassisRows(vehicles: VehicleRecord[]): ExcelCellValue[][] {
+  const nowMs = Date.now();
+  return sortModelVehicles(vehicles).map((v, i) => [
+    i + 1,
+    v.branchName || v.branchId || "-",
+    v.status,
+    v.currentHolderType || "BRANCH",
+    v.modelCode || "-",
+    v.modelName || "-",
+    v.colorName || "-",
+    v.chassisNumber || "-",
+    v.engineNumber || "-",
+    getVehicleAgeDays(v, nowMs),
+    (v.inwardDate || v.createdAt || "").slice(0, 10) || "-",
+    Number(v.purchaseRate) || 0,
+  ]);
+}
+
+function safeModelSlug(ctx: ModelReportExportContext): string {
+  const raw = `${ctx.modelName || ""}_${ctx.modelCode || ctx.modelKey}`
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 36);
+  return raw || "Model";
+}
+
+export function exportModelReportExcel(ctx: ModelReportExportContext): void {
+  const slug = safeModelSlug(ctx);
+  const chassisRows = buildModelChassisRows(ctx.vehicles);
+
+  const sheets: ExcelSheetDefinition[] = [
+    {
+      name: "1. Stock & Aging",
+      headers: STOCK_AGING_HEADERS,
+      rows: buildStockAgingRows(ctx.stockRows),
+    },
+    {
+      name: "2. Chassis Details",
+      headers: MODEL_CHASSIS_HEADERS,
+      rows: chassisRows,
+    },
+  ];
+
+  const purchaseRows: ExcelCellValue[][] = [];
+  (ctx.purchaseReport?.vouchers || []).forEach((v) => {
+    (v.items || []).forEach((it) => {
+      if (!matchesModelFilter(ctx.modelKey, it.modelCode, it.modelName)) return;
+      purchaseRows.push([
+        v.invoiceDate,
+        v.voucherNumber,
+        v.supplierInvoiceNo,
+        v.plantLocation,
+        v.branchName,
+        it.modelCode,
+        it.modelName,
+        it.colorName,
+        it.quantity,
+        it.grossAmount,
+        it.gstAmount,
+        it.cessAmount,
+        it.netAmount,
+      ]);
+    });
+  });
+
+  if (purchaseRows.length > 0) {
+    sheets.push({
+      name: "3. Purchase History",
+      headers: [
+        "Invoice Date",
+        "Voucher No",
+        "Supplier Invoice",
+        "Plant",
+        "Branch",
+        "Model Code",
+        "Model Name",
+        "Color",
+        "Qty",
+        "Gross (INR)",
+        "GST (INR)",
+        "CESS (INR)",
+        "Net Total (INR)",
+      ],
+      rows: purchaseRows,
+    });
+  }
+
+  const movementRows: ExcelCellValue[][] = [];
+  (ctx.transferReport?.transfers || []).forEach((t) => {
+    (t.items || []).forEach((it) => {
+      if (!matchesModelFilter(ctx.modelKey, it.modelCode, it.modelName)) return;
+      movementRows.push([
+        t.dispatchDate,
+        "DISPATCH",
+        t.challanNumber,
+        `${t.fromBranchName} -> ${t.toBranchName || t.toSubDealerName || "-"}`,
+        it.chassisNumber,
+        it.engineNumber,
+        it.colorName,
+        t.status,
+        it.wholesaleRate,
+      ]);
+    });
+  });
+  (ctx.returnReport?.returns || []).forEach((r) => {
+    (r.items || []).forEach((it) => {
+      if (!matchesModelFilter(ctx.modelKey, it.modelCode, it.modelName)) return;
+      movementRows.push([
+        r.returnDate,
+        "RETURN",
+        r.returnNoteNo,
+        `${r.fromSubDealerName || r.fromBranchName || "-"} -> ${r.toBranchName}`,
+        it.chassisNumber,
+        it.engineNumber,
+        it.colorName,
+        r.reason,
+        it.creditRate,
+      ]);
+    });
+  });
+
+  if (movementRows.length > 0) {
+    sheets.push({
+      name: "4. Transfers & Returns",
+      headers: [
+        "Date",
+        "Movement Type",
+        "Document No",
+        "Route / Party",
+        "Chassis No",
+        "Engine No",
+        "Color",
+        "Status / Reason",
+        "Amount (INR)",
+      ],
+      rows: movementRows,
+    });
+  }
+
+  exportMultiSheetExcel(`MMC_Model_${slug}_${stamp()}.xlsx`, sheets);
+}
+
+export function exportModelReportCsv(ctx: ModelReportExportContext): void {
+  const slug = safeModelSlug(ctx);
+  if (ctx.vehicles.length > 0) {
+    downloadSafeCsv(
+      `MMC_Model_${slug}_${stamp()}.csv`,
+      MODEL_CHASSIS_HEADERS,
+      buildModelChassisRows(ctx.vehicles)
+    );
+    return;
+  }
+  downloadSafeCsv(
+    `MMC_Model_${slug}_${stamp()}.csv`,
+    STOCK_AGING_HEADERS,
+    buildStockAgingRows(ctx.stockRows)
+  );
+}
+
+export async function exportModelReportPdf(ctx: ModelReportExportContext): Promise<void> {
+  const slug = safeModelSlug(ctx);
+  const sorted = sortModelVehicles(ctx.vehicles);
+  const nowMs = Date.now();
+  const avail = ctx.stockRows.reduce((s, r) => s + r.available, 0);
+  const transitAndDealer = ctx.stockRows.reduce((s, r) => s + r.inTransit + r.withDealer, 0);
+  const sold = ctx.stockRows.reduce((s, r) => s + r.sold, 0);
+  const totalValue = ctx.stockRows.reduce((s, r) => s + r.stockValue, 0);
+
+  if (sorted.length > 0) {
+    await exportTablePdf({
+      fileName: `MMC_Model_${slug}_${stamp()}.pdf`,
+      title: `Model Report — ${ctx.modelName}${ctx.modelCode && ctx.modelCode !== "-" ? ` (${ctx.modelCode})` : ""}`,
+      subtitle: `${ctx.scopeLabel || "All Branches"} | ${sorted.length} Vehicle Unit(s)`,
+      orientation: "landscape",
+      meta: [
+        { label: "Available", value: `${avail} Units` },
+        { label: "Transit / Dealer", value: `${transitAndDealer} Units` },
+        { label: "Sold / Delivered", value: `${sold} Units` },
+        { label: "Active Stock Value", value: formatPdfInr(totalValue) },
+      ],
+      headers: ["S.No", "Branch", "Status", "Color", "Chassis No", "Engine No", "Age", "Purchase Rate"],
+      rows: sorted.map((v, i) => [
+        i + 1,
+        v.branchName || v.branchId || "-",
+        v.status,
+        v.colorName || "-",
+        v.chassisNumber || "-",
+        v.engineNumber || "-",
+        `${getVehicleAgeDays(v, nowMs)}d`,
+        formatPdfInr(Number(v.purchaseRate) || 0),
+      ]),
+    });
+    return;
+  }
+
+  await exportTablePdf({
+    fileName: `MMC_Model_${slug}_${stamp()}.pdf`,
+    title: `Model Report — ${ctx.modelName}${ctx.modelCode && ctx.modelCode !== "-" ? ` (${ctx.modelCode})` : ""}`,
+    subtitle: `${ctx.scopeLabel || "All Branches"} | ${ctx.stockRows.length} Group(s)`,
+    orientation: "landscape",
+    meta: [
+      { label: "Available", value: `${avail} Units` },
+      { label: "Active Stock Value", value: formatPdfInr(totalValue) },
+    ],
+    headers: ["Branch", "Model", "Avail", "Transit", "Dealer", "Sold", "0-15d", "16-30d", "31-60d", "60+d", "Value"],
+    rows: ctx.stockRows.map((r) => [
+      r.branchName,
+      `${r.modelName} (${r.modelCode})`,
+      r.available,
+      r.inTransit,
+      r.withDealer,
+      r.sold,
+      r.age0to15,
+      r.age16to30,
+      r.age31to60,
+      r.age60Plus,
+      formatPdfInr(r.stockValue),
+    ]),
+  });
 }
 
 export async function exportDailyEodPdf(eod: DailyEodSummary): Promise<void> {

@@ -69,7 +69,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) return;
       const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
+      const spaceAbove = rect.top - 72;
       setOpenUpward(placement === "down" ? false : spaceBelow < 240 && spaceAbove > spaceBelow);
 
       if (matchTriggerWidth) {
