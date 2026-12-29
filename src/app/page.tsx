@@ -38,6 +38,7 @@ import toast from "react-hot-toast";
 export default function InventoryDashboardPage() {
   const router = useRouter();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [hasCachedAuth, setHasCachedAuth] = useState(false);
   const [hasCompletedInitialLoad, setHasCompletedInitialLoad] = useState(false);
   const [suppressInitialStockLoader, setSuppressInitialStockLoader] = useState(false);
 
@@ -73,11 +74,18 @@ export default function InventoryDashboardPage() {
   // Verify live Firebase Auth session & `(default)/users/{uid}` profile on client
   useEffect(() => {
     let active = true;
+    const cachedUser = AuthService.getCurrentUser();
+    setHasCachedAuth(Boolean(cachedUser));
+    if (!cachedUser) {
+      router.replace("/login");
+    }
     void AuthService.verifySession().then((user) => {
       if (!active) return;
       if (!user) {
+        setHasCachedAuth(false);
         router.replace("/login");
       } else {
+        setHasCachedAuth(true);
         setIsCheckingAuth(false);
       }
     });
@@ -229,6 +237,10 @@ export default function InventoryDashboardPage() {
     (!hasCompletedInitialLoad && isStockLoading && !suppressInitialStockLoader);
 
   if (showInitialRefreshOverlay) {
+    // Avoid flashing the dashboard loader before redirecting unauthenticated visitors to /login.
+    if (isCheckingAuth && !hasCachedAuth) {
+      return <div className="min-h-screen w-full bg-slate-50" />;
+    }
     let continuing = false;
     try {
       continuing =
