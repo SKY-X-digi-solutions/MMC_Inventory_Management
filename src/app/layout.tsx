@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { CancelHoverEffects } from "@/shared/ui/CancelHoverEffects";
 import { GlobalHorizontalDragScroll } from "@/shared/ui/GlobalHorizontalDragScroll";
+import { PwaRegistrar } from "@/components/pwa/PwaRegistrar";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -13,8 +14,33 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Maruthi Motors Inventory",
   title: "Maruthi Motors Yamaha | Vehicle Inventory Management",
   description: "Vehicle inventory and showroom yard management system for Yamaha Tirupattur MMC.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/icon-192x192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icon-512x512.png", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: "/icon-32.png",
+    apple: "/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "MMC Inventory",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#2563eb",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -24,10 +50,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${poppins.variable} ${poppins.className}`}>
-      <head>
-        <link rel="icon" href="/logo.png" />
-      </head>
       <body className={`${poppins.className} font-sans antialiased bg-slate-50 text-slate-900 min-h-screen`}>
+        <PwaRegistrar />
         <CancelHoverEffects />
         <GlobalHorizontalDragScroll />
         <Toaster

@@ -12,6 +12,7 @@ import {
   Menu,
 } from "lucide-react";
 import { AuthService, AuthUser } from "@/services/auth.service";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 interface HeaderProps {
   selectedBranch?: string;
@@ -114,8 +115,9 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Right: Profile & Logout */}
+        {/* Right: Install App, Profile & Logout */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <InstallAppButton variant="header" />
           {/* Profile Button - Icon Only with Hover Tooltip */}
           <div className="relative group">
             <button

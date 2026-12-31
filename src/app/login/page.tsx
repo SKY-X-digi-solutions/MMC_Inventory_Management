@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AuthService } from "@/services/auth.service";
 import { BikeMotionLoader } from "@/shared/ui/BikeMotionLoader";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import {
   ShieldCheck,
   User,
@@ -240,7 +241,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="w-full max-w-[460px] lg:max-w-[500px] mx-auto pb-4 text-center">
+        <div className="w-full max-w-[460px] lg:max-w-[500px] mx-auto pb-4 space-y-3 text-center">
+          <InstallAppButton variant="banner" />
           <p className="text-xs text-slate-400 font-medium">
             Authorized Personnel Only • Maruthi Motors Yamaha Dealership
           </p>

@@ -95,7 +95,15 @@ import {
 } from "../reports.schema";
 import { matchesModelFilter, normalizeModelFilterKey } from "../reports.service";
 import { useReports } from "../useReports";
+import { MarginReportsPanel } from "./MarginReportsPanel";
 import { ReportPreviewTables } from "./ReportPreviewTables";
+import {
+  DEFAULT_MARGIN_CATALOG_2026_12_08,
+  MARGIN_EFFECTIVE_DATE,
+  computeMarginRow,
+  exportInvMarginPricePdf,
+  exportInvMarginWorkbookExcel,
+} from "../marginReports.service";
 import { StockTrackerTables } from "./StockTrackerTables";
 import { YbcMasterReportTable } from "@/features/accounts/components/YbcMasterReportTable";
 import "../reports.ipad.css";
@@ -114,6 +122,7 @@ const STOCK_SUB_VIEWS: { id: StockReportSubView; label: string }[] = [
 
 const REPORT_TABS: { id: ReportTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "stock-aging", label: "Stock & Aging", icon: Warehouse },
+  { id: "margin-price", label: "Margin & Price List", icon: IndianRupee },
   { id: "purchase-gst", label: "Purchase & GST", icon: FileSpreadsheet },
   { id: "purchase-ledger", label: "Purchase Ledger", icon: BookOpen },
   { id: "transfers", label: "Stock Transfers", icon: ArrowRightLeft },
@@ -183,6 +192,8 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         if (stockSubView === "model-colour") return stockTracker.colorMasterRows.length;
         if (stockSubView === "daily-upload") return stockTracker.uploadRows.length;
         return stockRows.length;
+      case "margin-price":
+        return DEFAULT_MARGIN_CATALOG_2026_12_08.length;
       case "purchase-gst":
         return purchaseReport.vouchers.length;
       case "purchase-ledger":
@@ -410,6 +421,9 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
           exportStockAgingCsv(stockRows);
         }
         break;
+      case "margin-price":
+        exportInvMarginWorkbookExcel(DEFAULT_MARGIN_CATALOG_2026_12_08.map(computeMarginRow), MARGIN_EFFECTIVE_DATE);
+        return;
       case "purchase-gst":
         exportPurchaseGstCsv(purchaseReport);
         break;
@@ -446,6 +460,9 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         } else {
           exportStockAgingExcel(stockRows);
         }
+        break;
+      case "margin-price":
+        exportInvMarginWorkbookExcel(DEFAULT_MARGIN_CATALOG_2026_12_08.map(computeMarginRow), MARGIN_EFFECTIVE_DATE);
         break;
       case "purchase-gst":
         exportPurchaseGstExcel(purchaseReport);
@@ -491,6 +508,9 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         } else {
           await exportStockAgingPdf(stockRows);
         }
+        break;
+      case "margin-price":
+        exportInvMarginPricePdf(DEFAULT_MARGIN_CATALOG_2026_12_08.map(computeMarginRow), MARGIN_EFFECTIVE_DATE);
         break;
       case "purchase-gst":
         await exportPurchaseGstPdf(purchaseReport, modelNote);
@@ -580,6 +600,13 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
           { label: "Active Stock Valuation", value: `₹${formatInr(val)}`, tone: "slate", icon: IndianRupee },
         ];
       }
+      case "margin-price":
+        return [
+          { label: "Total Models", value: `${DEFAULT_MARGIN_CATALOG_2026_12_08.length} Models`, tone: "slate", icon: Layers3 },
+          { label: "Effective Date", value: MARGIN_EFFECTIVE_DATE, tone: "blue", icon: CalendarClock },
+          { label: "Sub-Dealer Margin", value: "YBC 70% / KND 50%", tone: "emerald", icon: TrendingUp },
+          { label: "Exports", value: "3 PDFs + Excel", tone: "amber", icon: FileSpreadsheet },
+        ];
       case "purchase-gst":
         return [
           { label: "Vouchers / Units", value: `${purchaseReport.totalVouchers} / ${purchaseReport.totalUnits} u`, tone: "slate", icon: Layers3 },
@@ -1038,6 +1065,8 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
               </div>
             )}
           </div>
+        ) : activeReport === "margin-price" ? (
+          <MarginReportsPanel externalSearch={searchTerm} />
         ) : (
           <ReportPreviewTables
             activeReport={activeReport}
@@ -1057,6 +1086,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
           />
         )}
         {!activeDealerStatement &&
+          activeReport !== "margin-price" &&
           !(activeReport === "stock-aging" && (stockSubView === "model-wise" || stockSubView === "model-colour")) && (
           <PaginationBar
             currentPage={safePage}
