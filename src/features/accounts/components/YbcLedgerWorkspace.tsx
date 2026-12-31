@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import { CheckCircle2, IndianRupee, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { CheckCircle2, IndianRupee, Search, TrendingDown, TrendingUp, UserPlus } from "lucide-react";
 import toast from "react-hot-toast";
 import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
-import { YbcTabLoader } from "@/features/ybc-registry";
+import {
+  YbcDealerEditorModal,
+  YbcTabLoader,
+  useYbcRegistry,
+} from "@/features/ybc-registry";
 import { ExportDropdown } from "@/shared/ui/ExportDropdown";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
@@ -24,7 +28,6 @@ import {
 import { YbcMasterReport } from "../ybcReport.schema";
 import { buildAllDealerStatements } from "../ybcStatement.service";
 import { DealerAccountDetailView } from "./DealerAccountDetailView";
-import { LedgerEntryModal, LedgerEntrySide } from "./LedgerEntryModal";
 import { YbcMasterReportTable } from "./YbcMasterReportTable";
 
 interface YbcLedgerWorkspaceProps {
@@ -65,10 +68,11 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
   const [period, setPeriod] = useState(() => defaultYbcReportPeriod());
   const [isAllDates, setIsAllDates] = useState(true);
   const [activeDealerId, setActiveDealerId] = useState<string | null>(null);
-  const [quickModalSide, setQuickModalSide] = useState<LedgerEntrySide | null>(null);
+  const [isAddDealerOpen, setIsAddDealerOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>("ALL");
   const rootRef = useRef<HTMLDivElement>(null);
+  const { saveDealer, isSaving: isSavingDealer } = useYbcRegistry("ALL", true);
 
   const report = useMemo(
     () =>
@@ -210,21 +214,11 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
           />
           <button
             type="button"
-            onClick={() => setQuickModalSide("DEBIT")}
-            disabled={subDealers.length === 0}
-            className="flex-1 sm:flex-initial h-9 min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[10px] bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+            onClick={() => setIsAddDealerOpen(true)}
+            className="flex-1 sm:flex-initial h-9 min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 rounded-[10px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors shadow-2xs"
           >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>Debit Entry</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setQuickModalSide("CREDIT")}
-            disabled={subDealers.length === 0}
-            className="flex-1 sm:flex-initial h-9 min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-[10px] bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>Credit Entry</span>
+            <UserPlus className="w-4 h-4 text-blue-600 shrink-0" />
+            <span>Add Sub-Dealer</span>
           </button>
         </div>
       </div>
@@ -232,6 +226,22 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
       {dbError && (
         <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
           Firestore error: {dbError}
+        </div>
+      )}
+
+      {!isLoading && subDealers.length === 0 && (
+        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            No YBC sub-dealers found yet. Add a sub-dealer to view accounts and record ledger entries.
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsAddDealerOpen(true)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Add Sub-Dealer</span>
+          </button>
         </div>
       )}
 
@@ -370,15 +380,14 @@ export const YbcLedgerWorkspace: React.FC<YbcLedgerWorkspaceProps> = ({
         </div>
       </div>
 
-      {quickModalSide && (
-        <LedgerEntryModal
-          key={`quick-${quickModalSide}`}
-          isOpen={Boolean(quickModalSide)}
-          dealers={subDealers}
-          defaultSide={quickModalSide}
-          isSubmitting={isSubmitting}
-          onClose={() => setQuickModalSide(null)}
-          onSubmit={postLedgerEntry}
+      {isAddDealerOpen && (
+        <YbcDealerEditorModal
+          key="ledger-add-ybc-dealer"
+          isOpen={isAddDealerOpen}
+          defaultBranchId="BR001"
+          isSaving={isSavingDealer}
+          onClose={() => setIsAddDealerOpen(false)}
+          onSave={saveDealer}
         />
       )}
       </div>

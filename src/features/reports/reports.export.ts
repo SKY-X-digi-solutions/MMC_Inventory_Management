@@ -1,3 +1,4 @@
+import * as XLSX from "xlsx-js-style";
 import {
   downloadDealerLedgerExcel,
   downloadDealerLedgerPdf,
@@ -17,6 +18,7 @@ import { exportMultiSheetExcel, exportSingleSheetExcel } from "@/shared/utils/ex
 import { exportTablePdf, formatPdfInr } from "@/shared/utils/pdfExport";
 import { VehicleRecord } from "@/types/inventory";
 import {
+  ChassisAgingDetailRow,
   DailyEodMetricKey,
   DailyEodSummary,
   PurchaseGstSummary,
@@ -27,6 +29,167 @@ import {
 } from "./reports.schema";
 
 const stamp = () => new Date().toISOString().slice(0, 10);
+
+export function exportVehicleValuationReportExcel(
+  vehicles: VehicleRecord[],
+  branchLabel: string = "All Branches"
+): void {
+  const active = vehicles.filter(
+    (v) => v.status === "AVAILABLE" || v.status === "IN_TRANSIT" || v.status === "WITH_DEALER"
+  );
+
+  // Exact sample grouping: Branch + Vehicle Model + Color + Unit Cost
+  const groupMap = new Map<
+    string,
+    {
+      branch: string;
+      location: string;
+      model: string;
+      color: string;
+      group: string;
+      qty: number;
+      unitCost: number;
+    }
+  >();
+
+  active.forEach((v) => {
+    const branchRaw = (
+      v.status === "WITH_DEALER"
+        ? (v as { currentSubDealerName?: string }).currentSubDealerName || v.branchName || "Sub-Dealer"
+        : v.branchName || v.branchId || "TIRUPATTUR"
+    )
+      .trim()
+      .toUpperCase();
+    const location = `${branchRaw} Loc`;
+    const model = `${(v.modelCode || "").trim()} ${(v.modelName || "").trim()}`.trim().toUpperCase();
+    const color = (v.colorName || "STANDARD").trim().toUpperCase();
+    const unitCost = Math.round((Number(v.purchaseRate) || 0) * 100) / 100;
+    const key = `${branchRaw}__${model}__${color}__${unitCost.toFixed(2)}`;
+
+    const cur = groupMap.get(key) || {
+      branch: branchRaw,
+      location,
+      model,
+      color,
+      group: "All Vehicle Models",
+      qty: 0,
+      unitCost,
+    };
+    cur.qty += 1;
+    groupMap.set(key, cur);
+  });
+
+  const rows = Array.from(groupMap.values()).sort(
+    (a, b) =>
+      a.color.localeCompare(b.color) ||
+      a.model.localeCompare(b.model) ||
+      a.branch.localeCompare(b.branch) ||
+      a.unitCost - b.unitCost
+  );
+
+  const now = new Date();
+  const asAt = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${now.getFullYear()}`;
+
+  const dataRows = rows.map((r, i) => [
+    i + 1,
+    r.branch,
+    r.location,
+    r.model,
+    r.color,
+    r.group,
+    r.qty,
+    r.unitCost,
+    Math.round(r.qty * r.unitCost * 100) / 100,
+  ]);
+
+  const headerRowIdx = 8; // 1-based Excel row 8
+  const lastDataRow = headerRowIdx + dataRows.length;
+  const totalRowIdx = lastDataRow + 1;
+
+  const aoa: (string | number | null)[][] = [
+    ["MARUTHI MOTORS", "", "", "", "", "", "", "", ""],
+    ["1/10,Vaniyambadi Main Road,", "", "", "", "", "", "", "", ""],
+    ["Don Bosco Nagar,", "", "", "", "", "", "", "", ""],
+    ["Tirupattur, Pin Code: 635601", "", "", "", "", "", "", "", ""],
+    ["Vehicle Valuation Report", "", "", "", "", "", "", "", ""],
+    ["As At Date", asAt, "", "Branch", branchLabel, "", "", "", ""],
+    ["", "", "", "", "", "", "", "", ""],
+    ["RNo", "Branch", "Location", "Vehicle Model", "Vehicle Color", "Vehicle Group", "Balance Qty", "Unit Cost", "Value"],
+    ...dataRows,
+  ];
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+  // Totals row with SUBTOTAL formulas matching the client sample Excel
+  ws[`A${totalRowIdx}`] = { t: "n", f: dataRows.length > 0 ? `SUBTOTAL(3,A9:A${lastDataRow})` : "0", v: dataRows.length };
+  ws[`G${totalRowIdx}`] = { t: "n", f: dataRows.length > 0 ? `SUBTOTAL(9,G9:G${lastDataRow})` : "0", v: rows.reduce((s, r) => s + r.qty, 0), z: "0.00" };
+  ws[`H${totalRowIdx}`] = { t: "n", f: dataRows.length > 0 ? `SUBTOTAL(9,H9:H${lastDataRow})` : "0", v: Math.round(rows.reduce((s, r) => s + r.unitCost, 0) * 100) / 100, z: "0.00" };
+  ws[`I${totalRowIdx}`] = { t: "n", f: dataRows.length > 0 ? `SUBTOTAL(9,I9:I${lastDataRow})` : "0", v: Math.round(rows.reduce((s, r) => s + r.qty * r.unitCost, 0) * 100) / 100, z: "0.00" };
+  ws["!ref"] = `A1:I${totalRowIdx}`;
+  ws["!merges"] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+    { s: { r: 2, c: 0 }, e: { r: 2, c: 5 } },
+    { s: { r: 3, c: 0 }, e: { r: 3, c: 5 } },
+    { s: { r: 4, c: 0 }, e: { r: 4, c: 5 } },
+  ];
+  ws["!autofilter"] = { ref: `A8:I${Math.max(8, lastDataRow)}` };
+  ws["!cols"] = [
+    { wch: 7 },
+    { wch: 24 },
+    { wch: 26 },
+    { wch: 36 },
+    { wch: 16 },
+    { wch: 20 },
+    { wch: 12 },
+    { wch: 14 },
+    { wch: 16 },
+  ];
+
+  // Clean Excel styling matching the client report
+  const borderThin = {
+    top: { style: "thin", color: { rgb: "CBD5E1" } },
+    bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+    left: { style: "thin", color: { rgb: "CBD5E1" } },
+    right: { style: "thin", color: { rgb: "CBD5E1" } },
+  };
+  if (ws["A1"]) ws["A1"].s = { font: { bold: true, sz: 14, color: { rgb: "0F172A" } } };
+  if (ws["A5"]) ws["A5"].s = { font: { bold: true, sz: 12, color: { rgb: "1E40AF" } } };
+  if (ws["A6"]) ws["A6"].s = { font: { bold: true } };
+  if (ws["D6"]) ws["D6"].s = { font: { bold: true } };
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I"].forEach((col) => {
+    const hCell = ws[`${col}8`];
+    if (hCell) {
+      hCell.s = {
+        font: { bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "1E3A8A" } },
+        alignment: { horizontal: col === "G" || col === "H" || col === "I" ? "right" : "left", vertical: "center" },
+        border: borderThin,
+      };
+    }
+    const tCell = ws[`${col}${totalRowIdx}`];
+    if (tCell) {
+      tCell.s = {
+        font: { bold: true, color: { rgb: "0F172A" } },
+        fill: { fgColor: { rgb: "EFF6FF" } },
+        border: borderThin,
+      };
+    }
+  });
+  for (let r = 9; r <= lastDataRow; r++) {
+    ["G", "H", "I"].forEach((col) => {
+      const c = ws[`${col}${r}`];
+      if (c) c.z = "0.00";
+    });
+  }
+
+  XLSX.utils.book_append_sheet(wb, ws, "Report");
+  XLSX.writeFile(wb, `Vehicle_Valuation_Report_${stamp()}.xlsx`);
+}
 
 export function exportStockAgingExcel(rows: StockAgingModelRow[]): void {
   exportSingleSheetExcel(
@@ -41,11 +204,13 @@ export function exportStockAgingExcel(rows: StockAgingModelRow[]): void {
       "With Dealer",
       "Sold",
       "Total",
-      "0-15d",
-      "16-30d",
-      "31-60d",
-      "60+d",
-      "Stock Value (INR)",
+      "0-6 Months",
+      "Upto 1 Year (6-12M)",
+      "Above 1 Year",
+      "Value 0-6M (INR)",
+      "Value 6M-1Y (INR)",
+      "Value >1Y (INR)",
+      "Total Stock Value (INR)",
     ],
     rows.map((r) => [
       r.branchName,
@@ -56,10 +221,12 @@ export function exportStockAgingExcel(rows: StockAgingModelRow[]): void {
       r.withDealer,
       r.sold,
       r.totalUnits,
-      r.age0to15,
-      r.age16to30,
-      r.age31to60,
-      r.age60Plus,
+      r.age0to6m,
+      r.age6mTo1y,
+      r.ageAbove1y,
+      r.val0to6m,
+      r.val6mTo1y,
+      r.valAbove1y,
       r.stockValue,
     ])
   );
@@ -67,14 +234,16 @@ export function exportStockAgingExcel(rows: StockAgingModelRow[]): void {
 
 export async function exportStockAgingPdf(rows: StockAgingModelRow[]): Promise<void> {
   const totalAvail = rows.reduce((s, r) => s + r.available, 0);
+  const totalAbove1y = rows.reduce((s, r) => s + r.ageAbove1y, 0);
   const totalValue = rows.reduce((s, r) => s + r.stockValue, 0);
   await exportTablePdf({
     fileName: `MMC_Stock_Summary_Aging_${stamp()}.pdf`,
-    title: "Stock Summary & Aging Report",
+    title: "Stock Aging & Valuation Report (By Purchase Invoice Date)",
     subtitle: `${rows.length} Model/Branch Groups | ${totalAvail} Available Units`,
     orientation: "landscape",
     meta: [
       { label: "Available Stock", value: `${totalAvail} Units` },
+      { label: "Above 1 Year", value: `${totalAbove1y} Units` },
       { label: "Active Inventory Valuation", value: formatPdfInr(totalValue) },
     ],
     headers: [
@@ -84,10 +253,9 @@ export async function exportStockAgingPdf(rows: StockAgingModelRow[]): Promise<v
       "Transit",
       "Dealer",
       "Sold",
-      "0-15d",
-      "16-30d",
-      "31-60d",
-      "60+d",
+      "0-6M",
+      "Upto 1Y",
+      "Above 1Y",
       "Stock Value",
     ],
     rows: rows.map((r) => [
@@ -97,13 +265,169 @@ export async function exportStockAgingPdf(rows: StockAgingModelRow[]): Promise<v
       r.inTransit,
       r.withDealer,
       r.sold,
-      r.age0to15,
-      r.age16to30,
-      r.age31to60,
-      r.age60Plus,
+      r.age0to6m,
+      r.age6mTo1y,
+      r.ageAbove1y,
       formatPdfInr(r.stockValue),
     ]),
   });
+}
+
+/**
+ * Overall Aging & Valuation Report (.xlsx) containing:
+ * 1. Model-wise Aging & Valuation Summary
+ * 2. Branch-wise Aging & Valuation Totals
+ * 3. Chassis-wise Aging Detail (exact Purchase Invoice Date + Age Days + Bucket)
+ */
+export function exportOverallAgingValuationExcel(
+  stockRows: StockAgingModelRow[],
+  chassisRows: ChassisAgingDetailRow[]
+): void {
+  const branchMap = new Map<
+    string,
+    {
+      branch: string;
+      avail: number;
+      transit: number;
+      dealer: number;
+      age0to6m: number;
+      age6mTo1y: number;
+      ageAbove1y: number;
+      val0to6m: number;
+      val6mTo1y: number;
+      valAbove1y: number;
+      totalValue: number;
+    }
+  >();
+
+  stockRows.forEach((r) => {
+    const b = branchMap.get(r.branchName) || {
+      branch: r.branchName,
+      avail: 0,
+      transit: 0,
+      dealer: 0,
+      age0to6m: 0,
+      age6mTo1y: 0,
+      ageAbove1y: 0,
+      val0to6m: 0,
+      val6mTo1y: 0,
+      valAbove1y: 0,
+      totalValue: 0,
+    };
+    b.avail += r.available;
+    b.transit += r.inTransit;
+    b.dealer += r.withDealer;
+    b.age0to6m += r.age0to6m;
+    b.age6mTo1y += r.age6mTo1y;
+    b.ageAbove1y += r.ageAbove1y;
+    b.val0to6m += r.val0to6m;
+    b.val6mTo1y += r.val6mTo1y;
+    b.valAbove1y += r.valAbove1y;
+    b.totalValue += r.stockValue;
+    branchMap.set(r.branchName, b);
+  });
+
+  exportMultiSheetExcel(`MMC_Overall_Aging_Valuation_Report_${stamp()}.xlsx`, [
+    {
+      name: "1. Aging & Valuation Summary",
+      headers: [
+        "Branch",
+        "Model Code",
+        "Model Name",
+        "Available",
+        "In Transit",
+        "With Dealer",
+        "Sold",
+        "Total",
+        "0-6 Months",
+        "Upto 1 Year",
+        "Above 1 Year",
+        "Value 0-6M (INR)",
+        "Value 6M-1Y (INR)",
+        "Value >1Y (INR)",
+        "Total Stock Value (INR)",
+      ],
+      rows: stockRows.map((r) => [
+        r.branchName,
+        r.modelCode,
+        r.modelName,
+        r.available,
+        r.inTransit,
+        r.withDealer,
+        r.sold,
+        r.totalUnits,
+        r.age0to6m,
+        r.age6mTo1y,
+        r.ageAbove1y,
+        r.val0to6m,
+        r.val6mTo1y,
+        r.valAbove1y,
+        r.stockValue,
+      ]),
+    },
+    {
+      name: "2. Branch Valuation",
+      headers: [
+        "Branch",
+        "Available",
+        "In Transit",
+        "With Dealer",
+        "0-6 Months",
+        "Upto 1 Year",
+        "Above 1 Year",
+        "Value 0-6M (INR)",
+        "Value 6M-1Y (INR)",
+        "Value >1Y (INR)",
+        "Total Stock Value (INR)",
+      ],
+      rows: Array.from(branchMap.values()).map((b) => [
+        b.branch,
+        b.avail,
+        b.transit,
+        b.dealer,
+        b.age0to6m,
+        b.age6mTo1y,
+        b.ageAbove1y,
+        b.val0to6m,
+        b.val6mTo1y,
+        b.valAbove1y,
+        b.totalValue,
+      ]),
+    },
+    {
+      name: "3. Chassis Aging Detail",
+      headers: [
+        "S.No",
+        "Branch",
+        "Model Code",
+        "Model Name",
+        "Color",
+        "Chassis No",
+        "Engine No",
+        "Status",
+        "Purchase Invoice No",
+        "Purchase Invoice Date",
+        "Age (Days)",
+        "Aging Interval",
+        "Purchase Rate (INR)",
+      ],
+      rows: chassisRows.map((c, idx) => [
+        idx + 1,
+        c.branchName,
+        c.modelCode,
+        c.modelName,
+        c.colorName,
+        c.chassisNumber,
+        c.engineNumber,
+        c.status,
+        c.supplierInvoiceNo,
+        c.purchaseInvoiceDate,
+        c.ageDays,
+        c.agingBucket,
+        c.purchaseRate,
+      ]),
+    },
+  ]);
 }
 
 export function exportPurchaseGstExcel(report: PurchaseGstSummary): void {
@@ -241,10 +565,12 @@ export function exportMasterAllReportsWorkbook(params: {
         "In Transit",
         "With Dealer",
         "Sold",
-        "0-15d",
-        "16-30d",
-        "31-60d",
-        "60+d",
+        "0-6 Months",
+        "Upto 1 Year",
+        "Above 1 Year",
+        "Value 0-6M (INR)",
+        "Value 6M-1Y (INR)",
+        "Value >1Y (INR)",
         "Value (INR)",
       ],
       rows: stockRows.map((r) => [
@@ -255,10 +581,12 @@ export function exportMasterAllReportsWorkbook(params: {
         r.inTransit,
         r.withDealer,
         r.sold,
-        r.age0to15,
-        r.age16to30,
-        r.age31to60,
-        r.age60Plus,
+        r.age0to6m,
+        r.age6mTo1y,
+        r.ageAbove1y,
+        r.val0to6m,
+        r.val6mTo1y,
+        r.valAbove1y,
         r.stockValue,
       ]),
     },

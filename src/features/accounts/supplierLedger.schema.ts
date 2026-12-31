@@ -1,6 +1,6 @@
 import { CanonicalRecord } from "@/core/db/firestore.helper";
 
-export type SupplierLedgerPlant = "Surajpur" | "Chennai" | "Tiruvannamalai";
+export type SupplierLedgerPlant = "Surajpur" | "Chennai" | "Tiruvannamalai" | (string & {});
 
 export type SupplierLedgerTxType =
   | "VEHICLE_PURCHASE"
@@ -49,6 +49,9 @@ export interface SupplierLedgerEntryRecord extends CanonicalRecord {
   supplierInvoiceNo?: string;
   supplierId: string;
   supplierName: string;
+  subDealerId?: string;
+  subDealerCode?: string;
+  subDealerName?: string;
   plantLocation: SupplierLedgerPlant;
   branchId: string;
   branchName: string;
@@ -81,6 +84,9 @@ export interface CreateSupplierLedgerEntryInput {
   entryDate: string;
   txType: Exclude<SupplierLedgerTxType, "VEHICLE_PURCHASE">;
   plantLocation: SupplierLedgerPlant;
+  subDealerId?: string;
+  subDealerCode?: string;
+  subDealerName?: string;
   amount: number;
   direction?: "DEBIT" | "CREDIT"; // Used only for ADJUSTMENT
   description: string;

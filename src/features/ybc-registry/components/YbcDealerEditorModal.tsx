@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShieldOff, UserPlus, X } from "lucide-react";
+import toast from "react-hot-toast";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { DEALERSHIP_BRANCHES } from "@/core/config";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
@@ -103,7 +104,19 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!dealerCode.trim() || !dealerName.trim()) return;
+    if (!dealerCode.trim() || !dealerName.trim()) {
+      toast.error("Dealer code and dealer name are required.");
+      return;
+    }
+    const digits = mobile.replace(/\D/g, "");
+    if (digits.length < 10) {
+      toast.error("Please enter a valid mobile number (minimum 10 digits).");
+      return;
+    }
+    if (address.trim().length < 5) {
+      toast.error("Showroom / outlet address is required.");
+      return;
+    }
     const ok = await onSave(
       {
         subDealerId: initialDealer?.subDealerId,
@@ -114,8 +127,8 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
         city,
         rtoZone,
         contactPerson,
-        mobile,
-        address,
+        mobile: mobile.trim(),
+        address: address.trim(),
         enableYbcLedger,
         openingBalance,
         openingStock,
@@ -270,9 +283,12 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
             </div>
 
             <div className="min-w-0">
-              <label className={LABEL_CLASS}>Mobile Number</label>
+              <label className={LABEL_CLASS}>
+                Mobile Number <span className="text-rose-500">*</span>
+              </label>
               <input
-                type="text"
+                type="tel"
+                required
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
                 placeholder="+91 94432 ..."
@@ -340,12 +356,15 @@ export const YbcDealerEditorModal: React.FC<YbcDealerEditorModalProps> = ({
           </div>
 
           <div className="min-w-0">
-            <label className={LABEL_CLASS}>Showroom / Outlet Address</label>
+            <label className={LABEL_CLASS}>
+              Showroom / Outlet Address <span className="text-rose-500">*</span>
+            </label>
             <input
               type="text"
+              required
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Optional showroom / outlet address..."
+              placeholder="Enter full showroom / outlet address..."
               className={INPUT_CLASS}
             />
           </div>

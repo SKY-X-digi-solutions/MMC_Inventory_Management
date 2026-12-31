@@ -57,12 +57,15 @@ import {
   exportDailyEodMetricExcel,
   exportDailyEodMetricPdf,
   exportDailyEodPdf,
+  exportMasterAllReportsWorkbook,
+  exportOverallAgingValuationExcel,
   exportPurchaseGstExcel,
   exportPurchaseGstPdf,
   exportStockAgingExcel,
   exportStockAgingPdf,
   exportSupplierLedgerExcel,
   exportSupplierLedgerPdf,
+  exportVehicleValuationReportExcel,
 } from "../reports.export";
 import { DailyEodMetricKey, ReportTabId } from "../reports.schema";
 import { useReports } from "../useReports";
@@ -103,6 +106,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     searchTerm,
     setSearchTerm,
     stockRows,
+    chassisAgingRows,
     purchaseReport,
     supplierLedgerReport,
     transferReport,
@@ -391,13 +395,13 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     switch (activeReport) {
       case "stock-aging": {
         const avail = stockRows.reduce((s, r) => s + r.available, 0);
-        const slow = stockRows.reduce((s, r) => s + r.age60Plus, 0);
+        const slow = stockRows.reduce((s, r) => s + r.ageAbove1y, 0);
         const val = stockRows.reduce((s, r) => s + r.stockValue, 0);
         const dealer = stockRows.reduce((s, r) => s + r.withDealer, 0);
         return [
           { label: "Available Stock", value: `${avail} Units`, tone: "emerald", icon: PackageCheck },
           { label: "With YBC Dealers", value: `${dealer} Units`, tone: "blue", icon: Building2 },
-          { label: "Slow Moving (60+ Days)", value: `${slow} Units`, tone: "rose", icon: AlertTriangle },
+          { label: "Above 1 Year Stock", value: `${slow} Units`, tone: "rose", icon: AlertTriangle },
           { label: "Active Stock Valuation", value: `₹${formatInr(val)}`, tone: "slate", icon: IndianRupee },
         ];
       }
@@ -479,6 +483,57 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
         </PageHeading>
 
         <div data-dashboard-actions className="flex flex-nowrap items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              const scopedVehicles =
+                branchId === "ALL"
+                  ? vehicles
+                  : vehicles.filter((v) => v.branchId === branchId);
+              const label =
+                branchId === "ALL"
+                  ? "All Branches"
+                  : localBranches.find((b) => b.branchId === branchId)?.branchName || branchId;
+              exportVehicleValuationReportExcel(scopedVehicles, label);
+              toast.success("Downloaded Vehicle Valuation Report (.xlsx)");
+            }}
+            className="hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            title="Download Vehicle Valuation Report (Branch, Model, Color, Qty, Unit Cost, Value)"
+          >
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
+            <span>Valuation Report</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              exportOverallAgingValuationExcel(stockRows, chassisAgingRows);
+              toast.success("Downloaded Overall Aging & Valuation Report (.xlsx)");
+            }}
+            className="hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            title="Download Overall Stock Aging & Valuation Workbook (Summary + Branch + Chassis Detail)"
+          >
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
+            <span>Aging &amp; Val Report</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              exportMasterAllReportsWorkbook({
+                stockRows,
+                purchaseReport,
+                transferReport,
+                returnReport,
+                ybcReport,
+                eodReport,
+              });
+              toast.success("Downloaded Master Overall Report Workbook (.xlsx)");
+            }}
+            className="hidden md:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            title="Download All 6 Reports in One Overall Excel Workbook"
+          >
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
+            <span>Overall Report</span>
+          </button>
           <ExportDropdown
             excelLabel={activeDealerStatement ? "Dealer Ledger Excel (.xlsx)" : "Export Active Excel (.xlsx)"}
             pdfLabel={activeDealerStatement ? "Dealer Ledger PDF (.pdf)" : "Export Active PDF (.pdf)"}

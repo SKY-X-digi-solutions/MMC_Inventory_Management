@@ -15,6 +15,23 @@ export function safeTransferDocId(raw: string): string {
   return raw.toUpperCase().trim().replace(/[^A-Z0-9_-]/g, "_");
 }
 
+const ADMIN_CONFIRM_BRANCH_IDS = new Set(["BR001", "BR-TVM"]);
+const ADMIN_CONFIRM_BRANCH_CODES = new Set(["TPT", "TVM"]);
+
+/**
+ * Main branches (Tirupattur TPT & Tiruvannamalai TVM) must confirm transfer
+ * receipt inside the MMC Admin Panel (`/admin/vehicles` -> Live Stock & Transfers).
+ * Sub-dealers, external dealers, and other branches are confirmed by the Inventory team.
+ */
+export function requiresAdminPanelReceipt(
+  transfer: Pick<SprintTransferRecord, "transferType" | "toBranchId" | "toBranchCode">
+): boolean {
+  if (transfer.transferType !== "BRANCH_TO_BRANCH") return false;
+  const bid = (transfer.toBranchId || "").trim().toUpperCase();
+  const bcode = (transfer.toBranchCode || "").trim().toUpperCase();
+  return ADMIN_CONFIRM_BRANCH_IDS.has(bid) || ADMIN_CONFIRM_BRANCH_CODES.has(bcode);
+}
+
 /**
  * Generates sequential challan numbers: `TR-{BRANCH}-{YYYYMM}-{0001}`.
  */
@@ -82,19 +99,28 @@ export function buildTransferRecord(params: {
     existingTransfers
   );
 
-  const items: TransferBatchItem[] = vehicles.map((v, idx) => ({
-    itemId: `TI-${stamp}-${idx + 1}`,
-    vehicleId: v.vehicleId,
-    chassisNumber: v.chassisNumber,
-    engineNumber: v.engineNumber,
-    modelId: v.modelId,
-    modelCode: v.modelCode || "STD",
-    modelName: v.modelName,
-    colorName: v.colorName,
-    purchaseRate: roundInr(v.purchaseRate || 0),
-    wholesaleRate: resolveVehicleWholesaleRate(v),
-    itemStatus: isBranchMove ? "IN_TRANSIT" : "DELIVERED_TO_DEALER",
-  }));
+  const items: TransferBatchItem[] = vehicles.map((v, idx) => {
+    const manualRate = input.manualYbcPrices?.[v.vehicleId];
+    const hasManualRate =
+      typeof manualRate === "number" && Number.isFinite(manualRate) && manualRate >= 0;
+    const effectiveYbcPrice = roundInr(
+      hasManualRate ? manualRate : resolveVehicleWholesaleRate(v)
+    );
+    return {
+      itemId: `TI-${stamp}-${idx + 1}`,
+      vehicleId: v.vehicleId,
+      chassisNumber: v.chassisNumber,
+      engineNumber: v.engineNumber,
+      modelId: v.modelId,
+      modelCode: v.modelCode || "STD",
+      modelName: v.modelName,
+      colorName: v.colorName,
+      purchaseRate: roundInr(v.purchaseRate || 0),
+      wholesaleRate: effectiveYbcPrice,
+      ybcPrice: effectiveYbcPrice,
+      itemStatus: "IN_TRANSIT",
+    };
+  });
 
   const wholesaleTotalAmount = roundInr(
     items.reduce((sum, it) => sum + it.wholesaleRate, 0)
@@ -114,14 +140,23 @@ export function buildTransferRecord(params: {
     fromBranchId: fromBranch.branchId,
     fromBranchCode: fromBranch.branchCode,
     fromBranchName: fromBranch.branchName,
+    fromBranchAddress: fromBranch.address,
+    fromBranchPhone: fromBranch.phone,
     toBranchId: toBranch ? toBranch.branchId : null,
     toBranchCode: toBranch?.branchCode,
     toBranchName: toBranch?.branchName,
+    toBranchAddress: toBranch?.address,
+    toBranchPhone: toBranch?.phone,
     isRemoteTarget,
     remoteSyncStatus: isRemoteTarget ? "PENDING" : "NOT_REQUIRED",
     toSubDealerId: subDealer ? subDealer.subDealerId : null,
     toSubDealerCode: subDealer?.dealerCode,
     toSubDealerName: subDealer?.dealerName,
+    toSubDealerAddress: subDealer?.address,
+    toSubDealerCity: subDealer?.city,
+    toSubDealerRtoZone: subDealer?.rtoZone,
+    toSubDealerContactPerson: subDealer?.contactPerson,
+    toSubDealerMobile: subDealer?.mobile,
     syncToMmc,
     transporterName: input.transporterName?.trim() || undefined,
     vehicleRegNo: input.vehicleRegNo?.trim().toUpperCase() || undefined,
@@ -130,11 +165,11 @@ export function buildTransferRecord(params: {
     dispatchDate: input.dispatchDate || now.split("T")[0],
     dispatchedBy: createdBy || "Inventory Staff",
     dispatchedAt: now,
-    receivedBy: isBranchMove ? null : createdBy || "Dealer Folder",
-    receivedAt: isBranchMove ? null : now,
+    receivedBy: null,
+    receivedAt: null,
     totalQuantity: items.length,
     wholesaleTotalAmount,
-    status: isBranchMove ? "IN_TRANSIT" : "COMPLETED",
+    status: "IN_TRANSIT",
     items,
   };
 }
@@ -142,8 +177,9 @@ export function buildTransferRecord(params: {
 /**
  * Builds the atomic multi-collection batch for Day 8 Dispatch & Stock Lock:
  * - Branch-to-Branch (local or remote): creates `IN_TRANSIT` transfer + locks vehicles as `IN_TRANSIT`.
- * - Sub-Dealer / External Dealer: creates `COMPLETED` transfer (`syncToMmc: false`), moves vehicles
- *   to `WITH_DEALER`, and updates `subDealers.stockFolderSummary`.
+ * - Sub-Dealer / External Dealer: creates `IN_TRANSIT` transfer awaiting Inventory team receipt
+ *   confirmation (`syncToMmc: false`), moves vehicles to `WITH_DEALER`, and updates
+ *   `subDealers.stockFolderSummary` + `YBC_LEDGER` immediately so accounting stays intact.
  */
 export function buildDispatchBatchOps(params: {
   transfer: SprintTransferRecord;
@@ -287,18 +323,76 @@ export function buildDispatchBatchOps(params: {
 }
 
 /**
- * Confirms physical receipt of a same-DB `IN_TRANSIT` branch transfer,
- * restoring all units to `AVAILABLE` under the destination branch.
+ * Confirms physical receipt of an `IN_TRANSIT` transfer:
+ * - Branch transfer: restores all units to `AVAILABLE` under the destination branch.
+ * - Sub-dealer / external dealer transfer: marks transfer `COMPLETED` and logs `DEALER_RECEIVE`
+ *   while keeping vehicles `WITH_DEALER` under the destination sub-dealer.
  */
 export function buildReceiptBatchOps(
   transfer: SprintTransferRecord,
   receivedBy: string
 ): BatchWriteOperation[] {
+  const now = new Date().toISOString();
+
+  if (transfer.transferType !== "BRANCH_TO_BRANCH") {
+    const dealerName = transfer.toSubDealerName || transfer.toSubDealerCode || "Dealer";
+    const confirmedBy = receivedBy || "Inventory Team";
+    const ops: BatchWriteOperation[] = [
+      {
+        collectionName: COLLECTIONS.TRANSFERS,
+        id: safeTransferDocId(transfer.transferId),
+        data: {
+          status: "COMPLETED",
+          receivedBy: confirmedBy,
+          receivedAt: now,
+          updatedAt: now,
+          items: transfer.items.map((it) => ({
+            ...it,
+            itemStatus: "DELIVERED_TO_DEALER",
+          })),
+        },
+      },
+    ];
+
+    transfer.items.forEach((item, idx) => {
+      const movId = `MOV-RCV-${safeTransferDocId(transfer.transferId)}-${idx + 1}`;
+      ops.push({
+        collectionName: COLLECTIONS.STOCK_MOVEMENTS,
+        id: movId,
+        data: {
+          id: movId,
+          movementId: movId,
+          scopeId: transfer.fromBranchId,
+          vehicleId: item.vehicleId,
+          chassisNumber: item.chassisNumber,
+          movementType: "DEALER_RECEIVE",
+          referenceType: "TRANSFER",
+          referenceId: transfer.transferId,
+          fromBranchId: transfer.fromBranchId,
+          fromBranchName: transfer.fromBranchName,
+          toBranchId: null,
+          toBranchName: dealerName,
+          fromHolder: `${dealerName} (In Transit)`,
+          toHolder: `${dealerName} (Confirmed)`,
+          mmcSynced: false,
+          quantity: 1,
+          movementDate: now,
+          createdBy: confirmedBy,
+          createdAt: now,
+          updatedAt: now,
+          notes: `Receipt confirmed by Inventory Team for ${transfer.challanNumber}`,
+          isActive: true,
+        },
+      });
+    });
+
+    return ops;
+  }
+
   if (!transfer.toBranchId || !transfer.toBranchName) {
     throw new Error("Transfer is missing a destination branch.");
   }
 
-  const now = new Date().toISOString();
   const destBranch = getBranchById(transfer.toBranchId);
 
   const ops: BatchWriteOperation[] = [
@@ -307,6 +401,9 @@ export function buildReceiptBatchOps(
       id: safeTransferDocId(transfer.transferId),
       data: {
         status: "COMPLETED",
+        remoteSyncStatus: transfer.isRemoteTarget
+          ? "SYNCED"
+          : transfer.remoteSyncStatus || "NOT_REQUIRED",
         receivedBy: receivedBy || "Branch Supervisor",
         receivedAt: now,
         updatedAt: now,

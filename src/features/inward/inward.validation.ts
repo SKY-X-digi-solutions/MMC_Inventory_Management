@@ -65,7 +65,7 @@ export function validateSingleInwardFields(
       errors.sourceSubDealerId = "Select the YBC sub-dealer purchased from.";
     }
   } else if (APP_CONFIG.features.enableSupplierPlantSelector && !values.plantId.trim()) {
-    errors.plantId = "Select dispatch plant (Surajpur, Chennai, or Tiruvannamalai).";
+    errors.plantId = "Select dispatch point / purchasing location.";
   }
 
   const inv = values.supplierInvoiceNo.trim();

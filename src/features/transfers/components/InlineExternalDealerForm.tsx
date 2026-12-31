@@ -119,7 +119,9 @@ export function validateInlineDealerDraft(
     errors.city = "Enter city or town name.";
   }
 
-  if (mobile) {
+  if (!mobile) {
+    errors.mobile = "Mobile number is required.";
+  } else {
     const digits = mobile.replace(/\D/g, "");
     if (!/^[+\d\s-]+$/.test(mobile) || digits.length < 10 || digits.length > 13) {
       errors.mobile = "Enter a valid 10-digit phone number.";
@@ -325,10 +327,11 @@ export const InlineExternalDealerForm: React.FC<InlineExternalDealerFormProps> =
 
         <div>
           <label className="text-xs font-semibold text-slate-700 block mb-1">
-            Mobile Number
+            Mobile Number <span className="text-rose-500">*</span>
           </label>
           <input
-            type="text"
+            type="tel"
+            required
             value={draft.mobile}
             onChange={(e) => {
               onClearError("mobile");

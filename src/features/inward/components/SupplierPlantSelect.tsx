@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { APP_CONFIG, MAIN_OEM_NAME, SUPPLIER_PLANTS } from "@/core/config";
+import { COLLECTIONS } from "@/core/db/collections";
+import { FirestoreHelper } from "@/core/db/firestore.helper";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 
 interface SupplierPlantSelectProps {
@@ -13,8 +15,9 @@ interface SupplierPlantSelectProps {
 }
 
 /**
- * Modular Dispatch Point selector (placeholder: "India Yamaha Motors"; locations in dropdown).
- * Driven by APP_CONFIG.features.enableSupplierPlantSelector so it can be removed cleanly in 1 line.
+ * Searchable Dispatch Point / Purchasing Source selector:
+ * India Yamaha Motors (Surajpur, Chennai), Tiruvannamalai HQ, all 22 branches/sub-dealers,
+ * plus any newly added live sub-dealers from `(default)/subDealers`.
  */
 export const SupplierPlantSelect: React.FC<SupplierPlantSelectProps> = ({
   value,
@@ -23,6 +26,67 @@ export const SupplierPlantSelect: React.FC<SupplierPlantSelectProps> = ({
   required = false,
   error,
 }) => {
+  const [extraDealers, setExtraDealers] = useState<
+    { value: string; label: string; subLabel?: string }[]
+  >([]);
+
+  useEffect(() => {
+    const knownNames = new Set(
+      SUPPLIER_PLANTS.map((p) => p.label.toLowerCase().trim())
+    );
+    const knownCodes = new Set(
+      SUPPLIER_PLANTS.map((p) => (p.defaultPartyCode || "").toLowerCase().trim()).filter(Boolean)
+    );
+
+    const unsub = FirestoreHelper.subscribe<{
+      subDealerId: string;
+      dealerCode?: string;
+      dealerName?: string;
+    }>(
+      COLLECTIONS.SUB_DEALERS,
+      undefined,
+      (rows) => {
+        const additions = rows
+          .filter((d) => {
+            const nameL = (d.dealerName || "").toLowerCase().trim();
+            const codeL = (d.dealerCode || "").toLowerCase().trim();
+            if (!nameL) return false;
+            return !knownNames.has(nameL) && (!codeL || !knownCodes.has(codeL));
+          })
+          .sort((a, b) => (a.dealerName || "").localeCompare(b.dealerName || ""))
+          .map((d) => ({
+            value: d.subDealerId,
+            label: d.dealerName || d.subDealerId,
+            subLabel: `${d.dealerCode || "Sub-Dealer"} • CGST + SGST`,
+          }));
+        setExtraDealers(additions);
+      },
+      () => {
+        // Keep static 22-dealer list on transient read error
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  const options = useMemo(
+    () => [
+      ...SUPPLIER_PLANTS.map((p) => ({
+        value: p.id,
+        label: p.label,
+        subLabel:
+          p.sourceGroup === "OEM"
+            ? p.taxMode === "IGST"
+              ? "OEM • IGST 18%"
+              : "OEM • CGST + SGST"
+            : p.sourceGroup === "BRANCH"
+            ? `Branch (${p.defaultPartyCode}) • CGST + SGST`
+            : `Sub-Dealer (${p.defaultPartyCode}) • CGST + SGST`,
+      })),
+      ...extraDealers,
+    ],
+    [extraDealers]
+  );
+
   if (!APP_CONFIG.features.enableSupplierPlantSelector) {
     return null;
   }
@@ -30,17 +94,14 @@ export const SupplierPlantSelect: React.FC<SupplierPlantSelectProps> = ({
   return (
     <div className="relative">
       <CustomDropdown
-        label="Dispatch Point"
+        label="Dispatch Point / Purchase Source"
         required={required}
         value={value}
-        searchable={false}
+        searchable
+        searchPlaceholder="Search OEM, branch, or 22 sub-dealers..."
         error={error}
         onChange={onChange}
-        options={SUPPLIER_PLANTS.map((p) => ({
-          value: p.id,
-          label: p.label,
-          subLabel: p.taxMode === "IGST" ? "IGST 18%" : "CGST + SGST",
-        }))}
+        options={options}
         placeholder={MAIN_OEM_NAME}
       />
       {autoDetected && (
@@ -51,4 +112,3 @@ export const SupplierPlantSelect: React.FC<SupplierPlantSelectProps> = ({
     </div>
   );
 };
-

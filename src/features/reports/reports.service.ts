@@ -8,6 +8,7 @@ import { SprintTransferRecord } from "@/features/transfers";
 import { roundInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
+  ChassisAgingDetailRow,
   DailyEodRow,
   DailyEodSummary,
   DatePreset,
@@ -56,22 +57,58 @@ export function isDateInRange(rawDate: string | undefined, start: string, end: s
   return true;
 }
 
-function getVehicleAgeDays(v: VehicleRecord, nowMs: number): number {
+function buildVoucherDateMaps(vouchers: SprintVoucherRecord[]) {
+  const byPurchaseId = new Map<string, string>();
+  const byInvoiceNo = new Map<string, string>();
+  vouchers.forEach((vc) => {
+    const dt = (vc.invoiceDate || "").slice(0, 10);
+    if (!dt) return;
+    if (vc.purchaseId) byPurchaseId.set(vc.purchaseId.toUpperCase().trim(), dt);
+    if (vc.supplierInvoiceNo) byInvoiceNo.set(vc.supplierInvoiceNo.toUpperCase().trim(), dt);
+  });
+  return { byPurchaseId, byInvoiceNo };
+}
+
+function resolvePurchaseInvoiceDate(
+  v: VehicleRecord,
+  voucherMaps: { byPurchaseId: Map<string, string>; byInvoiceNo: Map<string, string> }
+): string {
+  const pid = (v.purchaseId || "").toUpperCase().trim();
+  if (pid && voucherMaps.byPurchaseId.has(pid)) {
+    return voucherMaps.byPurchaseId.get(pid)!;
+  }
+  const invNo = (v.supplierInvoiceNo || "").toUpperCase().trim();
+  if (invNo && voucherMaps.byInvoiceNo.has(invNo)) {
+    return voucherMaps.byInvoiceNo.get(invNo)!;
+  }
   const raw =
     (v as unknown as { inwardDate?: string }).inwardDate ||
     v.createdAt ||
-    v.manufacturingDate;
-  if (!raw) return 0;
-  const parsed = new Date(raw).getTime();
+    v.manufacturingDate ||
+    "";
+  return raw.slice(0, 10);
+}
+
+function getVehicleAgeDaysFromDate(rawDate: string, nowMs: number): number {
+  if (!rawDate) return 0;
+  const parsed = new Date(rawDate).getTime();
   if (!Number.isFinite(parsed)) return 0;
   return Math.max(0, Math.floor((nowMs - parsed) / (1000 * 60 * 60 * 24)));
 }
 
+function classifyAgingBucket(days: number): "0–6 Months" | "6M – 1 Year" | "Above 1 Year" {
+  if (days <= 180) return "0–6 Months";
+  if (days <= 365) return "6M – 1 Year";
+  return "Above 1 Year";
+}
+
 export function computeStockAgingReport(
   vehicles: VehicleRecord[],
-  filter: ReportFilterState
+  filter: ReportFilterState,
+  vouchers: SprintVoucherRecord[] = []
 ): StockAgingModelRow[] {
   const nowMs = Date.now();
+  const voucherMaps = buildVoucherDateMaps(vouchers);
   const q = filter.searchTerm.trim().toLowerCase();
   const byKey = new Map<string, StockAgingModelRow>();
 
@@ -93,24 +130,33 @@ export function computeStockAgingReport(
       withDealer: 0,
       sold: 0,
       totalUnits: 0,
-      age0to15: 0,
-      age16to30: 0,
-      age31to60: 0,
-      age60Plus: 0,
+      age0to6m: 0,
+      age6mTo1y: 0,
+      ageAbove1y: 0,
+      val0to6m: 0,
+      val6mTo1y: 0,
+      valAbove1y: 0,
       stockValue: 0,
     };
 
     row.totalUnits += 1;
     const rate = Number(v.purchaseRate) || 0;
+    const invDate = resolvePurchaseInvoiceDate(v, voucherMaps);
+    const days = getVehicleAgeDaysFromDate(invDate, nowMs);
 
     if (v.status === "AVAILABLE") {
       row.available += 1;
       row.stockValue = roundInr(row.stockValue + rate);
-      const days = getVehicleAgeDays(v, nowMs);
-      if (days <= 15) row.age0to15 += 1;
-      else if (days <= 30) row.age16to30 += 1;
-      else if (days <= 60) row.age31to60 += 1;
-      else row.age60Plus += 1;
+      if (days <= 180) {
+        row.age0to6m += 1;
+        row.val0to6m = roundInr(row.val0to6m + rate);
+      } else if (days <= 365) {
+        row.age6mTo1y += 1;
+        row.val6mTo1y = roundInr(row.val6mTo1y + rate);
+      } else {
+        row.ageAbove1y += 1;
+        row.valAbove1y = roundInr(row.valAbove1y + rate);
+      }
     } else if (v.status === "IN_TRANSIT") {
       row.inTransit += 1;
       row.stockValue = roundInr(row.stockValue + rate);
@@ -125,6 +171,45 @@ export function computeStockAgingReport(
   });
 
   return Array.from(byKey.values()).sort((a, b) => b.available - a.available || b.totalUnits - a.totalUnits);
+}
+
+export function computeChassisAgingDetails(
+  vehicles: VehicleRecord[],
+  filter: ReportFilterState,
+  vouchers: SprintVoucherRecord[] = []
+): ChassisAgingDetailRow[] {
+  const nowMs = Date.now();
+  const voucherMaps = buildVoucherDateMaps(vouchers);
+  const q = filter.searchTerm.trim().toLowerCase();
+
+  return vehicles
+    .filter((v) => {
+      if (v.status !== "AVAILABLE" && v.status !== "IN_TRANSIT" && v.status !== "WITH_DEALER") {
+        return false;
+      }
+      if (filter.branchId !== "ALL" && v.branchId !== filter.branchId) return false;
+      if (!q) return true;
+      return `${v.modelCode} ${v.modelName} ${v.branchName || ""} ${v.chassisNumber} ${v.engineNumber}`.toLowerCase().includes(q);
+    })
+    .map((v) => {
+      const invDate = resolvePurchaseInvoiceDate(v, voucherMaps);
+      const ageDays = getVehicleAgeDaysFromDate(invDate, nowMs);
+      return {
+        branchName: v.branchName || v.branchId || "Tirupattur",
+        modelCode: v.modelCode || "-",
+        modelName: v.modelName || "-",
+        colorName: v.colorName || "-",
+        chassisNumber: v.chassisNumber || "-",
+        engineNumber: v.engineNumber || "-",
+        status: v.status,
+        supplierInvoiceNo: v.supplierInvoiceNo || "-",
+        purchaseInvoiceDate: invDate || "-",
+        ageDays,
+        agingBucket: classifyAgingBucket(ageDays),
+        purchaseRate: roundInr(Number(v.purchaseRate) || 0),
+      };
+    })
+    .sort((a, b) => b.ageDays - a.ageDays);
 }
 
 export function computePurchaseGstReport(

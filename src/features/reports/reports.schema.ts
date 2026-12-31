@@ -34,11 +34,28 @@ export interface StockAgingModelRow {
   withDealer: number;
   sold: number;
   totalUnits: number;
-  age0to15: number;
-  age16to30: number;
-  age31to60: number;
-  age60Plus: number;
+  age0to6m: number;
+  age6mTo1y: number;
+  ageAbove1y: number;
+  val0to6m: number;
+  val6mTo1y: number;
+  valAbove1y: number;
   stockValue: number;
+}
+
+export interface ChassisAgingDetailRow {
+  branchName: string;
+  modelCode: string;
+  modelName: string;
+  colorName: string;
+  chassisNumber: string;
+  engineNumber: string;
+  status: string;
+  supplierInvoiceNo: string;
+  purchaseInvoiceDate: string;
+  ageDays: number;
+  agingBucket: "0–6 Months" | "6M – 1 Year" | "Above 1 Year";
+  purchaseRate: number;
 }
 
 export interface PurchaseGstSummary {

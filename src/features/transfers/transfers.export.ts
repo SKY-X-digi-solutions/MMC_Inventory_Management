@@ -1,14 +1,73 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { getBranchById } from "@/core/config";
+import type { SubDealerRecord } from "@/features/ybc-registry";
 import { exportMultiSheetExcel, exportSingleSheetExcel } from "@/shared/utils/excelExport";
 import {
-  drawMmcPdfHeader,
   exportTablePdf,
   formatPdfInr,
   getLastPdfY,
-  stampPdfFooters,
 } from "@/shared/utils/pdfExport";
 import { SprintTransferRecord } from "./transfers.schema";
+
+const MMC_COMPANY_DETAILS = {
+  name: "MARUTHI MOTORS",
+  subtitle: "Authorized Main Dealer - India Yamaha Motor Pvt. Ltd.",
+  addressLine1: "1/10,Vaniyambadi Main Road,",
+  addressLine2: "Don Bosco Nagar,",
+  addressLine3: "Tirupattur, Pin Code: 635601",
+  address: "1/10, Vaniyambadi Main Road, Don Bosco Nagar, Tirupattur, Pin Code: 635601",
+  gstin: "33AHFPA3257M1ZH",
+  state: "33 (Tamil Nadu)",
+  phone: "8870883336",
+  email: "maruthiyamaha2003@gmail.com",
+};
+
+function formatDateDMY(raw?: string): string {
+  if (!raw) return "-";
+  const d = raw.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    const [y, m, day] = d.split("-");
+    return `${day}-${m}-${y}`;
+  }
+  return d;
+}
+
+interface GroupedTransferLine {
+  vehicleModel: string;
+  chassisNos: string[];
+  engineNos: string[];
+  color: string;
+  qty: number;
+  rate: number;
+  gross: number;
+}
+
+function groupTransferItemsForPrint(t: SprintTransferRecord): GroupedTransferLine[] {
+  const map = new Map<string, GroupedTransferLine>();
+  t.items.forEach((it) => {
+    const rate = Math.round(getItemYbcPrice(it) * 100) / 100;
+    const modelLabel = `${(it.modelCode || "").trim()} ${(it.modelName || "").trim()}`.trim();
+    const color = (it.colorName || "-").trim().toUpperCase();
+    const key = `${modelLabel.toUpperCase()}__${color}__${rate.toFixed(2)}`;
+
+    const existing = map.get(key) || {
+      vehicleModel: modelLabel,
+      chassisNos: [],
+      engineNos: [],
+      color,
+      qty: 0,
+      rate,
+      gross: 0,
+    };
+    existing.chassisNos.push((it.chassisNumber || "").trim());
+    existing.engineNos.push((it.engineNumber || "-").trim());
+    existing.qty += 1;
+    existing.gross = Math.round(existing.qty * existing.rate * 100) / 100;
+    map.set(key, existing);
+  });
+  return Array.from(map.values());
+}
 
 function formatDestinationLabel(t: SprintTransferRecord): string {
   if (t.transferType === "BRANCH_TO_BRANCH") {
@@ -17,177 +76,297 @@ function formatDestinationLabel(t: SprintTransferRecord): string {
   return t.toSubDealerName || "Dealer";
 }
 
-export async function downloadTransferChallanPdf(
-  t: SprintTransferRecord
-): Promise<void> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  const destLabel = formatDestinationLabel(t);
+function resolveTransferParties(
+  t: SprintTransferRecord,
+  subDealers: SubDealerRecord[] = []
+) {
+  const fromBranch = getBranchById(t.fromBranchId);
+  const fromAddress = t.fromBranchAddress || fromBranch?.address || MMC_COMPANY_DETAILS.address;
+  const fromPhone = t.fromBranchPhone || fromBranch?.phone || MMC_COMPANY_DETAILS.phone;
 
-  const startY = await drawMmcPdfHeader(
-    doc,
-    `Stock Transfer Delivery Challan - ${t.challanNumber}`,
-    `Dispatch Date: ${t.dispatchDate}`,
-    [
-      { label: "Challan Number", value: t.challanNumber },
-      { label: "Transfer Type", value: t.transferType.replace(/_/g, " ") },
-      { label: "From Branch", value: `${t.fromBranchName} (${t.fromBranchCode})` },
-      { label: "Destination", value: destLabel },
-    ]
-  );
-
-  let y = startY;
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 12;
-  const summaryGap = 4;
-  const summaryWidth = (pageWidth - margin * 2 - summaryGap) / 2;
-
-  const drawSummaryBox = (
-    x: number,
-    boxY: number,
-    label: string,
-    value: string,
-    accent: [number, number, number]
-  ) => {
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(226, 232, 240);
-    doc.roundedRect(x, boxY, summaryWidth, 13, 1.5, 1.5, "FD");
-    doc.setFillColor(accent[0], accent[1], accent[2]);
-    doc.rect(x, boxY, 2.2, 13, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
-    doc.text(label.toUpperCase(), x + 5, boxY + 4.5);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(value, x + 5, boxY + 9.5, { maxWidth: summaryWidth - 8 });
-  };
-
-  drawSummaryBox(margin, y, "Status", t.status, [37, 99, 235]);
-  drawSummaryBox(
-    margin + summaryWidth + summaryGap,
-    y,
-    "MMC Branch Sync",
-    t.syncToMmc ? "Eligible (Own Branch)" : "No (Dealer Folder)",
-    [16, 185, 129]
-  );
-  y += 17;
-
-  drawSummaryBox(margin, y, "Dispatched Units", String(t.totalQuantity), [245, 158, 11]);
-  drawSummaryBox(
-    margin + summaryWidth + summaryGap,
-    y,
-    "Challan Value",
-    formatPdfInr(t.wholesaleTotalAmount),
-    [37, 99, 235]
-  );
-  y += 17;
-
-  if (t.transporterName || t.vehicleRegNo || t.driverPhone) {
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(226, 232, 240);
-    doc.roundedRect(margin, y, pageWidth - margin * 2, 13, 1.5, 1.5, "FD");
-    const transportItems = [
-      ["Transporter", t.transporterName || "-"],
-      ["Truck / Vehicle", t.vehicleRegNo || "-"],
-      ["Driver Phone", t.driverPhone || "-"],
-    ] as const;
-    transportItems.forEach(([label, value], index) => {
-      const boxWidth = (pageWidth - margin * 2) / transportItems.length;
-      const x = margin + index * boxWidth;
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7);
-      doc.setTextColor(100, 116, 139);
-      doc.text(label.toUpperCase(), x + 4, y + 4.5);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text(value, x + 4, y + 9.5, { maxWidth: boxWidth - 8 });
-    });
-    y += 17;
+  if (t.transferType === "BRANCH_TO_BRANCH") {
+    const toBranch = t.toBranchId ? getBranchById(t.toBranchId) : null;
+    return {
+      fromName: `${MMC_COMPANY_DETAILS.name}`,
+      fromSub: `${t.fromBranchName} (${t.fromBranchCode})`,
+      fromAddress,
+      fromPhone,
+      toLabel: "RECEIVING BRANCH",
+      toName: formatDestinationLabel(t),
+      toCode: t.toBranchCode || toBranch?.branchCode || "",
+      toAddress: t.toBranchAddress || toBranch?.address || toBranch?.city || "-",
+      toContact: "",
+      toPhone: t.toBranchPhone || toBranch?.phone || "-",
+      toExtra: t.isRemoteTarget ? "Remote DB Target" : "Own Dealership Branch",
+    };
   }
-  y += 2;
 
+  const matchedDealer = subDealers.find(
+    (d) =>
+      (t.toSubDealerId && d.subDealerId === t.toSubDealerId) ||
+      (t.toSubDealerCode && d.dealerCode === t.toSubDealerCode)
+  );
+  const addressParts = [
+    t.toSubDealerAddress || matchedDealer?.address,
+    t.toSubDealerCity || matchedDealer?.city,
+    (t.toSubDealerRtoZone || matchedDealer?.rtoZone)
+      ? `RTO: ${t.toSubDealerRtoZone || matchedDealer?.rtoZone}`
+      : "",
+  ].filter(Boolean);
+
+  return {
+    fromName: MMC_COMPANY_DETAILS.name,
+    fromSub: `${t.fromBranchName} (${t.fromBranchCode})`,
+    fromAddress,
+    fromPhone,
+    toLabel: t.transferType === "SUB_DEALER" ? "YBC SUB-DEALER DETAILS" : "DEALER DETAILS",
+    toName: t.toSubDealerName || matchedDealer?.dealerName || "Dealer",
+    toCode: t.toSubDealerCode || matchedDealer?.dealerCode || "",
+    toAddress: addressParts.length > 0 ? addressParts.join(", ") : "-",
+    toContact: t.toSubDealerContactPerson || matchedDealer?.contactPerson || "-",
+    toPhone: t.toSubDealerMobile || matchedDealer?.mobile || "-",
+    toExtra: t.transferType === "SUB_DEALER" ? "YBC Sub-Dealer Account" : "External Dealer",
+  };
+}
+
+function getItemYbcPrice(it: SprintTransferRecord["items"][number]): number {
+  if (typeof it.ybcPrice === "number" && Number.isFinite(it.ybcPrice)) return it.ybcPrice;
+  return Number(it.wholesaleRate) || 0;
+}
+
+export async function downloadTransferChallanPdf(
+  t: SprintTransferRecord,
+  subDealers: SubDealerRecord[] = []
+): Promise<void> {
+  // Portrait A4 matching client VEHICLE STOCK TRANSFERS sample (210 x 297 mm)
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const parties = resolveTransferParties(t, subDealers);
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 10;
+  const contentWidth = pageWidth - margin * 2;
+  const groupedRows = groupTransferItemsForPrint(t);
+  const totalYbcValue = Math.round(groupedRows.reduce((s, r) => s + r.gross, 0) * 100) / 100;
+  const totalQty = groupedRows.reduce((s, r) => s + r.qty, 0) || t.totalQuantity;
+  const dateDmy = formatDateDMY(t.dispatchDate);
+
+  let y = margin;
+
+  // Outer header box
+  doc.setDrawColor(30, 41, 59);
+  doc.setLineWidth(0.35);
+  doc.rect(margin, y, contentWidth, 27);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Mobile: ${MMC_COMPANY_DETAILS.phone}`, pageWidth - margin - 14, y + 6, {
+    align: "right",
+  });
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15);
+  doc.text(MMC_COMPANY_DETAILS.name, pageWidth / 2, y + 8, { align: "center" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.text(MMC_COMPANY_DETAILS.addressLine1, pageWidth / 2, y + 13.5, { align: "center" });
+  doc.text(MMC_COMPANY_DETAILS.addressLine2, pageWidth / 2, y + 18, { align: "center" });
+  doc.text(MMC_COMPANY_DETAILS.addressLine3, pageWidth / 2, y + 23, { align: "center" });
+  doc.setFontSize(8.2);
+  doc.text(`GST: ${MMC_COMPANY_DETAILS.gstin}`, pageWidth - margin - 14, y + 23, {
+    align: "right",
+  });
+
+  y += 27;
+
+  // Title banner
+  doc.rect(margin, y, contentWidth, 9);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("VEHICLE STOCK TRANSFERS", pageWidth / 2, y + 6.3, { align: "center" });
+  y += 9;
+
+  // Two-column From/To & ST Metadata box
+  const metaH = 34;
+  doc.rect(margin, y, contentWidth, metaH);
+  const leftColW = contentWidth * 0.56;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.2);
+  doc.text("From Branch:", margin + 2.5, y + 6);
+  doc.setFont("helvetica", "normal");
+  const fromBranchUpper = (t.fromBranchName || "TIRUPATTUR").toUpperCase();
+  doc.text(fromBranchUpper, margin + 2.5, y + 11.5);
+  doc.text(`${fromBranchUpper} Loc`, margin + 35, y + 11.5);
+
+  doc.setFont("helvetica", "bold");
+  doc.text("To Branch:", margin + 2.5, y + 19.5);
+  doc.setFont("helvetica", "normal");
+  doc.text(parties.toName.toUpperCase(), margin + 2.5, y + 25, { maxWidth: leftColW - 40 });
+  doc.text(
+    `Mob : ${parties.toPhone && parties.toPhone !== "-" ? parties.toPhone : ""}`,
+    margin + 52,
+    y + 19.5
+  );
+  if (parties.toAddress && parties.toAddress !== "-") {
+    doc.setFontSize(7);
+    doc.setTextColor(71, 85, 105);
+    doc.text(parties.toAddress, margin + 2.5, y + 30.2, { maxWidth: leftColW - 6 });
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(8.2);
+  }
+
+  // Right side metadata rows
+  const rxLabel = margin + leftColW + 4;
+  const rxVal = rxLabel + 25;
+  const metaRows: [string, string][] = [
+    ["ST No.", t.challanNumber],
+    ["DATE", dateDmy],
+    ["Ref. No.", t.vehicleRegNo || ""],
+    ["Ref. Date", dateDmy],
+    ["Remarks", t.remarks || "STOCK TRANSFER"],
+  ];
+  metaRows.forEach(([label, val], idx) => {
+    const ry = y + 6 + idx * 5.8;
+    doc.setFont("helvetica", "bold");
+    doc.text(label, rxLabel, ry);
+    doc.setFont("helvetica", "normal");
+    doc.text(`: ${val}`, rxVal, ry, { maxWidth: contentWidth - (rxVal - margin) - 2 });
+  });
+
+  y += metaH + 3;
+
+  // Grouped VEHICLE STOCK TRANSFERS table (sum of column widths = 190 mm)
   autoTable(doc, {
     startY: y,
-    head: [["#", "Model", "Code", "Color", "Chassis No (VIN)", "Engine No", "Wholesale Rate"]],
-    body: t.items.map((it, idx) => [
-      idx + 1,
-      it.modelName,
-      it.modelCode,
-      it.colorName,
-      it.chassisNumber,
-      it.engineNumber,
-      formatPdfInr(it.wholesaleRate),
+    showHead: "everyPage",
+    head: [["RNo", "VehicleModel", "ChassisNos", "EngineNos", "Color", "Qty", "Rate", "Gross"]],
+    body: groupedRows.map((row, idx) => [
+      String(idx + 1),
+      row.vehicleModel,
+      row.chassisNos.join(",\n"),
+      row.engineNos.join(",\n"),
+      row.color,
+      row.qty.toFixed(2),
+      row.rate.toFixed(2),
+      row.gross.toFixed(2),
     ]),
-    margin: { left: 12, right: 12, bottom: 24 },
+    margin: { left: margin, right: margin, bottom: 38 },
+    theme: "grid",
     styles: {
-      fontSize: 8,
-      cellPadding: 2.2,
-      valign: "middle",
-      textColor: [30, 41, 59],
-      lineColor: [226, 232, 240],
-      lineWidth: 0.1,
+      fontSize: 7.4,
+      cellPadding: 1.8,
+      valign: "top",
+      textColor: [15, 23, 42],
+      lineColor: [30, 41, 59],
+      lineWidth: 0.2,
+      overflow: "linebreak",
     },
     headStyles: {
-      fillColor: [30, 64, 175],
-      textColor: [255, 255, 255],
+      fillColor: [255, 255, 255],
+      textColor: [15, 23, 42],
       fontStyle: "bold",
+      lineColor: [30, 41, 59],
+      lineWidth: 0.25,
+      halign: "left",
       valign: "middle",
-      halign: "center",
+      fontSize: 7.6,
     },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
     columnStyles: {
-      0: { halign: "center", cellWidth: 9 },
-      1: { cellWidth: 58 },
-      2: { halign: "center", cellWidth: 24 },
-      3: { halign: "left", cellWidth: 28 },
-      4: { fontStyle: "bold", cellWidth: 42 },
-      5: { fontStyle: "bold", cellWidth: 42 },
-      6: { halign: "right", fontStyle: "bold", cellWidth: 33 },
+      0: { cellWidth: 9, halign: "center" },
+      1: { cellWidth: 36 },
+      2: { cellWidth: 40, fontSize: 6.9 },
+      3: { cellWidth: 31, fontSize: 6.9 },
+      4: { cellWidth: 20 },
+      5: { cellWidth: 14, halign: "right" },
+      6: { cellWidth: 19, halign: "right" },
+      7: { cellWidth: 21, halign: "right", fontStyle: "bold" },
     },
   });
 
-  const afterY = getLastPdfY(doc, y + 30) + 6;
-  const footerTop = afterY + 4;
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(12, footerTop, pageWidth - 24, 18, 1.5, 1.5, "FD");
+  // Ensure table bottom visually extends nicely like the sample voucher when short
+  const tableEndY = getLastPdfY(doc, y + 60);
+  const minTableBottom = Math.min(pageHeight - 52, Math.max(tableEndY, y + 95));
+  if (minTableBottom > tableEndY) {
+    const colXs = [margin, margin + 9, margin + 45, margin + 85, margin + 116, margin + 136, margin + 150, margin + 169, margin + 190];
+    doc.setDrawColor(30, 41, 59);
+    doc.setLineWidth(0.2);
+    colXs.forEach((cx) => doc.line(cx, tableEndY, cx, minTableBottom));
+    doc.line(margin, minTableBottom, margin + contentWidth, minTableBottom);
+  }
 
+  let footY = minTableBottom + 3;
+  const footBlockH = 30;
+  if (footY + footBlockH > pageHeight - 8) {
+    doc.addPage();
+    footY = margin + 4;
+  }
+
+  // Footer Totals & Signatures box matching sample PDF
+  doc.setDrawColor(30, 41, 59);
+  doc.setLineWidth(0.25);
+  doc.rect(margin, footY, contentWidth, footBlockH);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  doc.text(`Remarks: ${t.remarks || "STOCK TRANSFER"}`, margin + 2.5, footY + 6, {
+    maxWidth: 112,
+  });
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text("DISPATCHED BY", 16, footerTop + 5);
-  doc.setFontSize(9);
-  doc.setTextColor(15, 23, 42);
-  doc.text(t.dispatchedBy || "-", 16, footerTop + 11.5);
+  doc.text(`Qty: ${totalQty.toFixed(2)}`, margin + 138, footY + 6);
+  doc.text(totalYbcValue.toFixed(2), margin + contentWidth - 2.5, footY + 6, { align: "right" });
 
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text("RECEIVER SIGNATURE", pageWidth - 16, footerTop + 5, { align: "right" });
-  doc.setFontSize(9);
-  doc.setTextColor(15, 23, 42);
-  doc.text(
-    t.receivedBy ? `${t.receivedBy} (Confirmed)` : "____________________",
-    pageWidth - 16,
-    footerTop + 11.5,
-    { align: "right" }
-  );
+  // Signature area grid (bottom half of footer box)
+  const sigTop = footY + 14;
+  const sigMid = footY + 21.5;
+  const sigBoxLeft = margin + contentWidth * 0.48;
+  const sigValSplit = margin + contentWidth * 0.72;
 
-  stampPdfFooters(doc);
+  doc.setLineWidth(0.2);
+  doc.line(sigBoxLeft, sigTop, margin + contentWidth, sigTop);
+  doc.line(sigBoxLeft, sigMid, margin + contentWidth, sigMid);
+  doc.line(sigBoxLeft, sigTop, sigBoxLeft, footY + footBlockH);
+  doc.line(sigValSplit, sigTop, sigValSplit, footY + footBlockH);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  doc.text("Goods Delivered by Signature", margin + 2.5, sigTop + 5);
+  doc.text("Full Name", margin + 2.5, sigMid + 5.5);
+
+  doc.text("Goods Received by Signature", sigBoxLeft + 2.5, sigTop + 5);
+  doc.text("Full Name", sigBoxLeft + 2.5, sigMid + 5.5);
+
+  if (t.receivedBy) {
+    doc.setFont("helvetica", "bold");
+    doc.text(t.receivedBy, sigValSplit + 2.5, sigMid + 5.5, { maxWidth: 48 });
+  }
+
   doc.save(`${t.challanNumber.replace(/[/\\]/g, "_")}.pdf`);
 }
 
-export function downloadTransferChallanExcel(t: SprintTransferRecord): void {
-  const destLabel = formatDestinationLabel(t);
+export function downloadTransferChallanExcel(
+  t: SprintTransferRecord,
+  subDealers: SubDealerRecord[] = []
+): void {
+  const parties = resolveTransferParties(t, subDealers);
+  const totalYbcValue = t.items.reduce((s, it) => s + getItemYbcPrice(it), 0);
   exportMultiSheetExcel(`${t.challanNumber.replace(/[/\\]/g, "_")}.xlsx`, [
     {
       name: "Challan Summary",
       headers: [
         "Challan No",
         "Transfer Type",
+        "MM Company Name",
+        "MM GSTIN",
         "From Branch",
-        "Destination",
+        "From Address",
+        "From Phone",
+        "Destination Name",
+        "Destination Code",
+        "Destination Address",
+        "Contact Person",
+        "Contact Phone",
         "Remote Sync",
         "MMC Sync Flag",
         "Status",
@@ -195,7 +374,7 @@ export function downloadTransferChallanExcel(t: SprintTransferRecord): void {
         "Dispatched By",
         "Received By",
         "Units",
-        "Total Wholesale Value",
+        "Total YBC / Transfer Value",
         "Transporter",
         "Vehicle Reg No",
       ],
@@ -203,8 +382,16 @@ export function downloadTransferChallanExcel(t: SprintTransferRecord): void {
         [
           t.challanNumber,
           t.transferType,
+          MMC_COMPANY_DETAILS.name,
+          MMC_COMPANY_DETAILS.gstin,
           t.fromBranchName,
-          destLabel,
+          parties.fromAddress,
+          parties.fromPhone,
+          parties.toName,
+          parties.toCode,
+          parties.toAddress,
+          parties.toContact,
+          parties.toPhone,
           t.remoteSyncStatus,
           t.syncToMmc ? "YES" : "NO",
           t.status,
@@ -212,7 +399,7 @@ export function downloadTransferChallanExcel(t: SprintTransferRecord): void {
           t.dispatchedBy,
           t.receivedBy || "",
           t.totalQuantity,
-          t.wholesaleTotalAmount,
+          totalYbcValue || t.wholesaleTotalAmount,
           t.transporterName || "",
           t.vehicleRegNo || "",
         ],
@@ -229,7 +416,7 @@ export function downloadTransferChallanExcel(t: SprintTransferRecord): void {
         "Model Name",
         "Color",
         "Purchase Cost",
-        "Wholesale Rate",
+        "YBC Price",
         "Item Status",
       ],
       rows: t.items.map((it, idx) => [
@@ -241,7 +428,7 @@ export function downloadTransferChallanExcel(t: SprintTransferRecord): void {
         it.modelName,
         it.colorName,
         it.purchaseRate,
-        it.wholesaleRate,
+        getItemYbcPrice(it),
         it.itemStatus,
       ]),
     },
@@ -256,7 +443,7 @@ export function downloadTransfersRegisterExcel(transfers: SprintTransferRecord[]
     "Destination",
     "Remote Sync",
     "Units",
-    "Wholesale Total",
+    "YBC / Transfer Total",
     "Status",
     "Dispatch Date",
     "Received Date",
@@ -306,7 +493,7 @@ export async function downloadTransfersRegisterPdf(
       "From Branch",
       "Destination",
       "Units",
-      "Wholesale Value",
+      "YBC / Transfer Value",
       "Status",
       "Dispatch Date",
     ],
@@ -328,4 +515,3 @@ export async function downloadTransfersRegisterPdf(
     },
   });
 }
-

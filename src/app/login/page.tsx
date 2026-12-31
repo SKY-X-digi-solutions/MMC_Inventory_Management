@@ -119,26 +119,29 @@ export default function LoginPage() {
       </div>
 
       {/* RIGHT PANEL - Unified Single Login Form */}
-      <div className="flex flex-1 flex-col justify-between bg-gradient-to-br from-white via-white to-blue-50/60 text-slate-900 p-6 sm:p-10 lg:p-12 xl:p-14 min-h-screen">
-        <div className="w-full max-w-sm mx-auto pt-2 flex items-center justify-center">
+      <div className="flex flex-1 flex-col justify-between bg-gradient-to-br from-white via-white to-blue-50/60 text-slate-900 p-6 sm:p-10 lg:p-12 xl:p-16 min-h-screen">
+        <div className="w-full max-w-[460px] lg:max-w-[500px] mx-auto pt-2 flex items-center justify-center">
           <Image
             src="/logo.png"
             alt="Maruthi Motors Yamaha"
-            width={240}
-            height={60}
-            className="h-11 sm:h-12 w-auto object-contain"
+            width={280}
+            height={70}
+            className="h-12 sm:h-14 w-auto object-contain"
             priority
           />
         </div>
 
-        <div className="w-full max-w-sm mx-auto my-auto space-y-6 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xl shadow-blue-900/5 sm:p-8">
+        <div className="w-full max-w-[460px] lg:max-w-[500px] mx-auto my-auto space-y-7 rounded-3xl border border-slate-200/80 bg-white p-7 shadow-xl shadow-blue-900/5 sm:p-10">
           <div className="text-center sm:text-left">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Sign In
             </h2>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Access Maruthi Motors inventory, transfers, and ledgers.
+            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-xl animate-in fade-in duration-200">
                 {error}
@@ -237,8 +240,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="w-full max-w-sm mx-auto pb-4 text-center">
-          <p className="text-[11px] text-slate-400 font-medium">
+        <div className="w-full max-w-[460px] lg:max-w-[500px] mx-auto pb-4 text-center">
+          <p className="text-xs text-slate-400 font-medium">
             Authorized Personnel Only • Maruthi Motors Yamaha Dealership
           </p>
         </div>

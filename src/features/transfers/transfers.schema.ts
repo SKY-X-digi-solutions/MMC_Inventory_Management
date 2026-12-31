@@ -26,6 +26,7 @@ export interface TransferBatchItem {
   colorName: string;
   purchaseRate: number;
   wholesaleRate: number;
+  ybcPrice?: number;
   itemStatus: "IN_TRANSIT" | "RECEIVED" | "DELIVERED_TO_DEALER";
 }
 
@@ -42,14 +43,23 @@ export interface SprintTransferRecord extends CanonicalRecord {
   fromBranchId: string;
   fromBranchCode: string;
   fromBranchName: string;
+  fromBranchAddress?: string;
+  fromBranchPhone?: string;
   toBranchId: string | null;
   toBranchCode?: string;
   toBranchName?: string;
+  toBranchAddress?: string;
+  toBranchPhone?: string;
   isRemoteTarget: boolean;
   remoteSyncStatus: RemoteSyncStatus;
   toSubDealerId: string | null;
   toSubDealerCode?: string;
   toSubDealerName?: string;
+  toSubDealerAddress?: string;
+  toSubDealerCity?: string;
+  toSubDealerRtoZone?: string;
+  toSubDealerContactPerson?: string;
+  toSubDealerMobile?: string;
   syncToMmc: boolean;
   transporterName?: string;
   vehicleRegNo?: string;
@@ -72,6 +82,7 @@ export interface DispatchBatchTransferInput {
   toBranchId?: string;
   toSubDealerId?: string;
   vehicleIds: string[];
+  manualYbcPrices?: Record<string, number>;
   dispatchDate: string;
   transporterName?: string;
   vehicleRegNo?: string;

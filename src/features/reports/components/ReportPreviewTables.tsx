@@ -57,17 +57,16 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
               <th className="py-3 px-2.5 text-center">Transit</th>
               <th className="py-3 px-2.5 text-center">Dealer</th>
               <th className="py-3 px-2.5 text-center">Sold</th>
-              <th className="py-3 px-2.5 text-center">0–15d</th>
-              <th className="py-3 px-2.5 text-center">16–30d</th>
-              <th className="py-3 px-2.5 text-center">31–60d</th>
-              <th className="py-3 px-2.5 text-center text-rose-700">60+d</th>
+              <th className="py-3 px-2.5 text-center">0–6M</th>
+              <th className="py-3 px-2.5 text-center text-amber-700">Upto 1Y</th>
+              <th className="py-3 px-2.5 text-center text-rose-700">Above 1Y</th>
               <th className="py-3 px-4 text-right reports-num-cell">Stock Value</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {stockRows.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-10 text-center text-slate-500">
+                <td colSpan={10} className="py-10 text-center text-slate-500">
                   No matching stock records found.
                 </td>
               </tr>
@@ -90,10 +89,9 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
                   <td className="py-3 px-2.5 text-center text-amber-700 font-semibold">{r.inTransit}</td>
                   <td className="py-3 px-2.5 text-center text-blue-700 font-semibold">{r.withDealer}</td>
                   <td className="py-3 px-2.5 text-center text-slate-600">{r.sold}</td>
-                  <td className="py-3 px-2.5 text-center text-slate-700">{r.age0to15}</td>
-                  <td className="py-3 px-2.5 text-center text-slate-700">{r.age16to30}</td>
-                  <td className="py-3 px-2.5 text-center text-amber-700">{r.age31to60}</td>
-                  <td className="py-3 px-2.5 text-center font-bold text-rose-700">{r.age60Plus}</td>
+                  <td className="py-3 px-2.5 text-center text-slate-700">{r.age0to6m}</td>
+                  <td className="py-3 px-2.5 text-center text-amber-700 font-semibold">{r.age6mTo1y}</td>
+                  <td className="py-3 px-2.5 text-center font-bold text-rose-700">{r.ageAbove1y}</td>
                   <td className="py-3 px-4 text-right reports-num-cell font-semibold tabular-nums text-slate-900">
                     ₹{formatInr(r.stockValue)}
                   </td>

@@ -1,8 +1,10 @@
 import { Unsubscribe } from "firebase/firestore";
 import { COLLECTIONS } from "@/core/db/collections";
 import { FIREBASE_DATABASE_ID } from "@/core/db/firebase-client";
-import { FirestoreHelper } from "@/core/db/firestore.helper";
+import { BatchWriteOperation, FirestoreHelper } from "@/core/db/firestore.helper";
 import type { SprintVoucherRecord } from "@/features/purchase-vouchers/purchaseVouchers.schema";
+import type { SubDealerRecord } from "@/features/ybc-registry";
+import { roundInr } from "@/shared/utils/currency";
 import { AccountsOpResult } from "./accounts.schema";
 import { SupplierLedgerEntryRecord } from "./supplierLedger.schema";
 import {
@@ -39,15 +41,68 @@ export class SupplierLedgerRepo {
     entry: SupplierLedgerEntryRecord
   ): Promise<AccountsOpResult<SupplierLedgerEntryRecord>> {
     try {
-      await FirestoreHelper.create(
-        COLLECTIONS.SUPPLIER_LEDGER,
-        safeSupplierDocId(entry.entryId),
-        entry as unknown as Record<string, unknown>
-      );
+      const ops: BatchWriteOperation[] = [
+        {
+          collectionName: COLLECTIONS.SUPPLIER_LEDGER,
+          id: safeSupplierDocId(entry.entryId),
+          data: entry as unknown as Record<string, unknown>,
+        },
+      ];
+
+      // Mirror entry into YBC sub-dealer ledger & update balance atomically when a sub-dealer is chosen
+      if (entry.subDealerId) {
+        const dealerDocId = safeSupplierDocId(entry.subDealerId);
+        const dealer = await FirestoreHelper.getById<SubDealerRecord>(
+          COLLECTIONS.SUB_DEALERS,
+          dealerDocId
+        );
+        if (dealer) {
+          const ybcEntryId = `YBCLED-OEM-${safeSupplierDocId(entry.entryId)}`;
+          const ybcDebit = roundInr(entry.credit || 0);  // Excel CREDIT (billed) -> stored DR
+          const ybcCredit = roundInr(entry.debit || 0);  // Excel DEBIT (received) -> stored CR
+          const nextBalance = roundInr((dealer.currentBalance || 0) + ybcDebit - ybcCredit);
+
+          ops.push({
+            collectionName: COLLECTIONS.YBC_LEDGER,
+            id: ybcEntryId,
+            data: {
+              id: ybcEntryId,
+              entryId: ybcEntryId,
+              scopeId: dealer.parentBranchId || entry.branchId || "BR001",
+              voucherNo: entry.voucherNo,
+              subDealerId: dealer.subDealerId,
+              subDealerCode: dealer.dealerCode,
+              subDealerName: dealer.dealerName,
+              entryDate: entry.entryDate,
+              txType: "ADJUSTMENT",
+              description: entry.description,
+              referenceNo: entry.referenceNo || entry.voucherNo,
+              paymentMode: entry.paymentMode,
+              debit: ybcDebit,
+              credit: ybcCredit,
+              remarks: entry.remarks || undefined,
+              createdBy: entry.createdBy,
+              createdAt: entry.createdAt,
+              updatedAt: entry.updatedAt,
+              isActive: true,
+            },
+          });
+          ops.push({
+            collectionName: COLLECTIONS.SUB_DEALERS,
+            id: dealerDocId,
+            data: {
+              currentBalance: nextBalance,
+              updatedAt: entry.updatedAt,
+            },
+          });
+        }
+      }
+
+      await FirestoreHelper.commitBatch(ops);
       return {
         synced: true,
         databaseId: FIREBASE_DATABASE_ID,
-        writtenOps: 1,
+        writtenOps: ops.length,
         data: entry,
       };
     } catch (err: unknown) {

@@ -421,6 +421,8 @@ export function buildReturnRecordAndBatchOps(params: {
         mmcDealerId: destBranch.mmcDealerId,
         syncToMmc: destBranch.syncToMmc,
         status: "AVAILABLE",
+        isReturned: true,
+        lastReturnId: returnId,
         updatedAt: now,
       },
     });

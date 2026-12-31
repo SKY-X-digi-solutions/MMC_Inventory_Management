@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Bike,
   CheckCircle2,
   Edit3,
@@ -12,13 +13,12 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { CheckboxDropdown } from "@/components/ui/CheckboxDropdown";
-import { useBranchStock } from "@/features/branch-stock";
+import { useBranchStock, useStockClassification } from "@/features/branch-stock";
 import {
   BUTTON_VARIANTS,
   SEARCH_BAR_INPUT_CLEARABLE,
@@ -51,7 +51,7 @@ type StockStatusFilter =
   | "ALL"
   | "IN_STOCK"
   | "OUT_OF_STOCK"
-  | "NEW_ARRIVALS";
+  | "LOW_STOCK";
 
 type ViewMode = "grid" | "list";
 
@@ -137,6 +137,7 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
   } = usePricingModels(true);
 
   const { vehicles: allBranchVehicles } = useBranchStock("ALL", true);
+  const { isVehicleFreeAvailable } = useStockClassification(true);
   const catalogSourceVehicles =
     allBranchVehicles.length > 0 ? allBranchVehicles : vehicles;
 
@@ -154,12 +155,12 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
     const counts = new Map<string, number>();
     mergedModels.forEach((m) => {
       const avail = vehicles.filter(
-        (v) => v.status === "AVAILABLE" && matchVehicleToModel(v, m)
+        (v) => isVehicleFreeAvailable(v) && matchVehicleToModel(v, m)
       ).length;
       counts.set(m.modelId, avail);
     });
     return counts;
-  }, [mergedModels, vehicles]);
+  }, [mergedModels, vehicles, isVehicleFreeAvailable]);
 
   const recentArrivalsByModelId = useMemo(() => {
     const cutoffIso = getRecentArrivalCutoffIso(7);
@@ -178,19 +179,17 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
   const kpiStats = useMemo(() => {
     let inStockModels = 0;
     let outOfStockModels = 0;
-    let newArrivalModels = 0;
-    let newArrivalUnits = 0;
+    let lowStockModels = 0;
     let totalAvailableUnits = 0;
 
     mergedModels.forEach((m) => {
       const avail = availableByModelId.get(m.modelId) ?? 0;
-      const recent = recentArrivalsByModelId.get(m.modelId) ?? 0;
       totalAvailableUnits += avail;
-      if (avail > 0) inStockModels += 1;
-      else outOfStockModels += 1;
-      if (recent > 0) {
-        newArrivalModels += 1;
-        newArrivalUnits += recent;
+      if (avail > 0) {
+        inStockModels += 1;
+        if (avail <= 2) lowStockModels += 1;
+      } else {
+        outOfStockModels += 1;
       }
     });
 
@@ -198,11 +197,10 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
       totalModels: mergedModels.length,
       inStockModels,
       outOfStockModels,
-      newArrivalModels,
-      newArrivalUnits,
+      lowStockModels,
       totalAvailableUnits,
     };
-  }, [mergedModels, availableByModelId, recentArrivalsByModelId]);
+  }, [mergedModels, availableByModelId]);
 
   const categoryOptions = useMemo(
     () =>
@@ -244,10 +242,9 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
       }
 
       const avail = availableByModelId.get(m.modelId) ?? 0;
-      const recent = recentArrivalsByModelId.get(m.modelId) ?? 0;
       if (stockFilter === "IN_STOCK" && avail <= 0) return false;
       if (stockFilter === "OUT_OF_STOCK" && avail > 0) return false;
-      if (stockFilter === "NEW_ARRIVALS" && recent <= 0) return false;
+      if (stockFilter === "LOW_STOCK" && !(avail > 0 && avail <= 2)) return false;
 
       if (!q) return true;
       return (
@@ -503,31 +500,32 @@ export const ModelMastersWorkspace: React.FC<ModelMastersWorkspaceProps> = ({
           <button
             type="button"
             onClick={() =>
-              setStockFilter(stockFilter === "NEW_ARRIVALS" ? "ALL" : "NEW_ARRIVALS")
+              setStockFilter(stockFilter === "LOW_STOCK" ? "ALL" : "LOW_STOCK")
             }
-            aria-pressed={stockFilter === "NEW_ARRIVALS"}
-            className={`group flex flex-col justify-between h-full min-h-[98px] text-left p-4 rounded-2xl border cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 ${
-              stockFilter === "NEW_ARRIVALS"
-                ? "bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-500/15"
-                : "bg-white border-indigo-200/80 hover:border-indigo-300"
+            aria-pressed={stockFilter === "LOW_STOCK"}
+            title="Models with 1–2 free units remaining (reorder soon)"
+            className={`group flex flex-col justify-between h-full min-h-[98px] text-left p-4 rounded-2xl border cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2 ${
+              stockFilter === "LOW_STOCK"
+                ? "bg-amber-50/70 border-amber-400 ring-2 ring-amber-500/15"
+                : "bg-white border-amber-200/80 hover:border-amber-300"
             }`}
           >
             <div className="flex items-start justify-between gap-2 w-full">
-              <span className="text-xs sm:text-[13px] font-semibold text-indigo-700 leading-snug">
-                New Arrivals (7d)
+              <span className="text-xs sm:text-[13px] font-semibold text-amber-700 leading-snug">
+                Low Stock (≤2)
               </span>
               <span
                 className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
-                  stockFilter === "NEW_ARRIVALS"
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white"
+                  stockFilter === "LOW_STOCK"
+                    ? "bg-amber-500 text-white shadow-xs"
+                    : "bg-amber-50 text-amber-600 group-hover:bg-amber-500 group-hover:text-white"
                 }`}
               >
-                <Sparkles className="w-4 h-4" />
+                <AlertTriangle className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-indigo-700 mt-2 tabular-nums">
-              {kpiStats.newArrivalModels}
+            <div className="text-xl sm:text-2xl font-bold text-amber-700 mt-2 tabular-nums">
+              {kpiStats.lowStockModels}
             </div>
           </button>
         </div>

@@ -4,6 +4,8 @@ import React, { useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Plus } from "lucide-react";
 import { CustomDatePicker } from "@/components/ui/CustomDatePicker";
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
+import { SUPPLIER_PLANTS } from "@/core/config";
+import { useYbcRegistry } from "@/features/ybc-registry";
 import { Modal } from "@/shared/ui/Modal";
 import {
   CreateSupplierLedgerEntryInput,
@@ -42,11 +44,10 @@ const PAYMENT_MODES: { value: SupplierPaymentMode; label: string }[] = [
   { value: "ADJUSTMENT", label: "Adjustment / Credit Note" },
 ];
 
-const PLANT_OPTIONS = [
-  { value: "Surajpur", label: "Surajpur, UP" },
-  { value: "Chennai", label: "Chennai, TN" },
-  { value: "Tiruvannamalai", label: "Tiruvannamalai, TN" },
-];
+const PLANT_OPTIONS = SUPPLIER_PLANTS.map((p) => ({
+  value: p.plantLocation,
+  label: p.label,
+}));
 
 const preventWheel = (e: React.WheelEvent<HTMLInputElement>) => {
   e.currentTarget.blur();
@@ -64,6 +65,8 @@ export const SupplierLedgerEntryModal: React.FC<SupplierLedgerEntryModalProps> =
     defaultSide === "DEBIT" ? "PAYMENT_TO_OEM" : "ADJUSTMENT"
   );
   const [plantLocation, setPlantLocation] = useState<SupplierLedgerPlant>("Surajpur");
+  const [subDealerId, setSubDealerId] = useState<string>("");
+  const { dealers: subDealers } = useYbcRegistry("ALL", isOpen);
   const [entryDate, setEntryDate] = useState(new Date().toISOString().slice(0, 10));
   const [amount, setAmount] = useState("");
   const [paymentMode, setPaymentMode] = useState<SupplierPaymentMode>(
@@ -102,15 +105,21 @@ export const SupplierLedgerEntryModal: React.FC<SupplierLedgerEntryModalProps> =
     const keepOpen = addAnotherRef.current;
     addAnotherRef.current = false;
     if (numericAmount <= 0) return;
+    const matchedDealer = subDealers.find((d) => d.subDealerId === subDealerId);
     const ok = await onSubmit({
       entryDate,
       txType,
       plantLocation,
+      subDealerId: matchedDealer?.subDealerId,
+      subDealerCode: matchedDealer?.dealerCode,
+      subDealerName: matchedDealer?.dealerName,
       amount: numericAmount,
       direction: txType === "ADJUSTMENT" ? entrySide : undefined,
       description:
         description.trim() ||
-        (txType === "PAYMENT_TO_OEM"
+        (matchedDealer
+          ? `${entrySide === "DEBIT" ? "PAYMENT / DEBIT" : "BILL / CREDIT"} - ${matchedDealer.dealerName.toUpperCase()}`
+          : txType === "PAYMENT_TO_OEM"
           ? `PAYMENT TO YAMAHA - ${plantLocation.toUpperCase()}`
           : txType === "CREDIT_NOTE"
           ? `OEM CREDIT NOTE - ${plantLocation.toUpperCase()}`
@@ -216,6 +225,25 @@ export const SupplierLedgerEntryModal: React.FC<SupplierLedgerEntryModalProps> =
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="sm:col-span-2">
+            <label className={labelClass}>
+              Sub-Dealer / Account
+            </label>
+            <CustomDropdown
+              value={subDealerId}
+              onChange={setSubDealerId}
+              searchable
+              searchPlaceholder="Search sub-dealer name or code..."
+              options={[
+                { value: "", label: "India Yamaha Motors (OEM Account Only)" },
+                ...subDealers.map((d) => ({
+                  value: d.subDealerId,
+                  label: `${d.dealerName} (${d.dealerCode})`,
+                })),
+              ]}
+              placeholder="Select Sub-Dealer or OEM Account"
+            />
+          </div>
           <div>
             <label className={labelClass}>
               {isDebit ? "Debit Entry Type *" : "Credit Entry Type *"}
@@ -228,13 +256,14 @@ export const SupplierLedgerEntryModal: React.FC<SupplierLedgerEntryModalProps> =
           </div>
           <div>
             <label className={labelClass}>
-              Yamaha Plant *
+              Purchase Source / Plant *
             </label>
             <CustomDropdown
               value={plantLocation}
               onChange={(v) => setPlantLocation(v as SupplierLedgerPlant)}
               options={PLANT_OPTIONS}
-              searchable={false}
+              searchable
+              searchPlaceholder="Search plant, branch, or sub-dealer..."
             />
           </div>
 

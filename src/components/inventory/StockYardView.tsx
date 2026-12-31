@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { DateRangeFilterPopover } from "@/components/ui/DateRangeFilterPopover";
+import { useStockClassification } from "@/features/branch-stock";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { DASHBOARD_PAGE_ICONS, PageHeading } from "@/shared/ui/PageHeading";
 import {
@@ -28,6 +29,7 @@ import {
   Layers3,
   CheckCircle2,
   Clock3,
+  RotateCcw,
   Truck,
   BadgeCheck,
 } from "lucide-react";
@@ -93,6 +95,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
   const [searchTerm, setSearchTerm] = useState("");
   const [internalStatusFilter, setInternalStatusFilter] = useState<string>("ALL");
   const statusFilter = propStatusFilter !== undefined ? propStatusFilter : internalStatusFilter;
+  const {
+    isVehicleFreeAvailable,
+    isVehicleReserved,
+    isVehicleReturned,
+  } = useStockClassification(true);
 
   const handleStatusChange = (newStatus: string) => {
     if (onStatusFilterChange) {
@@ -245,9 +252,17 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       // Branch filter
       if (selectedBranch !== "ALL" && v.branchId !== selectedBranch) return false;
 
-      // Status filter (from interactive KPI cards)
+      // Status filter (from interactive KPI cards — strictly usecase-based)
       if (statusFilter === "SOLD") {
         if (v.status !== "SOLD" && v.status !== "DELIVERED") return false;
+      } else if (statusFilter === "AVAILABLE") {
+        if (!isVehicleFreeAvailable(v)) return false;
+      } else if (statusFilter === "RESERVED") {
+        if (!isVehicleReserved(v)) return false;
+      } else if (statusFilter === "RETURNED") {
+        if (!isVehicleReturned(v)) return false;
+      } else if (statusFilter === "IN_TRANSIT") {
+        if (v.status !== "IN_TRANSIT" && v.status !== "TRANSFER_PENDING") return false;
       } else if (statusFilter !== "ALL" && statusFilter !== "TOTAL" && v.status !== statusFilter) {
         return false;
       }
@@ -288,9 +303,9 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
       return true;
     });
-  }, [vehicles, selectedBranch, statusFilter, isAllModelsSelected, selectedModels, searchTerm, startDate, endDate]);
+  }, [vehicles, selectedBranch, statusFilter, isAllModelsSelected, selectedModels, searchTerm, startDate, endDate, isVehicleFreeAvailable, isVehicleReserved, isVehicleReturned]);
 
-  // Aggregate stats for KPI cards
+  // Aggregate stats for KPI cards (Available excludes sales-reserved & returned units)
   const stats = useMemo(() => {
     const relevant = selectedBranch === "ALL" 
       ? vehicles 
@@ -298,12 +313,13 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
     return {
       total: relevant.length,
-      available: relevant.filter((v) => v.status === "AVAILABLE").length,
-      reserved: relevant.filter((v) => v.status === "RESERVED").length,
+      available: relevant.filter((v) => isVehicleFreeAvailable(v)).length,
+      reserved: relevant.filter((v) => isVehicleReserved(v)).length,
+      returned: relevant.filter((v) => isVehicleReturned(v)).length,
       inTransit: relevant.filter((v) => v.status === "IN_TRANSIT" || v.status === "TRANSFER_PENDING").length,
       sold: relevant.filter((v) => v.status === "SOLD" || v.status === "DELIVERED").length,
     };
-  }, [vehicles, selectedBranch]);
+  }, [vehicles, selectedBranch, isVehicleFreeAvailable, isVehicleReserved, isVehicleReturned]);
 
   // Pagination calculation
   const totalItems = filteredVehicles.length;
@@ -327,6 +343,8 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-800 border border-slate-300">Sold</span>;
       case "DELIVERED":
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800 border border-teal-200">Delivered</span>;
+      case "RETURNED":
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">Returned</span>;
       case "DAMAGED":
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">Damaged</span>;
       default:
@@ -427,7 +445,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
       </div>
 
       {/* KPI Stats Ribbon - Interactive One-Click Status Filters */}
-      <div className="dashboard-kpi-grid ipad-stock-yard-kpi-grid grid grid-cols-2 min-[1100px]:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3">
+      <div className="dashboard-kpi-grid ipad-stock-yard-kpi-grid grid grid-cols-2 min-[1100px]:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
         {/* 1. Total Stock */}
         <button
           type="button"
@@ -516,6 +534,36 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
             </span>
           </div>
           <div className="mt-2 text-xl sm:text-2xl font-bold text-amber-600 tabular-nums">{stats.reserved}</div>
+        </button>
+
+        {/* 3.5 Returns */}
+        <button
+          type="button"
+          onClick={() => {
+            handleStatusChange("RETURNED");
+            setCurrentPage(1);
+          }}
+          aria-pressed={statusFilter === "RETURNED"}
+          className={`flex flex-col justify-between h-full text-left p-3 sm:p-3.5 rounded-xl border transition-colors cursor-pointer shadow-xs select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2 ${
+            statusFilter === "RETURNED"
+              ? "bg-rose-50/60 border-rose-400 ring-2 ring-rose-100"
+              : "bg-white border-rose-200/80 hover:border-rose-300"
+          }`}
+          title="Click to filter Returned vehicles (excluded from Free Available stock)"
+        >
+          <div className="flex items-start justify-between gap-2 w-full">
+            <span className="text-[13px] font-semibold text-rose-700 leading-snug">Returns</span>
+            <span
+              className={`p-2 rounded-lg shrink-0 transition-colors duration-200 ${
+                statusFilter === "RETURNED"
+                  ? "bg-rose-600 text-white shadow-xs"
+                  : "bg-rose-50 text-rose-600"
+              }`}
+            >
+              <RotateCcw className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="mt-2 text-xl sm:text-2xl font-bold text-rose-600 tabular-nums">{stats.returned}</div>
         </button>
 
         {/* 4. In Transit */}
@@ -922,7 +970,11 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        {getStatusBadge(v.status)}
+                        {isVehicleReturned(v)
+                          ? getStatusBadge("RETURNED")
+                          : isVehicleReserved(v)
+                          ? getStatusBadge("RESERVED")
+                          : getStatusBadge(v.status)}
                       </td>
 
                       <td className="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">
@@ -986,7 +1038,7 @@ export const StockYardView: React.FC<StockYardViewProps> = ({
 
                       <td className="md:sticky md:right-0 md:z-10 bg-white py-3.5 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1.5">
-                          {v.status === "AVAILABLE" && (
+                          {isVehicleFreeAvailable(v) && (
                             <button
                               type="button"
                               onClick={() => onOpenTransfer(v)}

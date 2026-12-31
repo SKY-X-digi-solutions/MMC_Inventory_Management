@@ -339,6 +339,12 @@ export const PurchaseLedgerWorkspace: React.FC<PurchaseLedgerWorkspaceProps> = (
                             <span className={expandable ? "text-blue-900 underline decoration-blue-300 underline-offset-2" : ""}>
                               {r.description}
                             </span>
+                            {r.subDealerName && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                {r.subDealerName}
+                                {r.subDealerCode ? ` (${r.subDealerCode})` : ""}
+                              </span>
+                            )}
                             {expandable && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">
                                 {isExpanded ? "Hide chassis" : "Click to view chassis"}

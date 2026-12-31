@@ -20,6 +20,7 @@ import {
   getLocalDealershipBranches,
   getRemoteDealershipBranches,
 } from "@/core/config";
+import { useStockClassification } from "@/features/branch-stock";
 import { SubDealerInput, SubDealerRecord } from "@/features/ybc-registry";
 import { BUTTON_VARIANTS } from "@/shared/ui/buttonStyles";
 import { PaginationBar } from "@/shared/ui/PaginationBar";
@@ -101,6 +102,8 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     () => new Set(preSelectedVehicle ? [preSelectedVehicle.vehicleId] : [])
   );
+  const [manualYbcPrices, setManualYbcPrices] = useState<Record<string, string>>({});
+  const [bulkYbcPriceInput, setBulkYbcPriceInput] = useState("");
   const [modelFilter, setModelFilter] = useState("ALL");
   const [colorFilter, setColorFilter] = useState("ALL");
   const [searchTerm, setSearchTerm] = useState("");
@@ -108,14 +111,26 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
   const [pageSize, setPageSize] = useState(10);
   const [bulkVinInput, setBulkVinInput] = useState("");
   const [showVinPaste, setShowVinPaste] = useState(false);
+  const { isVehicleFreeAvailable, isVehicleReserved, isVehicleReturned } =
+    useStockClassification(true);
 
   const availableAtSource = useMemo(
     () =>
       vehicles.filter(
-        (v) => v.branchId === fromBranchId && v.status === "AVAILABLE"
+        (v) => v.branchId === fromBranchId && isVehicleFreeAvailable(v)
       ),
-    [vehicles, fromBranchId]
+    [vehicles, fromBranchId, isVehicleFreeAvailable]
   );
+
+  const excludedStats = useMemo(() => {
+    const rawAvail = vehicles.filter(
+      (v) => v.branchId === fromBranchId && v.status === "AVAILABLE"
+    );
+    return {
+      reserved: rawAvail.filter((v) => isVehicleReserved(v)).length,
+      returned: rawAvail.filter((v) => isVehicleReturned(v)).length,
+    };
+  }, [vehicles, fromBranchId, isVehicleReserved, isVehicleReturned]);
 
   const modelOptions = useMemo(() => {
     const names = Array.from(
@@ -219,16 +234,37 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
     [availableAtSource, selectedIds]
   );
 
+  const getEffectiveYbcPrice = (v: VehicleRecord): number => {
+    const raw = manualYbcPrices[v.vehicleId];
+    if (raw !== undefined && raw.trim() !== "") {
+      const parsed = Number(raw);
+      if (Number.isFinite(parsed) && parsed >= 0) return roundInr(parsed);
+    }
+    return resolveVehicleWholesaleRate(v);
+  };
+
   const totalWholesale = useMemo(
     () =>
       roundInr(
-        selectedVehicles.reduce(
-          (sum, v) => sum + resolveVehicleWholesaleRate(v),
-          0
-        )
+        selectedVehicles.reduce((sum, v) => sum + getEffectiveYbcPrice(v), 0)
       ),
-    [selectedVehicles]
+    [selectedVehicles, manualYbcPrices]
   );
+
+  const handleApplyBulkYbcPrice = () => {
+    const val = bulkYbcPriceInput.trim();
+    const parsed = Number(val);
+    if (!val || !Number.isFinite(parsed) || parsed < 0) {
+      toast.error("Enter a valid YBC price amount.");
+      return;
+    }
+    const next: Record<string, string> = { ...manualYbcPrices };
+    selectedVehicles.forEach((v) => {
+      next[v.vehicleId] = String(Math.round(parsed));
+    });
+    setManualYbcPrices(next);
+    toast.success(`Applied YBC price ₹${formatInr(parsed)} to ${selectedVehicles.length} selected unit(s).`);
+  };
 
   const handleDestKindChange = (kind: TransferDestinationKind) => {
     setDestKind(kind);
@@ -356,12 +392,24 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
       ? "OTHER_DEALER"
       : "YBC_SUB_DEALER";
 
+    const resolvedManualPrices: Record<string, number> = {};
+    selectedVehicles.forEach((v) => {
+      const raw = manualYbcPrices[v.vehicleId];
+      if (raw !== undefined && raw.trim() !== "") {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          resolvedManualPrices[v.vehicleId] = roundInr(parsed);
+        }
+      }
+    });
+
     const ok = await onDispatch({
       destinationKind: resolvedDestKind,
       fromBranchId,
       toBranchId: isBranchMove ? toBranchId : undefined,
       toSubDealerId: !isBranchMove ? resolvedDealerId : undefined,
       vehicleIds: selectedVehicles.map((v) => v.vehicleId),
+      manualYbcPrices: resolvedManualPrices,
       dispatchDate,
       transporterName,
       vehicleRegNo,
@@ -370,6 +418,8 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
     });
     if (ok) {
       setSelectedIds(new Set());
+      setManualYbcPrices({});
+      setBulkYbcPriceInput("");
       onCancel();
     }
   };
@@ -556,9 +606,16 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
 
       <div className="space-y-3">
         <div className="ipad-transfer-stock-selection-header flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="ipad-transfer-stock-selection-title text-sm font-bold text-slate-900 leading-5 whitespace-normal">
-            Select AVAILABLE Stock ({availableAtSource.length} units at source &bull;{" "}
-            <span className="text-blue-700">{selectedVehicles.length} selected</span>)
+          <div className="ipad-transfer-stock-selection-title text-sm font-bold text-slate-900 leading-5 whitespace-normal flex flex-wrap items-center gap-2">
+            <span>
+              Select AVAILABLE Stock ({availableAtSource.length} free units at source &bull;{" "}
+              <span className="text-blue-700">{selectedVehicles.length} selected</span>)
+            </span>
+            {(excludedStats.reserved > 0 || excludedStats.returned > 0) && (
+              <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                Excluded: {excludedStats.reserved} reserved, {excludedStats.returned} returned
+              </span>
+            )}
           </div>
           <div className="ipad-transfer-stock-selection-actions grid w-full grid-cols-2 items-stretch gap-2 sm:flex sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-2">
             <button
@@ -672,6 +729,32 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
           </button>
         )}
 
+        {selectedVehicles.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/50 px-3 py-2 text-xs">
+            <span className="font-semibold text-blue-900">
+              Manual YBC Price: Edit each vehicle row directly, or apply one price to all {selectedVehicles.length} selected unit(s):
+            </span>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min={0}
+                value={bulkYbcPriceInput}
+                onChange={(e) => setBulkYbcPriceInput(e.target.value)}
+                onWheel={(e) => e.currentTarget.blur()}
+                placeholder="₹ YBC Price"
+                className="w-32 h-8 px-2.5 rounded-lg border border-blue-200 bg-white text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+              <button
+                type="button"
+                onClick={handleApplyBulkYbcPrice}
+                className="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Apply to Selected
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
           <div className="ipad-horizontal-table overflow-x-auto">
             <table className="ipad-transfer-stock-table w-full table-fixed text-left text-xs min-w-[820px]">
@@ -689,9 +772,9 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
                   </th>
                   <th className="ipad-transfer-chassis-col w-[22%] py-2.5 px-4">Chassis No (VIN)</th>
                   <th className="ipad-transfer-engine-col w-[16%] py-2.5 px-4">Engine No</th>
-                  <th className="ipad-transfer-model-col w-[27%] py-2.5 px-4">Model / Code</th>
-                  <th className="ipad-transfer-color-col w-[20%] py-2.5 px-4 whitespace-nowrap">Color</th>
-                  <th className="ipad-transfer-rate-col w-[15%] py-2.5 px-4 text-right whitespace-nowrap">Unit Rate</th>
+                  <th className="ipad-transfer-model-col w-[24%] py-2.5 px-4">Model / Code</th>
+                  <th className="ipad-transfer-color-col w-[18%] py-2.5 px-4 whitespace-nowrap">Color</th>
+                  <th className="ipad-transfer-rate-col w-[20%] py-2.5 px-4 text-right whitespace-nowrap">YBC Price (₹)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -731,8 +814,34 @@ export const BulkTransferForm: React.FC<BulkTransferFormProps> = ({
                           <span className="text-[10px] font-sans text-slate-500">{v.modelCode}</span>
                         </td>
                         <td className="ipad-transfer-color-col py-2 px-4 whitespace-nowrap text-slate-700">{v.colorName}</td>
-                        <td className="ipad-transfer-rate-col py-2 px-4 text-right font-sans font-bold text-slate-900 whitespace-nowrap tabular-nums">
-                          ₹{formatInr(rate)}
+                        <td
+                          className="ipad-transfer-rate-col py-1.5 px-3 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="inline-flex items-center justify-end gap-1">
+                            <span className="text-[11px] font-semibold text-slate-400">₹</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={
+                                manualYbcPrices[v.vehicleId] !== undefined
+                                  ? manualYbcPrices[v.vehicleId]
+                                  : rate > 0
+                                  ? String(rate)
+                                  : ""
+                              }
+                              onChange={(e) =>
+                                setManualYbcPrices((prev) => ({
+                                  ...prev,
+                                  [v.vehicleId]: e.target.value,
+                                }))
+                              }
+                              onWheel={(e) => e.currentTarget.blur()}
+                              placeholder="0"
+                              aria-label={`YBC Price for ${v.chassisNumber}`}
+                              className="w-24 h-8 px-2 text-right font-sans font-bold text-xs text-slate-900 bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                            />
+                          </div>
                         </td>
                       </tr>
                     );

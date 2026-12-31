@@ -389,6 +389,8 @@ export const LedgerEntryModal: React.FC<LedgerEntryModalProps> = ({
               <CustomDropdown
                 value={subDealerId}
                 onChange={setSubDealerId}
+                searchable
+                searchPlaceholder="Search sub-dealer name or code..."
                 options={dealers.map((d) => ({
                   value: d.subDealerId,
                   label: `${d.dealerName} (${d.dealerCode})`,

@@ -155,7 +155,7 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
       toast.success(
         res.transfer.transferType === "BRANCH_TO_BRANCH"
           ? `Dispatched ${res.transfer.challanNumber} (${res.transfer.totalQuantity} units locked IN_TRANSIT in Firestore ${res.databaseId}).`
-          : `Transferred ${res.transfer.totalQuantity} units to ${res.transfer.toSubDealerName} (${res.transfer.challanNumber}).`
+          : `Dispatched ${res.transfer.challanNumber} (${res.transfer.totalQuantity} units to ${res.transfer.toSubDealerName}). Confirm receipt when delivered.`
       );
       return res.transfer;
     } finally {
@@ -180,9 +180,61 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
 
       onRefresh();
       toast.success(
-        `Receipt confirmed for ${transfer.challanNumber}! ${transfer.totalQuantity} unit(s) now AVAILABLE at ${transfer.toBranchName}.`
+        transfer.transferType === "BRANCH_TO_BRANCH"
+          ? `Receipt confirmed for ${transfer.challanNumber}! ${transfer.totalQuantity} unit(s) now AVAILABLE at ${transfer.toBranchName}.`
+          : `Receipt confirmed for ${transfer.challanNumber}! ${transfer.totalQuantity} unit(s) marked delivered to ${transfer.toSubDealerName || "Dealer"}.`
       );
       return true;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const confirmMultipleReceipts = async (
+    targetTransfers: SprintTransferRecord[]
+  ): Promise<{ succeededIds: string[]; failedCount: number }> => {
+    if (isSubmitting || targetTransfers.length === 0) {
+      return { succeededIds: [], failedCount: 0 };
+    }
+    setIsSubmitting(true);
+    const succeededIds: string[] = [];
+    let failedCount = 0;
+    let totalUnits = 0;
+
+    try {
+      const user = AuthService.getCurrentUser();
+      const confirmedBy = user?.name || "Inventory Team";
+
+      for (const transfer of targetTransfers) {
+        const res = await TransfersRepo.confirmBranchReceipt(
+          transfer.transferId,
+          confirmedBy
+        );
+        if (res.synced) {
+          succeededIds.push(transfer.transferId);
+          totalUnits += transfer.totalQuantity || 0;
+        } else {
+          failedCount += 1;
+        }
+      }
+
+      if (succeededIds.length > 0) {
+        onRefresh();
+      }
+
+      if (failedCount === 0 && succeededIds.length > 0) {
+        toast.success(
+          `Receipt confirmed for ${succeededIds.length} challan(s) (${totalUnits} unit(s))!`
+        );
+      } else if (succeededIds.length > 0 && failedCount > 0) {
+        toast.error(
+          `Confirmed ${succeededIds.length} challan(s), but ${failedCount} failed. Please review remaining items.`
+        );
+      } else {
+        toast.error("Failed to confirm receipt for the selected challans.");
+      }
+
+      return { succeededIds, failedCount };
     } finally {
       setIsSubmitting(false);
     }
@@ -208,6 +260,7 @@ export function useTransfers(selectedBranch: string, onRefresh: () => void) {
     createDealer,
     dispatchBatch,
     confirmReceipt,
+    confirmMultipleReceipts,
     reloadTransfers,
   };
 }

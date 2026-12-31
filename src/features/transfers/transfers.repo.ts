@@ -14,6 +14,7 @@ import {
   buildDispatchBatchOps,
   buildReceiptBatchOps,
   buildTransferRecord,
+  requiresAdminPanelReceipt,
   safeTransferDocId,
 } from "./transfers.service";
 
@@ -163,8 +164,9 @@ export class TransfersRepo {
   }
 
   /**
-   * Confirms receipt of an internal same-DB `IN_TRANSIT` branch transfer,
-   * unlocking vehicles to `AVAILABLE` at the receiving branch.
+   * Confirms receipt of an `IN_TRANSIT` transfer from Inventory_Management.
+   * Main branches (TPT & TVM) must be confirmed in the MMC Admin Panel (`/admin/vehicles`).
+   * Sub-dealers, external dealers, and other branches are confirmed here.
    */
   public static async confirmBranchReceipt(
     transferId: string,
@@ -191,12 +193,13 @@ export class TransfersRepo {
           error: `Challan ${fresh.challanNumber} is already ${fresh.status}.`,
         };
       }
-      if (fresh.isRemoteTarget) {
+      if (requiresAdminPanelReceipt(fresh)) {
         return {
           synced: false,
           databaseId: FIREBASE_DATABASE_ID,
           writtenOps: 0,
-          error: "Remote Tiruvannamalai receipt must be confirmed via Tiruvannamalai sync.",
+          error:
+            "Receipt for Tirupattur (TPT) / Tiruvannamalai (TVM) must be confirmed in MMC Admin Panel (/admin/vehicles → Live Stock & Transfers).",
         };
       }
 

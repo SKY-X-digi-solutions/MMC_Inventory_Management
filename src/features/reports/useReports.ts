@@ -19,6 +19,7 @@ import { SprintTransferRecord, TransfersRepo } from "@/features/transfers";
 import { VehicleRecord } from "@/types/inventory";
 import { DatePreset, ReportFilterState, ReportTabId } from "./reports.schema";
 import {
+  computeChassisAgingDetails,
   computeDailyEodReport,
   computePurchaseGstReport,
   computeReturnsReport,
@@ -88,8 +89,12 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
   }, [datePreset, customStart, customEnd, branchId, searchTerm]);
 
   const stockRows = useMemo(
-    () => computeStockAgingReport(vehicles, filter),
-    [vehicles, filter]
+    () => computeStockAgingReport(vehicles, filter, vouchers),
+    [vehicles, filter, vouchers]
+  );
+  const chassisAgingRows = useMemo(
+    () => computeChassisAgingDetails(vehicles, filter, vouchers),
+    [vehicles, filter, vouchers]
   );
   const purchaseReport = useMemo(
     () => computePurchaseGstReport(vouchers, filter),
@@ -204,6 +209,7 @@ export function useReports(vehicles: VehicleRecord[], initialBranch: string) {
     setSearchTerm,
     filter,
     stockRows,
+    chassisAgingRows,
     purchaseReport,
     supplierLedgerReport,
     transferReport,

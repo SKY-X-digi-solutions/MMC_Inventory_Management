@@ -244,13 +244,19 @@ export function buildManualSupplierLedgerEntry(params: {
     entryGranularity: "VOUCHER",
     scopeId: params.branchId || "BR001",
     voucherNo,
-    supplierId: "SUP001",
-    supplierName:
-      input.plantLocation === "Chennai"
-        ? "M/S India Yamaha Motor P Ltd, Chennai, TN"
-        : input.plantLocation === "Tiruvannamalai"
-        ? "Maruthi Motors (HQ), Tiruvannamalai, TN"
-        : "M/S India Yamaha Motor P Ltd, Surajpur, UP",
+    supplierId: input.subDealerId || "SUP001",
+    supplierName: input.subDealerName
+      ? input.subDealerName
+      : input.plantLocation === "Chennai"
+      ? "M/S India Yamaha Motor P Ltd, Chennai, TN"
+      : input.plantLocation === "Tiruvannamalai"
+      ? "Maruthi Motors (HQ), Tiruvannamalai, TN"
+      : input.plantLocation === "Surajpur"
+      ? "M/S India Yamaha Motor P Ltd, Surajpur, UP"
+      : input.plantLocation,
+    subDealerId: input.subDealerId || undefined,
+    subDealerCode: input.subDealerCode || undefined,
+    subDealerName: input.subDealerName || undefined,
     plantLocation: input.plantLocation,
     branchId: params.branchId || "BR001",
     branchName: params.branchName || "Tirupattur",
