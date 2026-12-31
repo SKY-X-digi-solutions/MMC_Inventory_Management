@@ -33,6 +33,7 @@ import {
 } from "@/features/accounts";
 import {
   BUTTON_VARIANTS,
+  FILTER_TAB_BUTTON,
   HEADER_TAB_BUTTON,
   HEADER_TAB_GROUP,
   SEARCH_BAR_INPUT,
@@ -45,6 +46,7 @@ import { PaginationBar } from "@/shared/ui/PaginationBar";
 import { formatInr, formatSignedInr } from "@/shared/utils/currency";
 import { VehicleRecord } from "@/types/inventory";
 import {
+  ModelReportExportContext,
   downloadDealerLedgerExcel,
   downloadDealerLedgerPdf,
   downloadReturnsRegisterExcel,
@@ -53,23 +55,48 @@ import {
   downloadTransfersRegisterPdf,
   downloadYbcAccountWorkbook,
   downloadYbcReportPdf,
+  exportDailyEodCsv,
   exportDailyEodExcel,
   exportDailyEodMetricExcel,
   exportDailyEodMetricPdf,
   exportDailyEodPdf,
+  exportDailyUploadCsv,
+  exportDailyUploadPdf,
+  exportDealerLedgerCsv,
   exportMasterAllReportsWorkbook,
+  exportModelReportCsv,
+  exportModelReportExcel,
+  exportModelReportPdf,
+  exportModelWiseStockCsv,
+  exportModelWiseStockPdf,
+  exportColorMasterCsv,
+  exportColorMasterPdf,
   exportOverallAgingValuationExcel,
+  exportPurchaseGstCsv,
   exportPurchaseGstExcel,
   exportPurchaseGstPdf,
+  exportReturnsCsv,
+  exportStockAgingCsv,
   exportStockAgingExcel,
   exportStockAgingPdf,
+  exportStockTrackerExcel,
+  exportSupplierLedgerCsv,
   exportSupplierLedgerExcel,
   exportSupplierLedgerPdf,
+  exportTransfersCsv,
   exportVehicleValuationReportExcel,
+  exportYbcMasterCsv,
 } from "../reports.export";
-import { DailyEodMetricKey, ReportTabId } from "../reports.schema";
+import {
+  DailyEodMetricKey,
+  ReportTabId,
+  StockAgingModelRow,
+  StockReportSubView,
+} from "../reports.schema";
+import { matchesModelFilter, normalizeModelFilterKey } from "../reports.service";
 import { useReports } from "../useReports";
 import { ReportPreviewTables } from "./ReportPreviewTables";
+import { StockTrackerTables } from "./StockTrackerTables";
 import { YbcMasterReportTable } from "@/features/accounts/components/YbcMasterReportTable";
 import "../reports.ipad.css";
 
@@ -77,6 +104,13 @@ interface ReportsWorkspaceProps {
   vehicles: VehicleRecord[];
   selectedBranch: string;
 }
+
+const STOCK_SUB_VIEWS: { id: StockReportSubView; label: string }[] = [
+  { id: "model-wise", label: "Model Wise Stock" },
+  { id: "model-colour", label: "Model Colour Master" },
+  { id: "daily-upload", label: "Daily Stock Upload" },
+  { id: "aging", label: "Aging & Valuation" },
+];
 
 const REPORT_TABS: { id: ReportTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "stock-aging", label: "Stock & Aging", icon: Warehouse },
@@ -103,10 +137,15 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     setCustomEnd,
     branchId,
     setBranchId,
+    modelCode,
+    setModelCode,
+    modelOptions,
     searchTerm,
     setSearchTerm,
+    filteredVehicles,
     stockRows,
     chassisAgingRows,
+    stockTracker,
     purchaseReport,
     supplierLedgerReport,
     transferReport,
@@ -123,6 +162,7 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     dbError,
   } = useReports(vehicles, selectedBranch);
 
+  const [stockSubView, setStockSubView] = useState<StockReportSubView>("model-wise");
   const [activeSubDealerId, setActiveSubDealerId] = useState<string | null>(null);
   const [ledgerSearch, setLedgerSearch] = useState("");
   const [ledgerTypeFilter, setLedgerTypeFilter] = useState("ALL");
@@ -134,11 +174,14 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeReport, datePreset, customStart, customEnd, branchId, searchTerm]);
+  }, [activeReport, stockSubView, datePreset, customStart, customEnd, branchId, modelCode, searchTerm]);
 
   const totalReportItems = useMemo(() => {
     switch (activeReport) {
       case "stock-aging":
+        if (stockSubView === "model-wise") return stockTracker.modelWiseRows.length;
+        if (stockSubView === "model-colour") return stockTracker.colorMasterRows.length;
+        if (stockSubView === "daily-upload") return stockTracker.uploadRows.length;
         return stockRows.length;
       case "purchase-gst":
         return purchaseReport.vouchers.length;
@@ -155,6 +198,10 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     }
   }, [
     activeReport,
+    stockSubView,
+    stockTracker.modelWiseRows.length,
+    stockTracker.colorMasterRows.length,
+    stockTracker.uploadRows.length,
     stockRows.length,
     purchaseReport.vouchers.length,
     supplierLedgerReport.rows.length,
@@ -172,6 +219,10 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
   const pagedStockRows = useMemo(
     () => stockRows.slice(pageStart, pageEnd),
     [stockRows, pageStart, pageEnd]
+  );
+  const pagedTrackerUploadRows = useMemo(
+    () => stockTracker.uploadRows.slice(pageStart, pageEnd),
+    [stockTracker.uploadRows, pageStart, pageEnd]
   );
   const pagedPurchaseReport = useMemo(
     () => ({ ...purchaseReport, vouchers: purchaseReport.vouchers.slice(pageStart, pageEnd) }),
@@ -203,9 +254,10 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
       vehicles.filter(
         (v) =>
           (branchId === "ALL" || v.branchId === branchId) &&
+          matchesModelFilter(modelCode, v.modelCode, v.modelName) &&
           (v.status === "AVAILABLE" || v.status === "WITH_DEALER")
       ),
-    [vehicles, branchId]
+    [vehicles, branchId, modelCode]
   );
 
   const eodExportContext = useMemo(
@@ -281,10 +333,119 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
     }
   };
 
+  const selectedModelMeta = useMemo(
+    () => modelOptions.find((m) => m.value === modelCode) || null,
+    [modelOptions, modelCode]
+  );
+
+  const selectedBranchLabel = useMemo(() => {
+    if (branchId === "ALL") return "All Branches";
+    const found = localBranches.find((b) => b.branchId === branchId);
+    return found ? `${found.branchName} (${found.branchCode})` : branchId;
+  }, [branchId, localBranches]);
+
+  const buildModelExportContext = (
+    targetRow?: StockAgingModelRow
+  ): ModelReportExportContext => {
+    if (targetRow) {
+      const targetKey = normalizeModelFilterKey(targetRow.modelCode, targetRow.modelName);
+      const rowVehicles = filteredVehicles.filter(
+        (v) =>
+          matchesModelFilter(targetKey, v.modelCode, v.modelName) &&
+          (v.branchName || v.branchId || "Tirupattur") === targetRow.branchName
+      );
+      return {
+        modelKey: targetKey,
+        modelCode: targetRow.modelCode,
+        modelName: targetRow.modelName,
+        scopeLabel: targetRow.branchName,
+        stockRows: [targetRow],
+        vehicles: rowVehicles,
+        purchaseReport,
+        transferReport,
+        returnReport,
+      };
+    }
+
+    return {
+      modelKey: modelCode,
+      modelCode: selectedModelMeta?.subLabel || modelCode,
+      modelName: selectedModelMeta?.label || modelCode,
+      scopeLabel: selectedBranchLabel,
+      stockRows,
+      vehicles: filteredVehicles,
+      purchaseReport,
+      transferReport,
+      returnReport,
+    };
+  };
+
+  const handleDownloadModelCsv = (row: StockAgingModelRow) => {
+    exportModelReportCsv(buildModelExportContext(row));
+    toast.success(`Downloaded ${row.modelName} CSV report`);
+  };
+
+  const handleDownloadModelExcel = (row: StockAgingModelRow) => {
+    exportModelReportExcel(buildModelExportContext(row));
+    toast.success(`Downloaded ${row.modelName} Excel (.xlsx) report`);
+  };
+
+  const handleDownloadModelPdf = async (row: StockAgingModelRow) => {
+    await exportModelReportPdf(buildModelExportContext(row));
+    toast.success(`Downloaded ${row.modelName} PDF report`);
+  };
+
+  const handleExportActiveCsv = () => {
+    switch (activeReport) {
+      case "stock-aging":
+        if (stockSubView === "model-wise") {
+          exportModelWiseStockCsv(stockTracker);
+        } else if (stockSubView === "model-colour") {
+          exportColorMasterCsv(stockTracker);
+        } else if (stockSubView === "daily-upload") {
+          exportDailyUploadCsv(stockTracker);
+        } else if (modelCode !== "ALL") {
+          exportModelReportCsv(buildModelExportContext());
+        } else {
+          exportStockAgingCsv(stockRows);
+        }
+        break;
+      case "purchase-gst":
+        exportPurchaseGstCsv(purchaseReport);
+        break;
+      case "purchase-ledger":
+        exportSupplierLedgerCsv(supplierLedgerReport.rows);
+        break;
+      case "transfers":
+        exportTransfersCsv(transferReport.transfers);
+        break;
+      case "returns":
+        exportReturnsCsv(returnReport.returns);
+        break;
+      case "ybc-accounts":
+        if (activeDealerStatement) {
+          exportDealerLedgerCsv(activeDealerStatement);
+        } else {
+          exportYbcMasterCsv(ybcMaster);
+        }
+        break;
+      case "daily-eod":
+        exportDailyEodCsv(eodReport);
+        break;
+    }
+    toast.success("Downloaded CSV report");
+  };
+
   const handleExportActiveExcel = () => {
     switch (activeReport) {
       case "stock-aging":
-        exportStockAgingExcel(stockRows);
+        if (stockSubView !== "aging") {
+          exportStockTrackerExcel(stockTracker, stockRows);
+        } else if (modelCode !== "ALL") {
+          exportModelReportExcel(buildModelExportContext());
+        } else {
+          exportStockAgingExcel(stockRows);
+        }
         break;
       case "purchase-gst":
         exportPurchaseGstExcel(purchaseReport);
@@ -313,12 +474,26 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
   };
 
   const handleExportActivePdf = async () => {
+    const modelNote =
+      modelCode !== "ALL"
+        ? `Model: ${selectedModelMeta?.label || modelCode}`
+        : undefined;
     switch (activeReport) {
       case "stock-aging":
-        await exportStockAgingPdf(stockRows);
+        if (stockSubView === "model-wise") {
+          await exportModelWiseStockPdf(stockTracker);
+        } else if (stockSubView === "model-colour") {
+          await exportColorMasterPdf(stockTracker);
+        } else if (stockSubView === "daily-upload") {
+          await exportDailyUploadPdf(stockTracker);
+        } else if (modelCode !== "ALL") {
+          await exportModelReportPdf(buildModelExportContext());
+        } else {
+          await exportStockAgingPdf(stockRows);
+        }
         break;
       case "purchase-gst":
-        await exportPurchaseGstPdf(purchaseReport);
+        await exportPurchaseGstPdf(purchaseReport, modelNote);
         break;
       case "purchase-ledger":
         await exportSupplierLedgerPdf(supplierLedgerReport.rows, supplierLedgerReport.summary);
@@ -535,8 +710,42 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
             <span>Overall Report</span>
           </button>
           <ExportDropdown
-            excelLabel={activeDealerStatement ? "Dealer Ledger Excel (.xlsx)" : "Export Active Excel (.xlsx)"}
-            pdfLabel={activeDealerStatement ? "Dealer Ledger PDF (.pdf)" : "Export Active PDF (.pdf)"}
+            csvLabel={
+              activeDealerStatement
+                ? "Dealer Ledger CSV (.csv)"
+                : activeReport === "stock-aging" && stockSubView === "model-wise"
+                ? "Model Wise Stock CSV (.csv)"
+                : activeReport === "stock-aging" && stockSubView === "model-colour"
+                ? "Model Colour Master CSV (.csv)"
+                : activeReport === "stock-aging" && stockSubView === "daily-upload"
+                ? "Daily Stock Upload CSV (.csv)"
+                : modelCode !== "ALL" && activeReport === "stock-aging"
+                ? "Model Report CSV (.csv)"
+                : "Export Active CSV (.csv)"
+            }
+            excelLabel={
+              activeDealerStatement
+                ? "Dealer Ledger Excel (.xlsx)"
+                : activeReport === "stock-aging" && stockSubView !== "aging"
+                ? "Stock Tracker Workbook (.xlsx)"
+                : modelCode !== "ALL" && activeReport === "stock-aging"
+                ? "Model Full Workbook (.xlsx)"
+                : "Export Active Excel (.xlsx)"
+            }
+            pdfLabel={
+              activeDealerStatement
+                ? "Dealer Ledger PDF (.pdf)"
+                : activeReport === "stock-aging" && stockSubView === "model-wise"
+                ? "Model Wise Stock PDF (.pdf)"
+                : activeReport === "stock-aging" && stockSubView === "model-colour"
+                ? "Model Colour Master PDF (.pdf)"
+                : activeReport === "stock-aging" && stockSubView === "daily-upload"
+                ? "Daily Stock Upload PDF (.pdf)"
+                : modelCode !== "ALL" && activeReport === "stock-aging"
+                ? "Model Report PDF (.pdf)"
+                : "Export Active PDF (.pdf)"
+            }
+            onExportCsv={handleExportActiveCsv}
             onExportExcel={handleExportActiveExcel}
             onExportPdf={() => void handleExportActivePdf()}
           />
@@ -574,13 +783,16 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
       </div>
 
       {/* Filters Bar */}
-      <div className="reports-ipad-filters bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
-        <div className="reports-ipad-filter-controls flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
-          <div className="reports-ipad-date-wrap w-full sm:w-auto shrink-0">
+      <div className="reports-ipad-filters bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3">
+        <div className="reports-ipad-filter-controls grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center gap-2 sm:gap-2.5 lg:gap-3 w-full lg:w-auto shrink-0">
+          <div className="reports-ipad-date-wrap w-full lg:w-auto shrink-0">
             <DateRangeFilterPopover
               isAllSelected={datePreset === "ALL"}
               startDate={customStart}
               endDate={customEnd}
+              fullWidth
+              placement="down"
+              triggerClassName="h-10 lg:w-auto"
               onApplyRange={(preset, fromIso, toIso) => {
                 if (preset === "all") {
                   setDatePreset("ALL");
@@ -597,10 +809,11 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
             />
           </div>
 
-          <div className="reports-ipad-branch-wrap w-full sm:w-52 shrink-0">
+          <div className="reports-ipad-branch-wrap w-full lg:w-44 xl:w-48 shrink-0">
             <CustomDropdown
               value={branchId}
               onChange={setBranchId}
+              placement="down"
               options={[
                 { value: "ALL", label: "All Branches" },
                 ...localBranches.map((b) => ({
@@ -610,10 +823,24 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
               ]}
             />
           </div>
+
+          <div className="reports-ipad-model-wrap w-full lg:w-48 xl:w-56 shrink-0">
+            <CustomDropdown
+              value={modelCode}
+              onChange={setModelCode}
+              placement="down"
+              placeholder="All Models"
+              searchPlaceholder="Search model or code..."
+              options={[
+                { value: "ALL", label: "All Models" },
+                ...modelOptions,
+              ]}
+            />
+          </div>
         </div>
 
         {!activeDealerStatement && (
-          <div className={`${SEARCH_BAR_WRAPPER} reports-ipad-search-wrap`}>
+          <div className="relative w-full min-w-0 lg:flex-1 lg:min-w-[160px] reports-ipad-search-wrap">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -742,6 +969,75 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
               />
             </div>
           )
+        ) : activeReport === "stock-aging" ? (
+          <div>
+            <div className="p-3 sm:px-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+                {STOCK_SUB_VIEWS.map((sv) => {
+                  const active = stockSubView === sv.id;
+                  return (
+                    <button
+                      key={sv.id}
+                      type="button"
+                      onClick={() => setStockSubView(sv.id)}
+                      aria-pressed={active}
+                      className={`${FILTER_TAB_BUTTON.base} ${
+                        active ? FILTER_TAB_BUTTON.active : FILTER_TAB_BUTTON.inactive
+                      }`}
+                    >
+                      <span>{sv.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="text-xs font-medium text-slate-600 flex items-center gap-2">
+                <span>
+                  <strong className="text-slate-900">{stockTracker.grandTotal}</strong> active units across{" "}
+                  <strong className="text-slate-900">{stockTracker.locations.length}</strong> locations
+                </span>
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer"
+                  >
+                    Reset filter
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {stockSubView === "aging" ? (
+              <ReportPreviewTables
+                activeReport={activeReport}
+                stockRows={pagedStockRows}
+                purchaseReport={pagedPurchaseReport}
+                supplierLedgerRows={pagedSupplierLedgerRows}
+                transferReport={pagedTransferReport}
+                returnReport={pagedReturnReport}
+                ybcReport={ybcReport}
+                eodReport={pagedEodReport}
+                pageOffset={pageStart}
+                onDownloadModelCsv={handleDownloadModelCsv}
+                onDownloadModelExcel={handleDownloadModelExcel}
+                onDownloadModelPdf={(row) => void handleDownloadModelPdf(row)}
+                onDownloadEodExcel={handleDownloadEodExcel}
+                onDownloadEodPdf={(metricKey) => void handleDownloadEodPdf(metricKey)}
+              />
+            ) : (
+              <div className="p-2 sm:p-3">
+                <StockTrackerTables
+                  subView={stockSubView}
+                  report={stockTracker}
+                  pagedUploadRows={pagedTrackerUploadRows}
+                  onSelectModel={(modelName) => {
+                    setSearchTerm(modelName);
+                    setStockSubView("model-colour");
+                  }}
+                />
+              </div>
+            )}
+          </div>
         ) : (
           <ReportPreviewTables
             activeReport={activeReport}
@@ -753,11 +1049,15 @@ export const ReportsWorkspace: React.FC<ReportsWorkspaceProps> = ({
             ybcReport={ybcReport}
             eodReport={pagedEodReport}
             pageOffset={pageStart}
+            onDownloadModelCsv={handleDownloadModelCsv}
+            onDownloadModelExcel={handleDownloadModelExcel}
+            onDownloadModelPdf={(row) => void handleDownloadModelPdf(row)}
             onDownloadEodExcel={handleDownloadEodExcel}
             onDownloadEodPdf={(metricKey) => void handleDownloadEodPdf(metricKey)}
           />
         )}
-        {!activeDealerStatement && (
+        {!activeDealerStatement &&
+          !(activeReport === "stock-aging" && (stockSubView === "model-wise" || stockSubView === "model-colour")) && (
           <PaginationBar
             currentPage={safePage}
             totalPages={totalPages}

@@ -25,6 +25,9 @@ interface ReportPreviewTablesProps {
   returnReport: ReturnReportSummary;
   ybcReport: YbcAccountsReportSummary;
   eodReport: DailyEodSummary;
+  onDownloadModelCsv?: (row: StockAgingModelRow) => void;
+  onDownloadModelExcel?: (row: StockAgingModelRow) => void;
+  onDownloadModelPdf?: (row: StockAgingModelRow) => void;
   onDownloadEodExcel?: (metricKey: DailyEodMetricKey) => void;
   onDownloadEodPdf?: (metricKey: DailyEodMetricKey) => void;
   pageOffset?: number;
@@ -39,6 +42,9 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
   returnReport,
   ybcReport,
   eodReport,
+  onDownloadModelCsv,
+  onDownloadModelExcel,
+  onDownloadModelPdf,
   onDownloadEodExcel,
   onDownloadEodPdf,
   pageOffset = 0,
@@ -61,12 +67,13 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
               <th className="py-3 px-2.5 text-center text-amber-700">Upto 1Y</th>
               <th className="py-3 px-2.5 text-center text-rose-700">Above 1Y</th>
               <th className="py-3 px-4 text-right reports-num-cell">Stock Value</th>
+              <th className="py-3 px-2 w-20 text-center whitespace-nowrap">Download</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {stockRows.length === 0 ? (
               <tr>
-                <td colSpan={10} className="py-10 text-center text-slate-500">
+                <td colSpan={11} className="py-10 text-center text-slate-500">
                   No matching stock records found.
                 </td>
               </tr>
@@ -94,6 +101,22 @@ export const ReportPreviewTables: React.FC<ReportPreviewTablesProps> = ({
                   <td className="py-3 px-2.5 text-center font-bold text-rose-700">{r.ageAbove1y}</td>
                   <td className="py-3 px-4 text-right reports-num-cell font-semibold tabular-nums text-slate-900">
                     ₹{formatInr(r.stockValue)}
+                  </td>
+                  <td className="py-1.5 px-2 w-20 text-center whitespace-nowrap align-middle">
+                    <div className="inline-flex items-center justify-center">
+                      <ExportDropdown
+                        iconOnly
+                        disabled={!onDownloadModelExcel || !onDownloadModelPdf || !onDownloadModelCsv}
+                        title={`Download ${r.modelName} report`}
+                        label="Download"
+                        csvLabel="CSV (.csv)"
+                        excelLabel="Excel (.xlsx)"
+                        pdfLabel="PDF (.pdf)"
+                        onExportCsv={() => onDownloadModelCsv?.(r)}
+                        onExportExcel={() => onDownloadModelExcel?.(r)}
+                        onExportPdf={() => onDownloadModelPdf?.(r)}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))
